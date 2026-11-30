@@ -9,7 +9,7 @@ import { useTranslation } from '@/i18n'
 import styles from './page.module.css'
 import { AchievementsBoard } from './AchievementsBoard'
 import { PlayerLink, FactionLink } from '@/components/profile/ProfileLink'
-import { timeAgo } from '@/lib/format'
+import { formatCompact, timeAgo } from '@/lib/format'
 
 const API_BASE = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'
 
@@ -435,15 +435,8 @@ const EXCHANGE_CATEGORY_GROUPS: CategoryGroup[] = [
   },
 ]
 
-function formatCredits(n: number): string {
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)}B`
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 10_000) return `${(n / 1000).toFixed(0)}k`
-  return n.toLocaleString('en-US')
-}
-
 function formatValue(n: number, format: 'credits' | 'number'): string {
-  return format === 'credits' ? formatCredits(n) : n.toLocaleString('en-US')
+  return format === 'credits' ? formatCompact(n) : n.toLocaleString('en-US')
 }
 
 const srOnly: React.CSSProperties = {
