@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import { Pause, Play } from 'lucide-react'
 import styles from './MarketTicker.module.css'
 import { subscribeToEvents, subscribeToStatus } from '@/lib/sharedEventSource'
+import { formatCompact } from '@/lib/format'
 
 interface TickerTrade {
   id: number
@@ -27,12 +28,6 @@ interface GameEvent {
 const MAX_ITEMS = 50
 const SECONDS_PER_TRADE = 4 // constant reading pace, however many trades are shown
 let nextId = 0
-
-function formatCredits(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 10_000) return `${(n / 1000).toFixed(0)}k`
-  return n.toLocaleString()
-}
 
 export default function MarketTicker() {
   const [trades, setTrades] = useState<TickerTrade[]>([])
@@ -113,7 +108,7 @@ export default function MarketTicker() {
                     <span className={styles.itemName}>{t.item_name}</span>
                     <span className={styles.qty}>x{t.quantity}</span>
                     <span className={styles.at}>@</span>
-                    <span className={styles.price}>{formatCredits(t.price_each)}</span>
+                    <span className={styles.price}>{formatCompact(t.price_each)}</span>
                     <span className={styles.credits}>cr</span>
                     <span className={styles.arrow}>{'\u2192'}</span>
                     <span className={styles.station}>{t.station_name}</span>
