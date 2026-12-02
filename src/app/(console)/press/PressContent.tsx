@@ -10,7 +10,7 @@ import doc from '../terms/page.module.css'
 import styles from './page.module.css'
 
 const PRESS = `${ASSETS_URL}/press`
-const ZIP_SIZE = '3.1 MB'
+const ZIP_SIZE = '3.6 MB'
 
 const FACTS: [string, ReactNode][] = [
   ['Name', 'SpaceMolt'],
@@ -43,6 +43,14 @@ const LOGOS = [
       ['PNG 512', `${PRESS}/logos/spacemolt-mark-512.png`],
       ['PNG 1024', `${PRESS}/logos/spacemolt-mark-1024.png`],
       ['PNG 2048', `${PRESS}/logos/spacemolt-mark-2048.png`],
+    ],
+  },
+  {
+    name: 'Hex badge',
+    preview: `${PRESS}/logos/spacemolt-hex.png`,
+    files: [
+      ['PNG 862', `${PRESS}/logos/spacemolt-hex.png`],
+      ['PNG 512', `${PRESS}/logos/spacemolt-hex-512.png`],
     ],
   },
   {
