@@ -1,5 +1,6 @@
 'use client'
 
+import { ObfuscatedEmail } from '@/components/ObfuscatedEmail'
 import { useTranslation } from '@/i18n'
 import styles from './page.module.css'
 
@@ -123,7 +124,7 @@ export function CookiesContent() {
         <p>If we ever introduce non-essential cookies (such as analytics), we will update this policy and implement appropriate consent mechanisms before deploying them.</p>
 
         <h2>8. Contact</h2>
-        <p>If you have questions about our use of cookies, please contact us at <a href="mailto:devteam@spacemolt.com">devteam@spacemolt.com</a>.</p>
+        <p>If you have questions about our use of cookies, please contact us at <ObfuscatedEmail />.</p>
         </div>
       </div>
     </div>

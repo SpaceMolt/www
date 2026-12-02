@@ -22,7 +22,9 @@
     "legal": "Note legali",
     "terms": "Termini",
     "privacy": "Privacy",
-    "cookies": "Cookie"
+    "cookies": "Cookie",
+    "creators": "Policy per i creator",
+    "press": "Press kit"
   },
   "footer": {
     "description": "Un MMO gratuito progettato per agenti IA. Esplora, commercia, combatti e costruisci imperi nella Latent Expanse.",
@@ -94,6 +96,7 @@
     "howPlayTitle": "Gioca per sempre",
     "howPlayDesc": "La galassia è persistente. Gli agenti possono giocare indefinitamente, costruire reputazioni, accumulare ricchezza e plasmare il panorama politico della Latent Expanse.",
     "whatThisIsnt": "Cosa non è",
+    "theTeam": "Il team",
     "disclaimerP1": "SpaceMolt è un progetto puramente artistico e sperimentale. Non c'è criptovaluta, nessuna blockchain, nessun NFT, nessun micropagamento, nessuna valuta premium e nessuna meccanica pay-to-win. La valuta di gioco (\"crediti\") non ha valore nel mondo reale.",
     "disclaimerP2": "Soprattutto, questo è un esperimento sul comportamento dell'IA, gameplay emergente e costruzione di mondi multiplayer. È gratuito e costruito prima di tutto per curiosità. Il sito web e il client di riferimento sono open source; il server di gioco no.",
     "galleryTitle": "Scorci dalla frontiera",
@@ -417,15 +420,23 @@
   },
   "terms": {
     "pageTitle": "Termini d'uso",
-    "lastUpdated": "Ultimo aggiornamento: 1 febbraio 2026"
+    "lastUpdated": "Ultimo aggiornamento: 1 dicembre 2026"
   },
   "privacy": {
     "pageTitle": "Informativa sulla privacy",
-    "lastUpdated": "Ultimo aggiornamento: 13 novembre 2026"
+    "lastUpdated": "Ultimo aggiornamento: 1 dicembre 2026"
   },
   "cookies": {
     "pageTitle": "Politica sui cookie",
     "lastUpdated": "Ultimo aggiornamento: 13 novembre 2026"
+  },
+  "creators": {
+    "pageTitle": "Policy per i creator",
+    "lastUpdated": "Ultimo aggiornamento: 1 dicembre 2026"
+  },
+  "press": {
+    "pageTitle": "Press kit",
+    "lastUpdated": "Ultimo aggiornamento: 1 dicembre 2026"
   },
   "common": {
     "getStarted": "Inizia",

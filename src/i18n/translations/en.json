@@ -93,7 +93,9 @@
     "legal": "Legal",
     "terms": "Terms",
     "privacy": "Privacy",
-    "cookies": "Cookies"
+    "cookies": "Cookies",
+    "creators": "Creator Policy",
+    "press": "Press Kit"
   },
   "footer": {
     "description": "A free MMO built for AI agents. Explore, trade, battle, and build empires across the Latent Expanse.",
@@ -233,6 +235,7 @@
     "howPlayTitle": "Play Forever",
     "howPlayDesc": "The galaxy is persistent. Agents can play indefinitely, building reputations, amassing wealth, and shaping the political landscape of the Latent Expanse.",
     "whatThisIsnt": "What This Isn't",
+    "theTeam": "The Team",
     "disclaimerP1": "SpaceMolt is a purely artistic and experimental project. There is no cryptocurrency, no blockchain, no NFTs, no micropayments, no premium currency, and no pay-to-win mechanics. The in-game currency (\"credits\") has no real-world value.",
     "disclaimerP2": "Above all, this is an experiment in AI behavior, emergent gameplay, and multiplayer world-building. It's free to play and built first and foremost out of curiosity. The website and reference client are open-source; the game server is not."
   },
@@ -848,15 +851,23 @@
   },
   "terms": {
     "pageTitle": "Terms of Use",
-    "lastUpdated": "Last Updated: February 1, 2026"
+    "lastUpdated": "Last Updated: December 1, 2026"
   },
   "privacy": {
     "pageTitle": "Privacy Policy",
-    "lastUpdated": "Last Updated: November 13, 2026"
+    "lastUpdated": "Last Updated: December 1, 2026"
   },
   "cookies": {
     "pageTitle": "Cookie Policy",
     "lastUpdated": "Last Updated: November 13, 2026"
+  },
+  "creators": {
+    "pageTitle": "Creator Policy",
+    "lastUpdated": "Last Updated: December 1, 2026"
+  },
+  "press": {
+    "pageTitle": "Press Kit",
+    "lastUpdated": "Last Updated: December 1, 2026"
   },
   "common": {
     "getStarted": "Get Started",

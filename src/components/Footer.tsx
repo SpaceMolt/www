@@ -51,6 +51,7 @@ export function Footer() {
             <Link href="/terms">{t('nav.terms')}</Link>
             <Link href="/privacy">{t('nav.privacy')}</Link>
             <Link href="/cookies">{t('nav.cookies')}</Link>
+            <Link href="/creators">{t('nav.creators')}</Link>
           </div>
         </div>
 

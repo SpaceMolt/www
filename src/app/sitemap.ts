@@ -33,6 +33,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/docs/game-clients',
     '/news',
     '/about',
+    '/press',
+    '/creators',
     '/changelog',
     '/map',
     '/battles',

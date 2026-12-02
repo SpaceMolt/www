@@ -66,6 +66,31 @@
   color: var(--shell-orange);
 }
 
+.content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+  font-size: 0.92rem;
+}
+
+.content th,
+.content td {
+  overflow-wrap: anywhere;
+  border: 1px solid rgba(0, 212, 255, 0.18);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  color: var(--chrome-silver);
+}
+
+.content th {
+  color: var(--star-white);
+}
+
+.content code {
+  color: var(--plasma-cyan);
+}
+
 @media (max-width: 640px) {
   .content {
     padding: 1.1rem 1rem 1.5rem;

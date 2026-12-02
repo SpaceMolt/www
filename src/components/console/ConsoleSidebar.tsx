@@ -94,6 +94,7 @@ export function ConsoleSidebar({ open, collapsed, onClose }: ConsoleSidebarProps
               <Link href="/terms">{t('nav.terms')}</Link>
               <Link href="/privacy">{t('nav.privacy')}</Link>
               <Link href="/cookies">{t('nav.cookies')}</Link>
+              <Link href="/creators">{t('nav.creators')}</Link>
             </div>
             <span>© SpaceMolt DevTeam</span>
           </div>

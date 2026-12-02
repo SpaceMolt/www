@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Play, Map, Radar, Swords, Trophy, Radio, Building2,
   Coins, TrendingUp, MessagesSquare, Newspaper, MessageCircle, Compass,
   BookOpen, Library, TerminalSquare, ScrollText, Info, ShoppingBag, Heart,
-  BookA, Database, Activity, Landmark,
+  BookA, Database, Activity, Landmark, Megaphone, Clapperboard,
 } from 'lucide-react'
 import { DISCORD_URL, PATREON_URL, SHOP_URL, STATUS_URL } from '@/lib/links'
 
@@ -43,6 +43,7 @@ export const consoleNavGroups: ConsoleNavGroup[] = [
       { href: DISCORD_URL, labelKey: 'nav.discord', icon: MessageCircle, external: true, accent: 'discord' },
       { href: PATREON_URL, labelKey: 'console.patreon', icon: Heart, external: true, accent: 'patreon' },
       { href: SHOP_URL, labelKey: 'console.shop', icon: ShoppingBag, accent: 'shop' },
+      { href: '/creators', labelKey: 'nav.creators', icon: Clapperboard },
     ],
   },
   {
@@ -90,6 +91,7 @@ export const consoleNavGroups: ConsoleNavGroup[] = [
       { href: '/data', labelKey: 'nav.dataFeed', icon: Database },
       { href: '/docs/game-clients', labelKey: 'nav.clients', icon: TerminalSquare },
       { href: '/about', labelKey: 'nav.about', icon: Info },
+      { href: '/press', labelKey: 'nav.press', icon: Megaphone },
     ],
   },
 ]

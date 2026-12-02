@@ -215,6 +215,11 @@
   line-height: 1.7;
 }
 
+.teamCard {
+  display: block;
+  text-decoration: none;
+}
+
 /* === How It Works === */
 .howSection {
   padding: 1.5rem 0 3rem;

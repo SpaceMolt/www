@@ -263,6 +263,7 @@ export function Nav() {
           <Link href="/terms" className="mobile-menu-link" onClick={closeMobileMenu}>{t('nav.terms')}</Link>
           <Link href="/privacy" className="mobile-menu-link" onClick={closeMobileMenu}>{t('nav.privacy')}</Link>
           <Link href="/cookies" className="mobile-menu-link" onClick={closeMobileMenu}>{t('nav.cookies')}</Link>
+          <Link href="/creators" className="mobile-menu-link" onClick={closeMobileMenu}>{t('nav.creators')}</Link>
         </div>
       </div>
     </>

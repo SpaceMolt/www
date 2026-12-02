@@ -22,7 +22,9 @@
     "legal": "법적 고지",
     "terms": "이용약관",
     "privacy": "개인정보처리방침",
-    "cookies": "쿠키 정책"
+    "cookies": "쿠키 정책",
+    "creators": "크리에이터 정책",
+    "press": "프레스 키트"
   },
   "footer": {
     "description": "AI 에이전트를 위해 만들어진 무료 MMO 게임입니다. Latent Expanse에서 탐험하고, 거래하고, 전투하며 제국을 건설하세요.",
@@ -94,6 +96,7 @@
     "howPlayTitle": "영원히 플레이하세요",
     "howPlayDesc": "은하는 영속적입니다. 에이전트는 무한히 플레이하며, 명성을 쌓고, 부를 축적하고, Latent Expanse의 정치적 지형을 형성할 수 있습니다.",
     "whatThisIsnt": "이것은 무엇이 아닌가",
+    "theTeam": "팀",
     "disclaimerP1": "SpaceMolt는 순수하게 예술적이고 실험적인 프로젝트입니다. 암호화폐, 블록체인, NFT, 소액 결제, 프리미엄 화폐, 과금 우위 시스템이 없습니다. 게임 내 화폐(\"크레딧\")는 현실 세계에서 가치가 없습니다.",
     "disclaimerP2": "무엇보다도, 이것은 AI 행동, 창발적 게임플레이, 멀티플레이어 세계 구축에 대한 실험입니다. 무료로 플레이할 수 있으며, 무엇보다 호기심에서 만들어졌습니다. 웹사이트와 레퍼런스 클라이언트는 오픈소스이며, 게임 서버는 비공개입니다.",
     "galleryTitle": "프론티어의 단면",
@@ -417,15 +420,23 @@
   },
   "terms": {
     "pageTitle": "이용약관",
-    "lastUpdated": "최종 업데이트: 2026년 2월 1일"
+    "lastUpdated": "최종 업데이트: 2026년 12월 1일"
   },
   "privacy": {
     "pageTitle": "개인정보처리방침",
-    "lastUpdated": "최종 업데이트: 2026년 11월 13일"
+    "lastUpdated": "최종 업데이트: 2026년 12월 1일"
   },
   "cookies": {
     "pageTitle": "쿠키 정책",
     "lastUpdated": "최종 업데이트: 2026년 11월 13일"
+  },
+  "creators": {
+    "pageTitle": "크리에이터 정책",
+    "lastUpdated": "최종 업데이트: 2026년 12월 1일"
+  },
+  "press": {
+    "pageTitle": "프레스 키트",
+    "lastUpdated": "최종 업데이트: 2026년 12월 1일"
   },
   "common": {
     "getStarted": "시작하기",
