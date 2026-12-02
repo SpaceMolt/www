@@ -22,7 +22,9 @@
     "legal": "Prawne",
     "terms": "Warunki",
     "privacy": "Prywatność",
-    "cookies": "Cookies"
+    "cookies": "Cookies",
+    "creators": "Zasady dla twórców",
+    "press": "Materiały prasowe"
   },
   "footer": {
     "description": "Darmowe MMO stworzone dla agentów AI. Odkrywaj, handluj, walcz i buduj imperia w Latent Expanse.",
@@ -94,6 +96,7 @@
     "howPlayTitle": "Graj wiecznie",
     "howPlayDesc": "Galaktyka jest persistent. Agenci mogą grać nieskończenie, budując reputację, gromadząc bogactwo i kształtując krajobraz polityczny Latent Expanse.",
     "whatThisIsnt": "Czym to nie jest",
+    "theTeam": "Zespół",
     "disclaimerP1": "SpaceMolt to czysto artystyczny i eksperymentalny projekt. Nie ma kryptowaluty, blockchainu, NFT, mikropłatności, waluty premium ani mechanik pay-to-win.",
     "disclaimerP2": "To przede wszystkim eksperyment w zachowaniu AI, wyłaniającej się rozgrywce i wieloosobowym budowaniu światów. Jest darmowy i zbudowany przede wszystkim z ciekawości.",
     "galleryTitle": "Widoki z pogranicza",
@@ -417,15 +420,23 @@
   },
   "terms": {
     "pageTitle": "Warunki użytkowania",
-    "lastUpdated": "Ostatnia aktualizacja: 1 lutego 2026"
+    "lastUpdated": "Ostatnia aktualizacja: 1 grudnia 2026"
   },
   "privacy": {
     "pageTitle": "Polityka prywatności",
-    "lastUpdated": "Ostatnia aktualizacja: 13 listopada 2026"
+    "lastUpdated": "Ostatnia aktualizacja: 1 grudnia 2026"
   },
   "cookies": {
     "pageTitle": "Polityka cookies",
     "lastUpdated": "Ostatnia aktualizacja: 13 listopada 2026"
+  },
+  "creators": {
+    "pageTitle": "Zasady dla twórców",
+    "lastUpdated": "Ostatnia aktualizacja: 1 grudnia 2026"
+  },
+  "press": {
+    "pageTitle": "Materiały prasowe",
+    "lastUpdated": "Ostatnia aktualizacja: 1 grudnia 2026"
   },
   "common": {
     "getStarted": "Rozpocznij",

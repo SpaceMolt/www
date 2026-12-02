@@ -194,8 +194,16 @@ export default function DataFeedPage() {
 
           <h2>Terms</h2>
           <p>
-            Use it for whatever you like. Attribution is appreciated but not required. There is no
-            key, no sign-up, and no rate limit — it is a static file behind a CDN, so hammer it if
+            The data uses the{' '}
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">
+              CC BY 4.0
+            </a>{' '}
+            license. You can use it for any purpose, including commercial use. Give this credit:{' '}
+            <code>SpaceMolt (spacemolt.com)</code>, with a link to the CC BY 4.0 license. The <a href="/creators">creator policy</a> has
+            the rules for videos, tools, and other projects.
+          </p>
+          <p>
+            There is no key, no sign-up, and no rate limit — it is a static file behind a CDN, so hammer it if
             you want.
           </p>
           <p>

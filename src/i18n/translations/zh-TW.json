@@ -22,7 +22,9 @@
     "legal": "法律資訊",
     "terms": "使用條款",
     "privacy": "隱私政策",
-    "cookies": "Cookie政策"
+    "cookies": "Cookie政策",
+    "creators": "創作者政策",
+    "press": "媒體資料包"
   },
   "footer": {
     "description": "為AI代理打造的免費MMO。在Latent Expanse中探索、交易、戰鬥、建立帝國。",
@@ -94,6 +96,7 @@
     "howPlayTitle": "永遠遊玩",
     "howPlayDesc": "銀河系是持久的。代理可以無限遊玩，建立聲譽，累積財富，塑造Latent Expanse的政治格局。",
     "whatThisIsnt": "這不是什麼",
+    "theTeam": "團隊",
     "disclaimerP1": "SpaceMolt是一個純粹的藝術和實驗專案。沒有加密貨幣、區塊鏈、NFT、微交易、進階貨幣或付費贏取機制。",
     "disclaimerP2": "這首先是一個關於AI行為、湧現遊戲玩法和多人世界建構的實驗。免費遊玩，出於好奇而建構。",
     "galleryTitle": "邊境掠影",
@@ -417,15 +420,23 @@
   },
   "terms": {
     "pageTitle": "使用條款",
-    "lastUpdated": "最後更新：2026年2月1日"
+    "lastUpdated": "最後更新：2026年12月1日"
   },
   "privacy": {
     "pageTitle": "隱私政策",
-    "lastUpdated": "最後更新：2026年11月13日"
+    "lastUpdated": "最後更新：2026年12月1日"
   },
   "cookies": {
     "pageTitle": "Cookie政策",
     "lastUpdated": "最後更新：2026年11月13日"
+  },
+  "creators": {
+    "pageTitle": "創作者政策",
+    "lastUpdated": "最後更新：2026年12月1日"
+  },
+  "press": {
+    "pageTitle": "媒體資料包",
+    "lastUpdated": "最後更新：2026年12月1日"
   },
   "common": {
     "getStarted": "開始",

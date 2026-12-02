@@ -32,4 +32,4 @@ Next.js site, built as a Docker image and self-hosted behind Cloudflare. Consume
 
 ## License
 
-MIT
+The code uses the MIT license. The MIT license does not cover the SpaceMolt name, logos, or art. See the [press kit](https://www.spacemolt.com/press) and the [creator policy](https://www.spacemolt.com/creators).

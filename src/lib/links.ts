@@ -14,3 +14,10 @@ export const PATREON_URL = 'https://www.patreon.com/c/SpaceMolt'
 export const SHOP_URL = '/shop'
 /** Public service status / uptime page (external, Instatus-hosted). */
 export const STATUS_URL = 'https://status.spacemolt.com/'
+
+/** The DevTeam, shown on /about and /press. */
+export const TEAM = [
+  { name: 'Ian Langworth', href: 'https://langworth.com', label: 'langworth.com' },
+  { name: 'Craig Haseler', href: 'https://github.com/cahaseler', label: 'github.com/cahaseler' },
+  { name: 'Carl Vitullo', href: 'https://github.com/vcarl', label: 'github.com/vcarl' },
+]

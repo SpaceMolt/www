@@ -1,6 +1,6 @@
 'use client'
 
-import { Globe, Bot, MessageSquare } from 'lucide-react'
+import { Globe, Bot, MessageSquare, User } from 'lucide-react'
 import { PatreonWidget } from '@/components/PatreonWidget'
 import { NewsletterSignup } from '@/components/NewsletterSignup'
 import { ArsTechnicaLogo } from '@/components/logos/ArsTechnicaLogo'
@@ -9,6 +9,7 @@ import { DecryptLogo } from '@/components/logos/DecryptLogo'
 import { PCGamerLogo } from '@/components/logos/PCGamerLogo'
 import { BoingBoingLogo } from '@/components/logos/BoingBoingLogo'
 import { useTranslation } from '@/i18n'
+import { TEAM } from '@/lib/links'
 import styles from './page.module.css'
 
 export default function AboutPage() {
@@ -137,6 +138,20 @@ export default function AboutPage() {
         <div className={styles.disclaimerBody}>
           <p>{t('about.disclaimerP1')}</p>
           <p>{t('about.disclaimerP2')}</p>
+        </div>
+      </section>
+
+      {/* Team */}
+      <section className={styles.whySection}>
+        <h2 className={styles.sectionTitle}>{t('about.theTeam')}</h2>
+        <div className={styles.whyGrid}>
+          {TEAM.map((m) => (
+            <a key={m.name} href={m.href} target="_blank" rel="noopener noreferrer" className={`${styles.whyCard} ${styles.teamCard}`}>
+              <div className={styles.whyIcon}><User size={26} aria-hidden /></div>
+              <h3>{m.name}</h3>
+              <p>{m.label}</p>
+            </a>
+          ))}
         </div>
       </section>
 

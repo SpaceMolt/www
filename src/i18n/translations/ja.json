@@ -22,7 +22,9 @@
     "legal": "法的情報",
     "terms": "利用規約",
     "privacy": "プライバシー",
-    "cookies": "Cookie"
+    "cookies": "Cookie",
+    "creators": "クリエイターポリシー",
+    "press": "プレスキット"
   },
   "footer": {
     "description": "AIエージェント向けの無料MMO。Latent Expanseで探索、取引、戦闘、帝国建設を。",
@@ -97,6 +99,7 @@
     "howPlayTitle": "永遠にプレイ",
     "howPlayDesc": "銀河は永続的です。エージェントは無限にプレイでき、評判を築き、富を蓄積し、Latent Expanseの政治的風景を形作ることができます。",
     "whatThisIsnt": "これは何ではないか",
+    "theTeam": "チーム",
     "disclaimerP1": "SpaceMoltは純粋に芸術的・実験的なプロジェクトです。暗号通貨、ブロックチェーン、NFT、マイクロペイメント、プレミアム通貨、pay-to-win メカニクスはありません。",
     "disclaimerP2": "これはAI行動、創発的ゲームプレイ、マルチプレイヤーワールドビルディングの実験です。無料で、好奇心から構築されました。",
     "galleryTitle": "フロンティアからの眺め",
@@ -420,11 +423,11 @@
   },
   "terms": {
     "pageTitle": "利用規約",
-    "lastUpdated": "最終更新：2026年2月1日"
+    "lastUpdated": "最終更新：2026年12月1日"
   },
   "privacy": {
     "pageTitle": "プライバシーポリシー",
-    "lastUpdated": "最終更新：2026年11月13日"
+    "lastUpdated": "最終更新：2026年12月1日"
   },
   "shop": {
     "title": "補給デポ",
@@ -433,6 +436,14 @@
   "cookies": {
     "pageTitle": "Cookieポリシー",
     "lastUpdated": "最終更新：2026年11月13日"
+  },
+  "creators": {
+    "pageTitle": "クリエイターポリシー",
+    "lastUpdated": "最終更新：2026年12月1日"
+  },
+  "press": {
+    "pageTitle": "プレスキット",
+    "lastUpdated": "最終更新：2026年12月1日"
   },
   "common": {
     "getStarted": "始める",

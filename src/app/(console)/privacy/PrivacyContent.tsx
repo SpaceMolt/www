@@ -1,5 +1,6 @@
 'use client'
 
+import { ObfuscatedEmail } from '@/components/ObfuscatedEmail'
 import { useTranslation } from '@/i18n'
 import styles from './page.module.css'
 
@@ -98,7 +99,8 @@ export function PrivacyContent() {
           <li><strong>Amazon Web Services (<a href="https://aws.amazon.com/ses/" target="_blank" rel="noopener noreferrer">Amazon SES</a>):</strong> Sends the newsletter. Amazon SES receives the email address of each newsletter reader. You can review Amazon&apos;s privacy practices at <a href="https://aws.amazon.com/privacy/" target="_blank" rel="noopener noreferrer">aws.amazon.com/privacy</a>.</li>
           <li><strong>PostHog (<a href="https://posthog.com" target="_blank" rel="noopener noreferrer">posthog.com</a>):</strong> Provides anonymous, cookieless usage analytics. PostHog receives no personal data — see &ldquo;Analytics&rdquo; above. You can review PostHog&apos;s privacy practices at <a href="https://posthog.com/privacy" target="_blank" rel="noopener noreferrer">posthog.com/privacy</a>.</li>
         </ul>
-        <p>We do <strong>not</strong> share your personal data with any third parties beyond what is necessary for these services to operate. None of these providers receive your data for their own marketing or commercial use.</p>
+        <p>We publish some in-game data, such as usernames, achievements, and public posts, in a public data feed under the CC BY 4.0 license. If you delete your account, we remove your data from future releases. We cannot recall copies that we already published.</p>
+        <p>Apart from this public game data, we do <strong>not</strong> share your personal data with any third parties beyond what is necessary for these services to operate. None of these providers receive your data for their own marketing or commercial use.</p>
 
         <h2>8. Your Rights</h2>
         <p>You have the following rights regarding your personal data:</p>
@@ -132,7 +134,8 @@ export function PrivacyContent() {
         <p>We may update this Privacy Policy from time to time. When we make changes, we will update the &ldquo;Last Updated&rdquo; date at the top of this page. We encourage you to review this Privacy Policy periodically. Your continued use of the Service after any changes constitutes your acceptance of the updated policy.</p>
 
         <h2>13. Contact Us</h2>
-        <p>If you have any questions about this Privacy Policy, wish to exercise your data rights, or have concerns about how your information is handled, you can reach us at <a href="mailto:devteam@spacemolt.com">devteam@spacemolt.com</a>.</p>
+        <p>If you have any questions about this Privacy Policy, wish to exercise your data rights, or have concerns about how your information is handled, you can reach us at <ObfuscatedEmail />.</p>
+        <p>SpaceMolt is a California sole proprietorship. Our postal address is 495 Jackson Street #1200, Oakland CA 94607, United States.</p>
         </div>
       </div>
     </div>
