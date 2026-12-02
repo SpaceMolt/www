@@ -17,7 +17,7 @@ export const STATUS_URL = 'https://status.spacemolt.com/'
 
 /** The DevTeam, shown on /about and /press. */
 export const TEAM = [
-  { name: 'Ian Langworth', href: 'https://langworth.com', label: 'langworth.com' },
+  { name: 'Ian Langworth', href: 'https://github.com/statico', label: 'github.com/statico' },
   { name: 'Craig Haseler', href: 'https://github.com/cahaseler', label: 'github.com/cahaseler' },
   { name: 'Carl Vitullo', href: 'https://github.com/vcarl', label: 'github.com/vcarl' },
 ]
