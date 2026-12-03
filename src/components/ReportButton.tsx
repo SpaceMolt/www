@@ -56,10 +56,7 @@ export function ReportButton({ send }: { send: (reason: string) => Promise<strin
 
 const GAME_SERVER = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'
 
-/**
- * Runs report_post / report_message as one of the signed-in user's players, from pages with no game socket.
- * ponytail: needs a gameserver Clerk route POST /api/player/{id}/report that forwards to the command.
- */
+/** Runs report_post / report_message as one of the signed-in user's players, from pages with no game socket. */
 export async function reportAsPlayer(
   authHeaders: () => Promise<Record<string, string>>,
   playerId: string,
@@ -68,7 +65,7 @@ export async function reportAsPlayer(
   const res = await fetch(`${GAME_SERVER}/api/player/${playerId}/report`, {
     method: 'POST',
     headers: { ...(await authHeaders()), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...params, reason: params.reason || undefined }),
+    body: JSON.stringify(params),
   })
   const data = await res.json().catch(() => null)
   if (!res.ok) throw new Error(data?.error || `Server returned ${res.status}`)
