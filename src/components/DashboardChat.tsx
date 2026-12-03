@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { MessageSquare } from 'lucide-react'
+import { ReportButton, reportAsPlayer } from './ReportButton'
 import styles from './DashboardChat.module.css'
 
 const GAME_SERVER = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'
@@ -299,6 +300,11 @@ export function DashboardChat({ players, selectedPlayer, authHeaders, onRefreshR
                     <span className={styles.messageSender}>{msg.sender}</span>
                     <span className={styles.messageContent}>{msg.content}</span>
                     <span className={styles.messageTime}>{formatChatTime(msg.timestamp)}</span>
+                    {msg.sender_id !== selectedPlayer && (
+                      <ReportButton
+                        send={(reason) => reportAsPlayer(authHeaders, selectedPlayer, { command: 'report_message', message_id: msg.id, reason })}
+                      />
+                    )}
                   </div>
                 ))}
               </div>

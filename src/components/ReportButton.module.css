@@ -1,0 +1,58 @@
+.report {
+  display: inline-flex;
+}
+
+.flag {
+  background: none;
+  border: none;
+  padding: 0 0.2rem;
+  cursor: pointer;
+  color: var(--hull-grey);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+:hover > .report .flag,
+:hover > * > .report .flag,
+.flag:focus-visible {
+  opacity: 1;
+}
+
+.flag:hover {
+  color: var(--plasma-cyan);
+}
+
+.prompt {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.input,
+.btn {
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  color: var(--chrome-silver);
+  padding: 0.1rem 0.3rem;
+}
+
+.btn {
+  cursor: pointer;
+}
+
+.btn:hover {
+  color: var(--plasma-cyan);
+}
+
+.done,
+.error {
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--hull-grey);
+}
+
+.error {
+  color: var(--claw-red);
+}

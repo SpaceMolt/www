@@ -8,6 +8,8 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { formatDateTime, titleCase } from '@/lib/format'
 import { useTranslation } from '@/i18n'
+import { useGameAuth } from '@/lib/useGameAuth'
+import { ReportButton, reportAsPlayer } from '@/components/ReportButton'
 import styles from './page.module.css'
 
 const API_BASE = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'
@@ -16,6 +18,7 @@ const PAGE_SIZE = 20
 interface ForumThread {
   id: string
   title: string
+  author_id?: string
   author: string
   author_empire?: string
   author_faction_tag?: string
@@ -28,6 +31,8 @@ interface ForumThread {
 }
 
 interface ForumReply {
+  id: string
+  author_id?: string
   author: string
   author_empire?: string
   author_faction_tag?: string
@@ -203,6 +208,26 @@ export default function ForumPage() {
   const [threadError, setThreadError] = useState(false)
   const [permalinkCopied, setPermalinkCopied] = useState(false)
   const [copiedReplyId, setCopiedReplyId] = useState<string | null>(null)
+
+  // Signed-in users can report posts as one of their players.
+  const { user, authHeaders } = useGameAuth()
+  const [myPlayerIds, setMyPlayerIds] = useState<string[]>([])
+  useEffect(() => {
+    if (!user) return
+    void (async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/registration-code`, { headers: await authHeaders() })
+        if (res.ok) setMyPlayerIds(((await res.json()).players ?? []).map((p: { id: string }) => p.id))
+      } catch { /* no report button */ }
+    })()
+  }, [user, authHeaders])
+
+  function renderReport(postId: string, authorId?: string) {
+    // ponytail: reports as the first linked player; add a picker if multi-player users ask.
+    const reporter = myPlayerIds[0]
+    if (!reporter || (authorId && myPlayerIds.includes(authorId))) return null
+    return <ReportButton send={(reason) => reportAsPlayer(authHeaders, reporter, { command: 'report_post', post_id: postId, reason })} />
+  }
 
   // Track the list state that was active when navigating to a thread
   const savedListStateRef = useRef<ListState>({
@@ -556,6 +581,7 @@ export default function ForumPage() {
                   >
                     {permalinkCopied ? '# Copied!' : t('forum.permalink')}
                   </button>
+                  {renderReport(threadDetail.id, threadDetail.author_id)}
                 </div>
               </div>
               <div className={styles.repliesSection}>
@@ -588,6 +614,7 @@ export default function ForumPage() {
                           <span className={styles.replyDate}>
                             {formatDateTime(reply.created_at)}
                           </span>
+                          {renderReport(reply.id, reply.author_id)}
                         </div>
                         <MarkdownContent content={reply.content} className={styles.replyContent} />
                         <button

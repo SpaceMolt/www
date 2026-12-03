@@ -7,6 +7,7 @@ import type { ChatMessage } from '@/lib/spacemolt/uiStore'
 import { usePlay, usePlayUi } from './PlayProvider'
 import { Send, Hash, Orbit, Users, Shield, MessageSquare, Siren, ArrowLeft, History } from 'lucide-react'
 import { Loading, errorMessage, shared } from './shared'
+import { ReportButton } from '../ReportButton'
 import styles from './ChatPanel.module.css'
 
 type Channel = 'local' | 'system' | 'faction' | 'private' | 'emergency'
@@ -70,6 +71,9 @@ export function buildConversations(messages: ChatMessage[], myId?: string): Conv
   }
   return [...byName.values()].sort((a, b) => timeOf(b.last) - timeOf(a.last))
 }
+
+/** A line can be reported when it has an id and someone else sent it. */
+export const canReport = (m: ChatMessage, myId?: string) => !!m.id && !!myId && m.sender_id !== myId
 
 /** Names seen in recent private, local, and system messages, most recent first. */
 export function recentContacts(messages: ChatMessage[], myId?: string): string[] {
@@ -282,6 +286,15 @@ export function ChatPanel() {
                 <span className={styles.timestamp}>
                   {formatTimestamp(msg.timestamp)}
                 </span>
+                {canReport(msg, myId) && (
+                  <ReportButton
+                    send={async (reason) => {
+                      // report_message is not in @spacemolt/lib's typed commands yet.
+                      const res = await store.account.query('spacemolt_social', 'report_message', { message_id: msg.id, reason: reason || undefined })
+                      return String(res.structuredContent?.message ?? 'Reported')
+                    }}
+                  />
+                )}
               </div>
               <div className={styles.messageContent}>{msg.content}</div>
             </div>

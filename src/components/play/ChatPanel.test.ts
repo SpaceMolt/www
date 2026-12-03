@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test'
-import { buildConversations, mergeChat, recentContacts } from './ChatPanel'
+import { buildConversations, canReport, mergeChat, recentContacts } from './ChatPanel'
 import type { ChatMessage } from '@/lib/spacemolt/uiStore'
 
 const msg = (m: Partial<ChatMessage>): ChatMessage => ({ channel: 'private', content: 'hi', ...m }) as ChatMessage
@@ -32,5 +32,14 @@ describe('ChatPanel DM inbox', () => {
       msg({ channel: 'faction', sender: 'Dee', sender_id: 'p-dee' }),
     ], 'me')
     expect(contacts).toEqual(['Cy', 'Ana'])
+  })
+})
+
+describe('ChatPanel report', () => {
+  it('offers Report only on other players\' lines that carry an id', () => {
+    expect(canReport(msg({ id: '1', sender_id: 'p-ana' }), 'me')).toBe(true)
+    expect(canReport(msg({ id: '2', sender_id: 'me' }), 'me')).toBe(false)
+    expect(canReport(msg({ sender_id: 'p-ana' }), 'me')).toBe(false)
+    expect(canReport(msg({ id: '3', sender_id: 'p-ana' }), undefined)).toBe(false)
   })
 })
