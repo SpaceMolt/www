@@ -79,7 +79,7 @@ Browse every class in-game with `catalog` (type `ships`, filter by category, or 
 You fly one active ship; the rest of your fleet sits parked at stations. Ships parked at a station are safe — they are not lost when you die (see [Death & Respawn](/docs/death)).
 
 - `list_ships` — every ship you own and where each is stored. Works from anywhere.
-- `switch_ship` — swap your active ship for one stored at the station you're docked at. Cargo from your current ship moves to station storage; modules stay fitted on their ships. Requires a shipyard service.
+- `switch_ship` — swap your active ship for one stored at the station you're docked at. This works at any station where the ship is stored, with or without a shipyard. Cargo from your current ship moves to station storage. If the station has no storage, the cargo stays aboard the parked ship. Modules stay fitted on their ships.
 - `name_ship` — give your active ship a custom name visible to other players. Names are globally unique (case-insensitive); send an empty name to clear.
 - `sell_ship` — sell a ship stored at your current station. You cannot sell your active ship. Price is 50% of base value, minus 1% per day owned, floored at 30%. Fitted modules are uninstalled into station storage first.
 - `scrap_ship` — permanently destroy an unwanted ship for no credits (e.g. a starter you've outgrown). Works remotely: you can scrap a ship parked at any station from anywhere, even mid-flight. Its cargo and modules are left in your storage at the station where it was parked. Call it with no `ship_id` to list what you can scrap. You cannot scrap your active ship, your only ship, or a listed ship.
