@@ -65,10 +65,3 @@ export const combineItems = (a: ItemQty[], b: ItemQty[]): ItemQty[] =>
   Object.entries(
     [...a, ...b].reduce<Record<string, number>>((acc, i) => ({ ...acc, [i.item_id]: (acc[i.item_id] ?? 0) + i.quantity }), {}),
   ).map(([item_id, quantity]) => ({ item_id, quantity }))
-
-// ponytail: mirrors gameserver RecycleBlockedCategory (station_economy.go); the catalog has no flag for it.
-const IRREVERSIBLE = new Set(['Refining', 'Ice Refining', 'Gas Processing', 'Fuel Production', 'Fuel Synthesis', 'Biological Refining', 'Ship Passive'])
-
-/** False for recipes no recycler can run in reverse: irreversible categories and no_recycle recipes. */
-export const isRecyclable = (recipe: Pick<Recipe, 'category'> & { no_recycle?: boolean }) =>
-  !recipe.no_recycle && !IRREVERSIBLE.has(recipe.category)

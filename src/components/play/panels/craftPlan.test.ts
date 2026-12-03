@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Recipe } from '../types'
-import { buyPlan, combineItems, inputStoreFor, isRecyclable, maxCraftable, missingFromCargo, runsFor } from './craftPlan'
+import { buyPlan, combineItems, inputStoreFor, maxCraftable, missingFromCargo, runsFor } from './craftPlan'
 
 const recipe: Recipe = {
   id: 'steel_plate',
@@ -48,12 +48,6 @@ describe('craftPlan', () => {
     expect(combineItems([{ item_id: 'a', quantity: 1 }], [{ item_id: 'a', quantity: 2 }, { item_id: 'b', quantity: 1 }]))
       .toEqual([{ item_id: 'a', quantity: 3 }, { item_id: 'b', quantity: 1 }])
   })
-})
-
-test('isRecyclable rejects irreversible categories and no_recycle recipes', () => {
-  expect(isRecyclable({ category: 'Components' })).toBe(true)
-  expect(isRecyclable({ category: 'Refining' })).toBe(false)
-  expect(isRecyclable({ category: 'Components', no_recycle: true })).toBe(false)
 })
 
 // The server takes inputs from `source`, else `deliver_to`; both on auto use personal

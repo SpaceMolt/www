@@ -27,7 +27,7 @@ import { recipesById, formatItemId } from '@/data/catalog'
 import { hasImage, imageUrl } from '@/data/images'
 import { canCraftRecipe, availableQuantity, type ItemQty } from '@/lib/crafting'
 import { estimateJobProgress } from './craftProgress'
-import { buyPlan, combineItems, inputStoreFor, isRecyclable, maxCraftable, missingFromCargo, runsFor, type BuyLine } from './craftPlan'
+import { buyPlan, combineItems, inputStoreFor, maxCraftable, missingFromCargo, runsFor, type BuyLine } from './craftPlan'
 import { mergeLiveBook } from './trading/tradingLogic'
 import { FacilityVenuePicker } from './facilities/FacilityVenuePicker'
 import { useFactionPermissions, useStationServices } from '../hooks/useGates'
@@ -858,7 +858,7 @@ export function CraftingPanel() {
                                   <ListPlus size={11} /> Batch
                                 </button>
                               )}
-                              {canCraft && isRecyclable({ category: recipe.category, no_recycle: recipesById[recipe.id]?.no_recycle }) && (
+                              {canCraft && !recipesById[recipe.id]?.no_recycle && (
                                 <ActionButton
                                   label="Recycle"
                                   icon={<RotateCcw size={12} />}
