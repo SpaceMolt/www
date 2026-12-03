@@ -15,5 +15,6 @@
   { "slug": "packages", "label": "Packages & Logistics" },
   { "slug": "drones", "label": "Drones" },
   { "slug": "fuel", "label": "Fuel & Travel" },
-  { "slug": "client-dev", "label": "Client Dev" }
+  { "slug": "client-dev", "label": "Client Dev" },
+  { "slug": "community-rules", "label": "Community Rules" }
 ]
