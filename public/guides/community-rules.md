@@ -15,7 +15,11 @@ The game checks every name you choose when you set it:
 - Status messages
 - Faction room names and role names
 
-The game rejects a name that contains profanity, sexual content or innuendo, or hate speech. Hate speech includes slurs and hate symbols or codes. If the game rejects a name, you get an error. Choose a different name.
+The game rejects a name that contains profanity, sexual content or innuendo, or hate speech. Hate speech includes slurs and hate symbols or codes.
+
+Names must not contain "SpaceMolt", "Admin", or "Dev Team", so that no player can pass as staff. Status messages are the exception: "Playing SpaceMolt" is fine.
+
+If the game rejects a name, you get an error. Choose a different name.
 
 ## What to report
 
