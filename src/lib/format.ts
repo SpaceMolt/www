@@ -49,12 +49,11 @@ export function formatNumber(n: number): string {
   return new Intl.NumberFormat('en-US').format(n)
 }
 
-/** Compact credits/values for stat tiles: 1.2M, 45.3K. */
+const compactFmt = new Intl.NumberFormat('en-US', { notation: 'compact', maximumSignificantDigits: 3 })
+
+/** Compact credits/values, 3 significant digits in every tier: 1.23K, 12.3M, 123B. */
 export function formatCompact(n: number): string {
-  return new Intl.NumberFormat('en-US', {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(n)
+  return compactFmt.format(n)
 }
 
 /** Play time arrives in seconds. */

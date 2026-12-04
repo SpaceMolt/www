@@ -1,3 +1,5 @@
+import { formatCompact } from '@/lib/format'
+
 // Types and pure transforms for /economy. The report comes from the
 // gameserver's GET /api/economy (internal/models/economy_report.go there;
 // field definitions in internal/openapi/economy.go).
@@ -415,11 +417,9 @@ export function summarize(days: EconomyDay[]) {
 
 export type Summary = ReturnType<typeof summarize>
 
-const compactFmt = new Intl.NumberFormat('en-US', { notation: 'compact', maximumSignificantDigits: 3 }).format
-
-/** 3 significant digits (8.05B, 242M) with a true minus sign. formatCompact's one decimal turns 8.048B into "8B". */
+/** formatCompact (8.05B, 242M) with a true minus sign. */
 export function compact(n: number): string {
-  return `${n < 0 ? '\u2212' : ''}${compactFmt(Math.abs(n))}`
+  return `${n < 0 ? '\u2212' : ''}${formatCompact(Math.abs(n))}`
 }
 
 /** compact() with an explicit sign: "+48.4M", "−1.95M", "0". */

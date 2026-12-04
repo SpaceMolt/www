@@ -101,7 +101,18 @@ describe('timeAgo / shortAgo', () => {
 describe('number and date formatting', () => {
   it('separates thousands and compacts big values', () => {
     expect(formatNumber(1234567)).toBe('1,234,567')
-    expect(formatCompact(1234567)).toBe('1.2M')
+    expect(formatCompact(1234567)).toBe('1.23M')
+  })
+
+  // fr#739954: one decimal gave 1.2B but 123.4M. Every tier keeps 3 significant digits.
+  it('compacts to 3 significant digits in every tier', () => {
+    const cases: [number, string][] = [
+      [999, '999'], [1234, '1.23K'], [12_345, '12.3K'], [123_456, '123K'],
+      [1_234_567, '1.23M'], [12_345_678, '12.3M'], [123_456_789, '123M'],
+      [1_234_567_890, '1.23B'], [12_345_678_901, '12.3B'], [123_456_789_012, '123B'],
+      [999_999, '1M'], [1_200_000_000, '1.2B'],
+    ]
+    for (const [n, want] of cases) expect(formatCompact(n)).toBe(want)
   })
 
   it('renders durations from seconds', () => {

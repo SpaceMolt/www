@@ -6,7 +6,7 @@ import { ArrowLeft, Activity, BarChart3, Search } from 'lucide-react'
 import styles from './page.module.css'
 import { useTranslation } from '@/i18n'
 import { useVisiblePoll } from '@/lib/useVisiblePoll'
-import { formatNumber, timeAgo } from '@/lib/format'
+import { formatCompact, formatNumber, timeAgo } from '@/lib/format'
 
 const MarketTicker = lazy(() => import('@/components/MarketTicker'))
 
@@ -50,13 +50,6 @@ type SortKey = 'timestamp' | 'item_name' | 'quantity' | 'price_each' | 'total' |
 function shortenName(name: string): string {
   const match = name.match(/^\[Station Manager: (.+)\]$/)
   return match ? 'Station Mgr' : name
-}
-
-function formatCredits(n: number): string {
-  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)}B`
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
-  if (n >= 10_000) return `${(n / 1000).toFixed(0)}k`
-  return n.toLocaleString('en-US')
 }
 
 const srOnly: React.CSSProperties = {
@@ -223,7 +216,7 @@ export default function TickerPage() {
               <div className={styles.statCards}>
                 <div className={styles.statCard}>
                   <div className={styles.statLabel}>{t('ticker.stat24hVolume')}</div>
-                  <div className={styles.statValue}>{formatCredits(stats.total_volume)}</div>
+                  <div className={styles.statValue}>{formatCompact(stats.total_volume)}</div>
                   <div className={styles.statUnit}>{t('ticker.credits')}</div>
                 </div>
                 <div className={styles.statCard}>
@@ -238,7 +231,7 @@ export default function TickerPage() {
                 </div>
                 <div className={styles.statCard}>
                   <div className={styles.statLabel}>{t('ticker.statAvgTradeSize')}</div>
-                  <div className={styles.statValue}>{formatCredits(avgTradeSize)}</div>
+                  <div className={styles.statValue}>{formatCompact(avgTradeSize)}</div>
                   <div className={styles.statUnit}>{t('ticker.creditsPerTrade')}</div>
                 </div>
               </div>
@@ -262,7 +255,7 @@ export default function TickerPage() {
                           style={{ width: `${(item.volume / maxVolume) * 100}%` }}
                         />
                       </div>
-                      <span className={styles.topVolume}>{formatCredits(item.volume)}</span>
+                      <span className={styles.topVolume}>{formatCompact(item.volume)}</span>
                       <span className={styles.topTrades}>{formatNumber(item.trade_count)} {t('ticker.trades')}</span>
                     </div>
                   ))}
