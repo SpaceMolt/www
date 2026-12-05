@@ -1,13 +1,14 @@
 'use client'
 
 import { Fragment, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, MapPin, PackageCheck, RotateCcw, Send, Truck, Undo2, X } from 'lucide-react'
+import { Ban, ChevronLeft, ChevronRight, MapPin, PackageCheck, RotateCcw, Send, Truck, Undo2, X } from 'lucide-react'
 import type {
   ShippingActiveContract,
   ShippingListing,
   ShippingQuote,
   ShippingSettlementResponse,
   ShippingTrackResponse,
+  StorageResponse,
   ViewStorageResponse,
 } from '@spacemolt/lib'
 import { useAccountStore, useCargo, useCommandMutation, useCommandQuery, useLocationState, usePendingAction, usePlayer, useStations } from '@/lib/spacemolt'
@@ -74,7 +75,12 @@ export function ShippingTab() {
       {view === 'board' && <Board actor={actor} dockedAt={dockedAt} />}
       {view === 'hauls' && <Hauls dockedAt={dockedAt} />}
       {view === 'ship' && <ShipPackage actor={actor} dockedAt={dockedAt} />}
-      {view === 'record' && <CarrierRecord actor={actor} canPay={hasMissions} />}
+      {view === 'record' && (
+        <>
+          <CarrierRecord actor={actor} canPay={hasMissions} />
+          <BlockedCarriers shipper={actor} />
+        </>
+      )}
     </>
   )
 }
@@ -93,28 +99,36 @@ function Board({ actor, dockedAt }: { actor: Actor; dockedAt: string | null }) {
   const [destInput, setDestInput] = useState('')
   const stationNames = new Map(useStationDirectory().map((st) => [st.base_id, st.base_name]))
   const [dest, setDest] = useState('')
+  const [shipperInput, setShipperInput] = useState('')
+  const [shipper, setShipper] = useState('')
+  // 'all' is list_all: every station's board whose origin and destination you have charted.
+  const [scope, setScope] = useState<'here' | 'all'>('here')
+  const [ineligible, setIneligible] = useState(false)
   const [page, setPage] = useState(1)
 
   const q = useCommandQuery(
-    async (a) =>
-      (
-        await a.commands.spacemolt_shipping.list({
-          eligible_as: actor,
-          sort,
-          page,
-          per_page: PER_PAGE,
-          ...(level ? { filter_service_level: level } : {}),
-          ...(dest ? { filter_destination: dest } : {}),
-        })
-      ).structuredContent,
-    [actor, sort, level, dest, page, dockedAt],
+    async (a) => {
+      const params = {
+        eligible_as: actor,
+        sort,
+        page,
+        per_page: PER_PAGE,
+        include_ineligible: ineligible,
+        ...(level ? { filter_service_level: level } : {}),
+        ...(dest ? { filter_destination: dest } : {}),
+        ...(shipper ? { filter_shipper: shipper } : {}),
+      }
+      return (await (scope === 'all' ? a.commands.spacemolt_shipping.list_all(params) : a.commands.spacemolt_shipping.list(params))).structuredContent
+    },
+    [actor, sort, level, dest, shipper, scope, ineligible, page, dockedAt],
     { enabled: Boolean(dockedAt) },
   )
 
   const pages = Math.max(1, Math.ceil((q.data?.total ?? 0) / PER_PAGE))
-  const applyDest = () => {
+  const applyFilters = () => {
     setPage(1)
     setDest(destInput.trim())
+    setShipper(shipperInput.trim())
   }
 
   const accept = async (id: string) => {
@@ -129,6 +143,10 @@ function Board({ actor, dockedAt }: { actor: Actor; dockedAt: string | null }) {
   return (
     <>
       <div className={css.row}>
+        <select className={shared.selectInput} value={scope} onChange={(e) => { setPage(1); setScope(e.target.value as typeof scope) }} aria-label="Board">
+          <option value="here">This station</option>
+          <option value="all">All charted stations</option>
+        </select>
         <select className={shared.selectInput} value={sort} onChange={(e) => { setPage(1); setSort(e.target.value as typeof sort) }} aria-label="Sort by">
           <option value="reward">Highest reward</option>
           <option value="distance">Fewest jumps</option>
@@ -145,9 +163,21 @@ function Board({ actor, dockedAt }: { actor: Actor; dockedAt: string | null }) {
           aria-label="Destination station id"
           value={destInput}
           onChange={(e) => setDestInput(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && applyDest()}
-          onBlur={applyDest}
+          onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+          onBlur={applyFilters}
         />
+        <input
+          className={shared.textInput}
+          placeholder="Shipper"
+          aria-label="Shipper (player, faction or station name)"
+          value={shipperInput}
+          onChange={(e) => setShipperInput(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && applyFilters()}
+          onBlur={applyFilters}
+        />
+        <label className={css.meta} title="Also list runs you cannot take, with the reason">
+          <input type="checkbox" checked={ineligible} onChange={(e) => { setPage(1); setIneligible(e.target.checked) }} /> Show all runs
+        </label>
         <button type="button" className={shared.refreshBtn} onClick={q.refetch} title="Refresh board">
           <RotateCcw size={12} />
         </button>
@@ -160,7 +190,16 @@ function Board({ actor, dockedAt }: { actor: Actor; dockedAt: string | null }) {
       )}
 
       {q.data?.shipments.map((l) => (
-        <ListingCard key={l.contract.id} listing={l} destName={stationNames.get(l.contract.destination_base_id)} disabled={pending} onAccept={() => accept(l.contract.id)} />
+        <ListingCard
+          key={l.contract.id}
+          listing={l}
+          destName={stationNames.get(l.contract.destination_base_id)}
+          // list_all runs are accepted at their origin station.
+          originName={scope === 'all' ? stationNames.get(l.contract.origin_base_id) ?? l.contract.origin_base_id : undefined}
+          blocked={!l.eligible ? l.ineligible_reason ?? 'You cannot take this run.' : l.contract.origin_base_id !== dockedAt ? 'Fly to the origin station to accept.' : null}
+          disabled={pending}
+          onAccept={() => accept(l.contract.id)}
+        />
       ))}
 
       {pages > 1 && (
@@ -178,13 +217,21 @@ function Board({ actor, dockedAt }: { actor: Actor; dockedAt: string | null }) {
   )
 }
 
-function ListingCard({ listing: l, destName, disabled, onAccept }: { listing: ShippingListing; destName?: string; disabled: boolean; onAccept: () => void }) {
+function ListingCard({ listing: l, destName, originName, blocked, disabled, onAccept }: {
+  listing: ShippingListing
+  destName?: string
+  originName?: string
+  /** Why Accept is off, or null. */
+  blocked: string | null
+  disabled: boolean
+  onAccept: () => void
+}) {
   const [confirming, setConfirming] = useState(false)
   const c = l.contract
   return (
     <div className={css.card}>
       <div className={`${css.row} ${css.spread}`}>
-        <span className={css.name}><MapPin size={11} /> To {destName ?? c.destination_base_id}</span>
+        <span className={css.name}><MapPin size={11} /> {originName ? `${originName} → ` : 'To '}{destName ?? c.destination_base_id}</span>
         <span className={`${css.value} ${css.good}`}>
           <Credits amount={c.base_reward} />{c.max_speed_bonus > 0 && <> + up to <Credits amount={c.max_speed_bonus} /></>}
         </span>
@@ -194,7 +241,9 @@ function ListingCard({ listing: l, destName, disabled, onAccept }: { listing: Sh
         <span className={css.meta}>{c.service_level}</span>
         <span className={css.meta}>tier {c.risk_band}</span>
         <span className={css.meta}>{c.insurable && c.covered_value ? <>insured <Credits amount={c.covered_value} /></> : 'uninsured'}</span>
+        <span className={css.meta}>from {c.shipper.name ?? c.shipper.id}</span>
       </div>
+      {l.warning && <div className={`${css.hint} ${css.warn}`}>{l.warning}</div>}
       <div className={css.meta}>
         Full bonus within {ticks(l.target_ticks)}; deadline {ticks(l.deadline_ticks)}; recovery {ticks(l.recovery_ticks)} after that.
       </div>
@@ -210,15 +259,18 @@ function ListingCard({ listing: l, destName, disabled, onAccept }: { listing: Sh
           onCancel={() => setConfirming(false)}
         />
       ) : (
-        <button type="button" className={shared.accentBtn} disabled={disabled} onClick={() => setConfirming(true)}>
-          <Truck size={12} /> Accept haul
-        </button>
+        <>
+          <button type="button" className={shared.accentBtn} disabled={disabled || Boolean(blocked)} title={blocked ?? undefined} onClick={() => setConfirming(true)}>
+            <Truck size={12} /> Accept haul
+          </button>
+          {blocked && <span className={css.meta}>{blocked}</span>}
+        </>
       )}
     </div>
   )
 }
 
-type Settle = 'deliver' | 'return' | 'cancel'
+type Settle = 'deliver' | 'return' | 'cancel' | 'reclaim'
 
 function settlementText(kind: Settle, d?: ShippingSettlementResponse): string {
   if (!d) return `Shipment ${kind} done.`
@@ -226,8 +278,10 @@ function settlementText(kind: Settle, d?: ShippingSettlementResponse): string {
     d.carrier_payout ? `paid ${d.carrier_payout.toLocaleString()} cr` : '',
     d.shipper_refund ? `refunded ${d.shipper_refund.toLocaleString()} cr to the shipper` : '',
     d.debt_created ? `late fee ${d.debt_created.toLocaleString()} cr added as freight debt` : '',
+    d.claim_repaid ? `repaid ${d.claim_repaid.toLocaleString()} cr insurance claim` : '',
+    d.claim_debt ? `${d.claim_debt.toLocaleString()} cr of the claim added as freight debt` : '',
   ].filter(Boolean)
-  const verb = { deliver: 'Delivered', return: 'Returned', cancel: 'Canceled' }[kind]
+  const verb = { deliver: 'Delivered', return: 'Returned', cancel: 'Canceled', reclaim: 'Reclaimed' }[kind]
   return `${verb}${d.late ? ' late' : ''}${parts.length ? `: ${parts.join(', ')}` : ''}.`
 }
 
@@ -277,6 +331,8 @@ function HaulCard({ entry: s, dockedAt, onSettled }: { entry: ShippingActiveCont
   const c = s.contract
   const isCarrier = s.role === 'carrier' && c.status === 'in_transit'
   const canCancel = s.role === 'shipper' && c.status === 'posted'
+  // A defaulted contract is listed while its sealed package is still the shipper's to take back.
+  const canReclaim = s.role === 'shipper' && c.status === 'defaulted'
   const destination = s.destination_name ?? c.destination_base_id
   const origin = s.origin_name ?? c.origin_base_id
   const deliverBlock = settleBlock({ station: c.destination_base_id, stationName: destination, dockedAt, hasPackage: s.package_in_your_cargo })
@@ -291,6 +347,7 @@ function HaulCard({ entry: s, dockedAt, onSettled }: { entry: ShippingActiveCont
       ? `Return to ${origin}? You get no reward and owe a ${lateFee.toLocaleString()} cr late fee.`
       : `Return to ${origin}? You give up the ${c.base_reward.toLocaleString()} cr reward.`,
     cancel: `Cancel this posting? Reward, bonus and premium are refunded; the ${c.service_fee.toLocaleString()} cr service fee is not.`,
+    reclaim: `Reclaim the package from station storage here into your storage?${c.claim_paid ? ` You repay the ${c.claim_paid.toLocaleString()} cr insurance claim.` : ''}`,
   }
 
   return (
@@ -315,7 +372,7 @@ function HaulCard({ entry: s, dockedAt, onSettled }: { entry: ShippingActiveCont
       {confirmKind ? (
         <ConfirmAction
           message={confirmText[confirmKind]}
-          confirmLabel={{ deliver: 'Deliver', return: 'Return', cancel: 'Cancel posting' }[confirmKind]}
+          confirmLabel={{ deliver: 'Deliver', return: 'Return', cancel: 'Cancel posting', reclaim: 'Reclaim' }[confirmKind]}
           cancelLabel="Back"
           onConfirm={() => settle(confirmKind)}
           onCancel={() => setConfirmKind(null)}
@@ -349,12 +406,17 @@ function HaulCard({ entry: s, dockedAt, onSettled }: { entry: ShippingActiveCont
               <X size={12} /> Cancel posting
             </button>
           )}
+          {canReclaim && (
+            <button type="button" className={shared.accentBtn} disabled={pending || !dockedAt} title={dockedAt ? undefined : 'Dock where the package sits first.'} onClick={() => setConfirmKind('reclaim')}>
+              <Undo2 size={12} /> Reclaim
+            </button>
+          )}
           <button type="button" className={shared.subtleBtn} onClick={tracked ? () => setTracked(null) : track}>
             <MapPin size={12} /> {tracked ? 'Hide track' : 'Track'}
           </button>
         </div>
       )}
-      {isCarrier && deliverBlock && <div className={css.hint}>To deliver: {deliverBlock}</div>}
+      <div className={css.hint}>{s.next_step}</div>
 
       {tracked && (
         <div className={css.events}>
@@ -373,6 +435,8 @@ function HaulCard({ entry: s, dockedAt, onSettled }: { entry: ShippingActiveCont
   )
 }
 
+type FactionStorageView = Extract<StorageResponse, { hint: string; faction_id: string }>
+
 type ShipFormState = ShipForm & {
   serviceLevel: 'standard' | 'priority'
   insured: boolean
@@ -389,6 +453,9 @@ const EMPTY_FORM: ShipFormState = {
   serviceLevel: 'standard',
   insured: false,
   invitedType: 'player',
+  recipientType: '',
+  recipientId: '',
+  maxRecentDefaults: '',
 }
 
 function ShipPackage({ actor, dockedAt }: { actor: Actor; dockedAt: string | null }) {
@@ -407,7 +474,16 @@ function ShipPackage({ actor, dockedAt }: { actor: Actor; dockedAt: string | nul
     [dockedAt],
     { enabled: Boolean(dockedAt), refreshOnSections: ['cargo'] },
   )
-  const options = packageOptions({ cargo: cargo ?? [], storage: storageQ.data?.items ?? [] })
+  // A faction shipper can also ship packages from the faction store and its buckets.
+  const factionQ = useCommandQuery(
+    async (a) => (await a.commands.spacemolt_storage.view({ target: 'faction' })).structuredContent as FactionStorageView | undefined,
+    [dockedAt, actor],
+    { enabled: Boolean(dockedAt) && actor === 'faction', refreshOnSections: ['cargo'] },
+  )
+  const factionStore = actor === 'faction' && factionQ.data
+    ? [{ items: factionQ.data.items }, ...(factionQ.data.buckets ?? []).map((b) => ({ bucket: b.id, items: b.items }))]
+    : []
+  const options = packageOptions({ cargo: cargo ?? [], storage: storageQ.data?.items ?? [], faction: factionStore })
   // Every public station is a destination; the field still takes any typed id.
   const directory = useStationDirectory()
   const stations = [...new Map([...(storageQ.data?.locations ?? []), ...directory].map((s) => [s.base_id, s])).values()]
@@ -415,7 +491,8 @@ function ShipPackage({ actor, dockedAt }: { actor: Actor; dockedAt: string | nul
 
   const set = <K extends keyof ShipFormState>(k: K, v: ShipFormState[K]) => setForm((f) => ({ ...f, [k]: v }))
   const formError = shipFormError(form)
-  const source = options.find((o) => o.item_id === form.packageId)?.source ?? 'cargo'
+  const picked = options.find((o) => o.item_id === form.packageId)
+  const source = picked?.source ?? 'cargo'
   const params = {
     package_id: form.packageId,
     destination_base_id: form.destination.trim(),
@@ -425,8 +502,12 @@ function ShipPackage({ actor, dockedAt }: { actor: Actor; dockedAt: string | nul
     insured: form.insured,
     visibility: form.visibility,
     source,
+    ...(picked?.bucket ? { source_bucket_id: picked.bucket } : {}),
     shipper: actor,
     ...(form.visibility === 'invited' ? { invited_carrier_type: form.invitedType, invited_carrier_id: form.invitedId.trim() } : {}),
+    // A station recipient must be the destination station itself.
+    ...(form.recipientType ? { recipient_type: form.recipientType, recipient_id: form.recipientType === 'station' ? form.destination.trim() : form.recipientId?.trim() } : {}),
+    ...(form.maxRecentDefaults?.trim() ? { max_recent_defaults: Number(form.maxRecentDefaults) } : {}),
   }
   const key = JSON.stringify(params)
   const current = quote?.key === key ? quote.quote : null
@@ -453,7 +534,7 @@ function ShipPackage({ actor, dockedAt }: { actor: Actor; dockedAt: string | nul
   return (
     <>
       <div className={css.hint}>
-        Seal goods into a package at a Logistics facility first. You pay the reward into escrow, plus a service fee (5% of reward + bonus, 25 cr minimum) and any insurance premium.
+        Seal goods into a package first: select them in Storage and use Pack. You pay the reward into escrow, plus a service fee (5% of reward + bonus, 25 cr minimum) and any insurance premium.
       </div>
       <div className={css.form}>
         <span className={css.label}>Package</span>
@@ -461,7 +542,7 @@ function ShipPackage({ actor, dockedAt }: { actor: Actor; dockedAt: string | nul
           <option value="">{options.length ? 'Pick a sealed package' : 'No sealed packages in cargo or storage'}</option>
           {options.map((o) => (
             <option key={`${o.source}:${o.item_id}`} value={o.item_id}>
-              {o.label} ({o.source})
+              {o.label} ({o.source}{o.bucket ? ` bucket ${factionQ.data?.buckets?.find((b) => b.id === o.bucket)?.name ?? o.bucket}` : ''})
             </option>
           ))}
         </select>
@@ -480,6 +561,19 @@ function ShipPackage({ actor, dockedAt }: { actor: Actor; dockedAt: string | nul
             <option key={s.base_id} value={s.base_id}>{`${s.base_name} (${s.system_name})`}</option>
           ))}
         </datalist>
+
+        <span className={css.label}>Recipient</span>
+        <div className={css.row}>
+          <select className={shared.selectInput} value={form.recipientType} onChange={(e) => set('recipientType', e.target.value as ShipFormState['recipientType'])} aria-label="Recipient type">
+            <option value="">Back to me</option>
+            <option value="player">Player</option>
+            <option value="faction">Faction</option>
+            <option value="station">The destination station</option>
+          </select>
+          {(form.recipientType === 'player' || form.recipientType === 'faction') && (
+            <input className={shared.textInput} placeholder={`${form.recipientType === 'player' ? 'Player' : 'Faction'} id`} value={form.recipientId} onChange={(e) => set('recipientId', e.target.value)} aria-label="Recipient id" />
+          )}
+        </div>
 
         <span className={css.label}>Reward (cr)</span>
         <input className={shared.textInput} inputMode="numeric" value={form.baseReward} onChange={(e) => set('baseReward', e.target.value)} aria-label="Reward (cr)" />
@@ -512,6 +606,16 @@ function ShipPackage({ actor, dockedAt }: { actor: Actor; dockedAt: string | nul
           <option value="allies">Allies</option>
           <option value="invited">Invited carrier only</option>
         </select>
+
+        <span className={css.label}>Max recent defaults</span>
+        <input
+          className={shared.textInput}
+          inputMode="numeric"
+          placeholder="optional: refuse carriers with more in 7 days"
+          aria-label="Max recent defaults"
+          value={form.maxRecentDefaults}
+          onChange={(e) => set('maxRecentDefaults', e.target.value)}
+        />
 
         {form.visibility === 'invited' && (
           <>
@@ -710,5 +814,56 @@ function CarrierRecord({ actor, canPay }: { actor: Actor; canPay: boolean }) {
         </>
       )}
     </>
+  )
+}
+
+/** Carriers kept off every listing the shipper posts (block_carrier / unblock_carrier / list_blocked). */
+function BlockedCarriers({ shipper }: { shipper: Actor }) {
+  const mutate = useCommandMutation()
+  const { run } = useAction()
+  const pending = usePendingAction() !== null
+  const [type, setType] = useState<Actor>('player')
+  const [id, setId] = useState('')
+  const q = useCommandQuery(
+    async (a) => (await a.commands.spacemolt_shipping.list_blocked({ shipper })).structuredContent,
+    [shipper],
+  )
+
+  const change = async (action: 'block_carrier' | 'unblock_carrier', carrier: { kind: string; id: string; name?: string }) => {
+    const r = await run(
+      action,
+      () => mutate((c) => c.spacemolt_shipping[action]({ shipper, blocked_carrier_type: carrier.kind as Actor, blocked_carrier_id: carrier.id }), { label: `shipping_${action}` }),
+      `${action === 'block_carrier' ? 'Blocked' : 'Unblocked'} ${carrier.name ?? carrier.id}.`,
+    )
+    if (!r) return
+    setId('')
+    q.refetch()
+  }
+
+  return (
+    <div className={css.card}>
+      <span className={css.name}>Blocked carriers</span>
+      <span className={css.meta}>A blocked carrier cannot see or accept your listings. Blocking a faction covers its members.</span>
+      {q.error && <span className={css.meta}>{q.error}</span>}
+      {q.data?.blocked.length === 0 && <span className={css.meta}>None.</span>}
+      {q.data?.blocked.map((b) => (
+        <div key={`${b.kind}:${b.id}`} className={`${css.row} ${css.spread}`}>
+          <span className={css.meta}>{b.kind} {b.name ?? b.id}</span>
+          <button type="button" className={shared.subtleBtn} disabled={pending} onClick={() => change('unblock_carrier', b)}>
+            <X size={12} /> Unblock
+          </button>
+        </div>
+      ))}
+      <div className={css.row}>
+        <select className={shared.selectInput} value={type} onChange={(e) => setType(e.target.value as Actor)} aria-label="Carrier type">
+          <option value="player">Player</option>
+          <option value="faction">Faction</option>
+        </select>
+        <input className={shared.textInput} placeholder="Player or faction id" value={id} onChange={(e) => setId(e.target.value)} aria-label="Carrier id" />
+        <button type="button" className={shared.warningBtn} disabled={pending || !id.trim()} onClick={() => change('block_carrier', { kind: type, id: id.trim() })}>
+          <Ban size={12} /> Block
+        </button>
+      </div>
+    </div>
   )
 }

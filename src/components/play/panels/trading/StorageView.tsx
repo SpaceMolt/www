@@ -32,6 +32,7 @@ import { Credits, ItemSelectList, shared, useAction, useStorageMove } from '../.
 import { normalizeCargo, selectAll, selectedItems, type Selection } from '../../shared/itemSelection'
 import styles from './StorageView.module.css'
 import { GiftForm, type GiftShip } from './GiftForm'
+import { PackageActions } from './PackageActions'
 import { storageStationOptions, type StorageLocation } from './storageLocations'
 import { timeAgoOrDate } from '@/lib/format'
 import { formatItemId, getShip } from '@/data/catalog'
@@ -261,6 +262,7 @@ export function StorageView() {
                   <Users size={10} /> To Faction
                 </button>
               )}
+              <PackageActions picked={storedPicked} source="storage" onDone={setStoredSel} />
             </>
           }
         />
@@ -304,6 +306,7 @@ export function StorageView() {
                   <Users size={10} /> To Faction
                 </button>
               )}
+              <PackageActions picked={cargoPicked} source="cargo" onDone={setCargoSel} />
             </>
           }
         />

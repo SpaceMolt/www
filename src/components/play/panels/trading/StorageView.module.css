@@ -293,3 +293,15 @@
   .shipStat { font-size: 0.68rem; }
   .itemSize { font-size: 0.68rem; }
 }
+
+/* Package contents (PackageActions) */
+.packageContents {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.35rem 0.45rem;
+  background: rgba(10, 14, 23, 0.3);
+  border: 1px solid rgba(42, 58, 74, 0.3);
+  border-radius: 3px;
+}
