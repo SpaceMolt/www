@@ -490,8 +490,9 @@ function ShipPackage({ actor, dockedAt }: { actor: Actor; dockedAt: string | nul
     .sort((a, b) => a.base_name.localeCompare(b.base_name))
 
   const set = <K extends keyof ShipFormState>(k: K, v: ShipFormState[K]) => setForm((f) => ({ ...f, [k]: v }))
-  const formError = shipFormError(form)
   const picked = options.find((o) => o.item_id === form.packageId)
+  // A package picked as faction then hidden by switching to "As me" must not post from the wrong store.
+  const formError = shipFormError({ ...form, packageId: picked ? form.packageId : '' })
   const source = picked?.source ?? 'cargo'
   const params = {
     package_id: form.packageId,

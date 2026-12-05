@@ -26,6 +26,10 @@ export function PackageActions({ picked, source, onDone }: { picked: ItemQty[]; 
   const [contents, setContents] = useState<InspectPackageData[] | null>(null)
   const packages = picked.filter(isPackage)
   const loose = picked.filter((i) => !isPackage(i))
+  // The selection can change under an open confirm or contents list; drop what no longer fits it.
+  const canPack = loose.length > 0 && packages.length === 0
+  const shown = mode === 'pack' && canPack ? 'pack' : mode === 'unpack' && packages.length > 0 ? 'unpack' : null
+  const shownContents = contents?.filter((p) => packages.some((i) => i.item_id === `package:${p.package_id}`))
 
   const finish = () => {
     setMode(null)
@@ -66,7 +70,7 @@ export function PackageActions({ picked, source, onDone }: { picked: ItemQty[]; 
       setContents(found.filter((p): p is InspectPackageData => Boolean(p)))
     })
 
-  if (mode === 'pack') {
+  if (shown === 'pack') {
     return (
       <>
         <input
@@ -88,7 +92,7 @@ export function PackageActions({ picked, source, onDone }: { picked: ItemQty[]; 
       </>
     )
   }
-  if (mode === 'unpack') {
+  if (shown === 'unpack') {
     return (
       <ConfirmAction
         message={`Unpack ${packages.length} package${packages.length === 1 ? '' : 's'}? Logistics returns the cargo container; the Station Workshop is slower and uses it up. Opening freight you carry under contract breaches it.`}
@@ -103,22 +107,22 @@ export function PackageActions({ picked, source, onDone }: { picked: ItemQty[]; 
 
   return (
     <>
-      {loose.length > 0 && packages.length === 0 && (
+      {canPack && (
         <button className={shared.subtleBtn} disabled={pending} onClick={() => setMode('pack')} title="Seal the selected items into one package" type="button">
           <PackagePlus size={10} /> Pack
         </button>
       )}
       {packages.length > 0 && (
         <>
-          <button className={shared.subtleBtn} onClick={contents ? () => setContents(null) : inspect} title="Show what the selected packages hold" type="button">
-            <PackageSearch size={10} /> {contents ? 'Hide contents' : 'Contents'}
+          <button className={shared.subtleBtn} onClick={shownContents?.length ? () => setContents(null) : inspect} title="Show what the selected packages hold" type="button">
+            <PackageSearch size={10} /> {shownContents?.length ? 'Hide contents' : 'Contents'}
           </button>
-          <button className={shared.subtleBtn} disabled={pending} onClick={() => setMode('unpack')} title="Open the selected packages into loose items" type="button">
+          <button className={shared.subtleBtn} disabled={pending} onClick={() => setMode('unpack')} title="Open the selected packages into loose items (other selected items are left alone)" type="button">
             <PackageOpen size={10} /> Unpack
           </button>
         </>
       )}
-      {contents?.map((p) => (
+      {shownContents?.map((p) => (
         <div key={p.package_id} className={styles.packageContents}>
           <span className={styles.shipName}>{p.label || 'Unlabelled package'} (size {p.size})</span>
           <span className={styles.shipStat}>{p.contents.map((i) => `${i.name ?? i.item_id} x${i.quantity}`).join(', ') || 'empty'}</span>
