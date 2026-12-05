@@ -9,10 +9,16 @@ test('packageOptions keeps only sealed packages from cargo and storage', () => {
       { item_id: 'package:abc', item_name: 'Crate: ore', quantity: 1 },
     ],
     storage: [{ item_id: 'package:def', name: 'Crate: parts', quantity: 1 }, { item_id: 'package:gone', quantity: 0 }],
+    faction: [
+      { items: [{ item_id: 'package:main', name: 'Main', quantity: 1 }] },
+      { bucket: 'bkt1', items: [{ item_id: 'package:bkt', name: 'Bucket', quantity: 1 }, { item_id: 'ore_iron', quantity: 9 }] },
+    ],
   })
   expect(options).toEqual([
     { item_id: 'package:abc', label: 'Crate: ore', source: 'cargo' },
     { item_id: 'package:def', label: 'Crate: parts', source: 'storage' },
+    { item_id: 'package:main', label: 'Main', source: 'faction' },
+    { item_id: 'package:bkt', label: 'Bucket', source: 'faction', bucket: 'bkt1' },
   ])
 })
 
@@ -29,6 +35,9 @@ test('shipFormError accepts a complete form and names the first problem', () => 
   expect(shipFormError(form)).toBeNull()
   expect(shipFormError({ ...form, packageId: '' })).toContain('package')
   expect(shipFormError({ ...form, destination: ' ' })).toContain('destination')
+  expect(shipFormError({ ...form, recipientType: 'player', recipientId: ' ' })).toContain('recipient')
+  expect(shipFormError({ ...form, recipientType: 'station' })).toBeNull()
+  expect(shipFormError({ ...form, maxRecentDefaults: 'x' })).toContain('defaults')
   expect(shipFormError({ ...form, baseReward: '0' })).toContain('Reward')
   expect(shipFormError({ ...form, baseReward: '12.5' })).toContain('Reward')
   expect(shipFormError({ ...form, speedBonus: '-3' })).toContain('Speed bonus')

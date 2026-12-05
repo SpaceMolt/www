@@ -30,6 +30,7 @@ import { storageStationOptions } from './storageLocations'
 import { isOwnStation, useFactionService } from '../faction/useFactionService'
 import { useFactionPermissions } from '../../hooks/useGates'
 import { treasuryBalance } from './treasuryBalance'
+import { PackageActions } from './PackageActions'
 import styles from './StorageView.module.css'
 
 // StorageResponse is one generated union across every branch of the unified
@@ -294,6 +295,7 @@ export function FactionStorageView() {
                     </button>
                   </>
                 )}
+                <PackageActions picked={factionPicked} source={bucket ? `faction:${bucket}` : 'faction'} onDone={setFactionSel} />
               </>
             }
           />
