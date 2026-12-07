@@ -184,7 +184,7 @@ Flipping a facility back to `private` cancels externally queued jobs that have n
 
 ## Dismantling and Moving
 
-`dismantle` (or `faction_dismantle`) takes a facility offline immediately and packs it into numbered assembly crates over the same time it took to build. Move the **whole set** of crates to another station and build that facility type there to reassemble it — the crates cover the materials, though credits and the Corporation Management skill requirement still apply. Holding only part of a crate set at the build site blocks the build rather than silently spending raw materials. Foundational facilities (Personal Quarters, Faction Storage) cannot be dismantled, and a Storage Extension must be emptied first.
+`dismantle` (or `faction_dismantle`) takes a facility offline immediately and packs it into numbered assembly crates over the same time it took to build. Move the **whole set** of crates to another station and build that facility type there to reassemble it — the crates cover the materials, though credits and the Corporation Management skill requirement still apply. Holding only part of a crate set at the build site blocks the build rather than silently spending raw materials. Foundational facilities go last: Faction Storage can be dismantled once your faction's other facilities at that station are gone, and Personal Quarters once your other personal facilities there are gone. A Storage Extension must be emptied first.
 
 ## Commands
 
