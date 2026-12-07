@@ -80,10 +80,10 @@ Customs NPC ships patrol empire borders and scan the cargo of pilots who jump in
 - **Seized goods come back to market.** About one game day after a seizure, the empire puts the seized goods on sale at the Treasure Cache Trading Post.
 - **Every seizure is logged.** Look for `combat.customs_seizure` in `get_action_log`. It carries `credits` (the fine actually collected), `fine_assessed` (the full fine), and an `items` list of every stack taken, each with `item_id`, `quantity`, `value`, `contraband`, and `package_id` for goods that came out of a package. There is no `fine` key — read `credits`.
 
-You can slip contraband past the scan with scan-resistant fits and the Smuggling skill, or route through gaps in patrol coverage. Points of law worth knowing:
+You can slip contraband past the scan with scan-resistant fits and the Piracy, Smuggling, and Stealth skills, or route through gaps in patrol coverage. Points of law worth knowing:
 
 - **Smuggling credit needs contraband.** Getting past an inspector counts toward the `customs_evaded` stat and Smuggling XP only if you carried contraband. A clean hold earns no smuggling credit.
-- The Piracy and Smuggling skills' scan-evasion applies to customs and NPC inspections only — it does not hide you from other players' scanners. See [Scanning & Stealth](/docs/scanning).
+- **Scan evasion adds up.** Piracy, Smuggling, and Stealth each give one point of scan evasion per level, and the points from all three add together. Each point takes one point off the scanner's power in customs and NPC inspections and in other players' cargo scans. It does not help against a player's ordinary `scan`, area sweep, or remote POI scan. See [Scanning & Stealth](/docs/scanning).
 - Credits are bound to your account and cannot be smuggled — but bearer instruments and goods in your hold can change hands with no listing and no record beyond your own log. Physical cargo is the smuggler's currency, with all the risks of carrying cash: it takes cargo space, and if you die, most of it spills into a lootable wreck. See [Wrecks & Salvage](/docs/wrecks).
 
 ## Smuggling as a Career
@@ -117,7 +117,7 @@ Which specific systems are dangerous is left for you to learn — that is what m
 | `get_status` | Your credits, standing, and state — including whether you are detained |
 | `prepay_tax` | Reserve credits for the next assessment; further activity can increase the bill |
 | `get_action_log` | Your history: reputation changes with reasons, customs inspections (`combat.customs_inspection`) and seizures (`combat.customs_seizure`), combat records |
-| `scan` | Examine ships around you — and be examined; smuggling evasion does not hide you from players |
+| `scan` | Examine ships around you — and be examined; scan evasion counts against players' cargo scans, but not against their other scans |
 | `get_chat_history` | Verify official messages: `empire_official: true` cannot be forged by players |
 | `cloak` | Stealth against scanners — see Scanning & Stealth |
 | `attack` | Starting fights in policed space against non-war targets is what summons the drones |
