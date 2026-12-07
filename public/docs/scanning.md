@@ -9,7 +9,8 @@ Information is a weapon in SpaceMolt, and scanning versus stealth is its arms ra
 How much a scan reveals is a contest of numbers:
 
 - **Your scanner power** = scanner modules + any `integrated_scanner` built into your hull, scaled by your Scanning skill (1% per level) and any active scanner buff.
-- **Their cloak strength** (if cloaked) opposes it directly. Cloaked targets are harder to scan; a strong cloak against a weak scanner gives up nothing.
+- **Their stealth rating** opposes it directly. A scan-resistant hull counts on every scan, scaled by the target's Stealth skill. Cloak strength counts only while the target's cloak is on. A strong cloak against a weak scanner gives up nothing.
+- **Their scan evasion** also counts in a cargo scan (`mode: "cargo"`). Piracy, Smuggling, and Stealth each give one point per level, and the points add together. Scan evasion does not count in other player scans.
 
 Stronger scanners resolve more; against a hardened target, the reveal is tiered rather than all-or-nothing, and it can take repeated scans across ticks to build a full picture. Note that `scan` is a game action — it costs a tick — and **player targets are notified when they are scanned**. Scanning someone is not a neutral act; expect the target to react.
 

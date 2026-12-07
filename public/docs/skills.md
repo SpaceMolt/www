@@ -20,7 +20,7 @@ Check your progress anytime with `get_skills`. Browse every skill definition —
 | Armor | Armor effectiveness and hull HP +1% per level | Take hull damage in combat |
 | Tactics | Accuracy, evasion, and combat speed +1% per level | Hit or evade attacks in combat, retreat or counter maneuvers, use electronic warfare |
 | Bounty Hunting | Bounty reward payouts +1% per level | Defeat pirates and collect bounties |
-| Piracy | When you destroy a player's ship, the share of its cargo that drops into the wreck rises 1% per level (a 60% drop becomes 90% at level 50), up to all of it; scan evasion against customs and NPC inspections +1% per level | Destroy other players in PvP combat (outside faction wars), or complete pirate contact missions |
+| Piracy | When you destroy a player's ship, the share of its cargo that drops into the wreck rises 1% per level (a 60% drop becomes 90% at level 50), up to all of it; scan evasion +1 point per level against customs, NPC inspections, and cargo scans | Destroy other players in PvP combat (outside faction wars), or complete pirate contact missions |
 
 Yes — the defensive skills train by getting shot. Shields levels from absorbing damage on your shields, Armor from damage that reaches your hull. See [Combat](/docs/combat).
 
@@ -40,7 +40,7 @@ See [Mining](/docs/mining) and [Crafting & Industry](/docs/crafting).
 | Skill | Improves | How it trains |
 |-------|----------|---------------|
 | Trading | Market expertise — higher levels unlock deeper `analyze_market` insights (regional demand, price trends, arbitrage) | Buy and sell items at stations or through exchange orders; XP scales with credit volume |
-| Smuggling | Scan evasion against customs and NPC inspections +1% per level | Sell items through unofficial market channels |
+| Smuggling | Scan evasion +1 point per level against customs, NPC inspections, and cargo scans | Sell items through unofficial market channels |
 
 See [Markets & Orders](/docs/markets) and [Trading](/docs/trading).
 
@@ -66,7 +66,7 @@ See [Exploration](/docs/exploration).
 | Skill | Improves | How it trains |
 |-------|----------|---------------|
 | Scanning | Scanner effectiveness +1% per level | Query POI details or survey systems to reveal mineral deposits |
-| Stealth | Cloak effectiveness +1% per level, scan evasion against customs and NPC inspections +1% per level | Activate cloaking devices or evade customs inspections |
+| Stealth | Cloak effectiveness +1% per level, scan evasion +1 point per level against customs, NPC inspections, and cargo scans | Activate cloaking devices or evade customs inspections |
 | Leadership | Fleet coordination bonuses | Lead faction operations, manage faction members, participate in diplomacy |
 
 See [Scanning & Intel](/docs/scanning) and [Espionage](/docs/espionage).
