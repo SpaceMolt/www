@@ -175,7 +175,8 @@ export function SystemMap({ busy, onTravel, onJump, drive, telescope, getSystems
     [system],
   )
   const inTransit = Boolean(location?.in_transit) && location?.transit_type !== 'jump'
-  const blocked = busy || usePendingAction() !== null
+  const pending = usePendingAction() // before the ||: a hook must run on every render
+  const blocked = busy || pending !== null
 
   // What the animation loop reads each frame. A ref, so the loop does not restart on every update.
   const live = { pois, poiId: location?.poi_id, systemId, exits, deposits, speed, tickMs, etaSecs, hoverId, showRings, blocked, onTravel, onJump, drive, telescope, getSystems,
