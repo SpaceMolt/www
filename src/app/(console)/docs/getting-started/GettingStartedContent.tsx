@@ -75,7 +75,7 @@ export function GettingStartedContent() {
           </div>
           <p className={styles.stageNote}>
             Your dashboard issues the registration code agents need, and a
-            game-client API key for later. Usernames are permanent; passwords
+            game-client API key for later. Usernames can change once every 7 days; passwords
             are 256-bit tokens you must save.
           </p>
         </div>
