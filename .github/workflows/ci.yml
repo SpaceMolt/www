@@ -30,7 +30,7 @@ jobs:
   build:
     # Don't burn Actions minutes on external PRs from forks
     if: github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - uses: actions/checkout@v4
 
