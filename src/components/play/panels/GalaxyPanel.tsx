@@ -81,6 +81,38 @@ export function toFrontierSystems(systems: GetMapSystem[]): MapSystemData[] {
   )
 }
 
+/**
+ * The pilot's charted frontier systems and gates, from get_map. Refetched on each arrival, so a
+ * newly charted system joins the map. Keyed by pilot, so a character switch never shows the last
+ * pilot's charts. HUD reads it once for the galaxy map and the telescope.
+ */
+export function useFrontierMap(): { systems: MapSystemData[]; gates: MapGate[] } {
+  const store = useAccountStore()
+  const playerId = usePlayer()?.id
+  const systemId = useLocationState()?.system_id
+  const [frontier, setFrontier] = useState<{ playerId?: string; systems: MapSystemData[]; gates: MapGate[] }>({
+    systems: NO_SYSTEMS,
+    gates: NO_GATES,
+  })
+  useEffect(() => {
+    if (!playerId) return
+    let cancelled = false
+    store.account.commands.spacemolt.get_map().then(
+      ({ structuredContent }) => {
+        if (!cancelled && structuredContent && 'systems' in structuredContent) {
+          const systems: GetMapSystem[] = structuredContent.systems
+          setFrontier({ playerId, systems: toFrontierSystems(systems), gates: gatesFromLinks(systems) })
+        }
+      },
+      () => {},
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [store.account, playerId, systemId])
+  return frontier.playerId === playerId ? frontier : { systems: NO_SYSTEMS, gates: NO_GATES }
+}
+
 // ── Types ──────────────────────────────────────────────────────────────
 
 export interface MapSystemData {
@@ -254,12 +286,14 @@ interface GalaxyPanelProps {
   drive?: DriveControl
   /** The telescope overlay, when the ship has a telescope fitted. */
   telescope?: TelescopeControl
+  /** The pilot's charted frontier, from useFrontierMap. */
+  frontier: { systems: MapSystemData[]; gates: MapGate[] }
 }
 
 /** Longer than the galaxy is wide: a heading into the void runs off the map. */
 const VOID_REACH_GU = 100_000
 
-export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(function GalaxyPanel({ onSystemSelect, plannedRoute, onPlannedRouteChange, autoTravelProgress, highlightedSystems, drive, telescope }, ref) {
+export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(function GalaxyPanel({ onSystemSelect, plannedRoute, onPlannedRouteChange, autoTravelProgress, highlightedSystems, drive, telescope, frontier: { systems: frontierSystems, gates: frontierGates } }, ref) {
   const player = usePlayer()
   const location = useLocationState()
   const map = useMap()
@@ -348,32 +382,8 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
   const currentTick = useCurrentTick()
   const store = useAccountStore()
 
-  // Refetched on each arrival, so a newly charted system joins the map.
-  // Keyed by pilot, so a character switch never shows the last pilot's charts.
-  const [frontier, setFrontier] = useState<{ playerId?: string; systems: MapSystemData[]; gates: MapGate[] }>({
-    systems: NO_SYSTEMS,
-    gates: NO_GATES,
-  })
   const playerId = player?.id
-  const frontierSystems = frontier.playerId === playerId ? frontier.systems : NO_SYSTEMS
-  const frontierGates = frontier.playerId === playerId ? frontier.gates : NO_GATES
   const systemId = location?.system_id
-  useEffect(() => {
-    if (!playerId) return
-    let cancelled = false
-    store.account.commands.spacemolt.get_map().then(
-      ({ structuredContent }) => {
-        if (!cancelled && structuredContent && 'systems' in structuredContent) {
-          const systems: GetMapSystem[] = structuredContent.systems
-          setFrontier({ playerId, systems: toFrontierSystems(systems), gates: gatesFromLinks(systems) })
-        }
-      },
-      () => {},
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [store.account, playerId, systemId])
   const transitAnimRef = useRef<{
     fromId: string
     toId: string

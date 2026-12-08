@@ -14,7 +14,7 @@ import { PanelNav, panelShortcuts } from './PanelNav'
 import { LeftSidebar, type MapView, type NavActions, type SidebarTab } from './LeftSidebar'
 import { RightPane } from './RightPane'
 import { ActionBanner } from './ActionBanner'
-import { buildRouteViaWaypoints, GalaxyPanel, type GalaxyPanelHandle, type MapSystemData, type PlannedRoute } from './panels/GalaxyPanel'
+import { buildRouteViaWaypoints, GalaxyPanel, useFrontierMap, type GalaxyPanelHandle, type MapSystemData, type PlannedRoute } from './panels/GalaxyPanel'
 import { SystemMap } from './panels/SystemMap'
 import mapStyles from './panels/SystemMap.module.css'
 import { CombatPanel } from './panels/CombatPanel'
@@ -224,7 +224,8 @@ export function HUD() {
   // Plot mode ends with the drive: it must not come back on its own after an autopilot run.
   useEffect(() => { if (!hasDrive || pilotBusy) setPlotting(false) }, [hasDrive, pilotBusy])
 
-  const telescope = useTelescope()
+  const frontier = useFrontierMap()
+  const telescope = useTelescope(frontier.systems)
   const sighted = telescope?.rays.filter((r) => !r.pinned) ?? []
 
   const handleBeginTravel = useCallback(() => {
@@ -298,7 +299,7 @@ export function HUD() {
   if (loop.isActive) badges.autopilot = 1
 
   const galaxy = (
-    <GalaxyPanel ref={galaxyRef} onSystemSelect={handleSystemSelect} plannedRoute={plannedRoute} onPlannedRouteChange={handleRouteEdit} autoTravelProgress={autoTravel.progress} highlightedSystems={highlightedSystems} drive={drive} telescope={telescope} />
+    <GalaxyPanel ref={galaxyRef} onSystemSelect={handleSystemSelect} plannedRoute={plannedRoute} onPlannedRouteChange={handleRouteEdit} autoTravelProgress={autoTravel.progress} highlightedSystems={highlightedSystems} drive={drive} telescope={telescope} frontier={frontier} />
   )
 
   // Picking a system or a route in the sidebar is galaxy-map work.

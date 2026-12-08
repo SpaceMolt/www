@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useAccountStore, useCommandQuery, useLocationState, useMap, useModules, usePlayer } from '@/lib/spacemolt'
+import type { MapSystemData } from './panels/GalaxyPanel'
 import { parseSightings, starRays, TELESCOPES, type Observation, type StarClasses, type TelescopeControl } from './telescope'
 
 // What this browser keeps for the pilot: the suns of visited systems, and pinned observations.
@@ -27,12 +28,20 @@ export function rememberStars(playerId: string | undefined, system: { id: string
 
 const isAt = (a: Observation, b: Observation) => a.x === b.x && a.y === b.y
 
-/** The telescope overlay for both maps, or undefined when no telescope is fitted. */
-export function useTelescope(): TelescopeControl | undefined {
+/**
+ * The telescope overlay for both maps, or undefined when no telescope is fitted. `frontier` is the
+ * pilot's charted frontier (useFrontierMap): /api/map leaves it out, so a pilot there has no position.
+ */
+export function useTelescope(frontier: readonly MapSystemData[]): TelescopeControl | undefined {
   const store = useAccountStore()
   const location = useLocationState()
   const player = usePlayer()
   const map = useMap().data
+  const systems = useMemo(() => {
+    if (!map) return undefined
+    const known = new Set(map.systems.map(({ id }) => id))
+    return [...map.systems, ...frontier.filter(({ id }) => !known.has(id))]
+  }, [map, frontier])
   // A better telescope reads the same sky again.
   const scopes = useModules()?.map((m) => m.type_id).filter((id) => TELESCOPES.includes(id)).join() ?? ''
   const fitted = scopes !== ''
@@ -72,20 +81,20 @@ export function useTelescope(): TelescopeControl | undefined {
   const query = useCommandQuery(async (account): Promise<Observation | undefined> => {
     const here = (await account.commands.spacemolt.get_location()).structuredContent?.location
     if (!here) return undefined
-    const at = here.transit_type === 'pathfinder' ? { x: here.transit_x ?? 0, y: here.transit_y ?? 0 } : here.in_transit ? undefined : map?.system(here.system_id)
+    const at = here.transit_type === 'pathfinder' ? { x: here.transit_x ?? 0, y: here.transit_y ?? 0 } : here.in_transit ? undefined : systems?.find(({ id }) => id === here.system_id)
     return at && { x: at.x, y: at.y, sightings: parseSightings(here) }
-  }, [map, scopes, location?.system_id, location?.in_transit, location?.transit_x, location?.transit_y], { enabled: active && Boolean(map) })
+  }, [systems, scopes, location?.system_id, location?.in_transit, location?.transit_x, location?.transit_y], { enabled: active && Boolean(systems) })
   // A failed read must not leave the lines from an earlier position on the map as the live view.
   const observation = query.error ? undefined : query.data
 
   const rays = useMemo(() => {
-    if (!active || !map) return []
+    if (!active || !systems) return []
     const classes = { ...intel, ...load<StarClasses>(CLASSES_KEY, playerId, {}) }
     return [
-      ...(observation ? starRays(observation, map.systems, classes, false) : []),
-      ...pins.filter((pin) => !observation || !isAt(pin, observation)).flatMap((pin) => starRays(pin, map.systems, classes, true)),
+      ...(observation ? starRays(observation, systems, classes, false) : []),
+      ...pins.filter((pin) => !observation || !isAt(pin, observation)).flatMap((pin) => starRays(pin, systems, classes, true)),
     ]
-  }, [active, map, intel, playerId, observation, pins])
+  }, [active, systems, intel, playerId, observation, pins])
 
   if (!fitted) return undefined
   const setAndSavePins = (next: Observation[]) => { setPins(next); save(PINS_KEY, playerId, next) }
