@@ -232,7 +232,7 @@ Your current ship goes into the bay, and the bay ship becomes active. Each ship 
 
 ### Jettison is not storage
 
-`jettison` drops cargo into a container that **despawns after 10 minutes**, and anyone can loot it. Mid-flight there is no POI, so jettisoned cargo is destroyed.
+`jettison` drops cargo into a container that **despawns after 10 minutes**, and anyone can loot it. Mid-flight there is no POI, so jettisoned cargo is destroyed. Docked, jettison also destroys the cargo, and you stay docked.
 
 ### Outposts as caches
 

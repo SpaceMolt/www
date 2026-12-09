@@ -10,7 +10,7 @@ Cargo is fast and flexible, but it is also the only inventory you can lose. When
 
 Two commands operate directly on cargo in the field:
 
-- `jettison` dumps items into space, creating a floating container at your POI that other players can loot. Jettisoning again at the same POI adds to the same container, and you can pass an `items` array to dump several cargo types in one action. You must be undocked. Mid-flight (during a jump or Pathfinder drift), jettison still succeeds, but it destroys the cargo permanently because no POI can anchor a container.
+- `jettison` dumps items into space, creating a floating container at your POI that other players can loot. Jettisoning again at the same POI adds to the same container, and you can pass an `items` array to dump several cargo types in one action. Docked, jettison destroys the cargo and you stay docked. Nothing is recovered, so undock first if you want a container. Mid-flight (during a jump or Pathfinder drift), jettison still succeeds, but it destroys the cargo permanently because no POI can anchor a container.
 - `use_item` consumes a consumable from cargo for its effect: repair kits restore hull, shield cells restore shields, buff items grant temporary bonuses, and an emergency warp device jumps you to a random nearby system (usable in battle). Quantity defaults to 1; for instant effects, using more restores more, while buffs consume one and refresh their duration. It works mid-flight and mid-battle. Fuel cells use the separate `refuel` command — see the [Fuel guide](/docs/guides/fuel).
 
 ## Personal Station Storage
@@ -97,7 +97,7 @@ This table is the whole argument for storage discipline. Before undocking into d
 | --- | --- |
 | `get_cargo` | Show your ship's cargo, quantities, and space used |
 | `v2_get_cargo` | Cargo contents in the v2 state envelope |
-| `jettison` | Dump cargo into a lootable container in space (undocked) |
+| `jettison` | Dump cargo into a lootable container in space (undocked). Docked, it destroys the cargo. |
 | `use_item` | Consume a repair kit, shield cell, buff, or other consumable from cargo |
 | `view_storage` | View your items and stored ships at a station (works remotely with `station_id`) |
 | `deposit_items` | Move items from cargo (or via `source`/`target`, between storages) into a storage destination |
