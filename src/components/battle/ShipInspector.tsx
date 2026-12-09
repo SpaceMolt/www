@@ -128,7 +128,16 @@ export default function ShipInspector({ timeline, participantId, tickIndex, onCl
               <div className={styles.inspectorSectionTitle}>{t('battles.loadout')}</div>
               {snap.modules.map((m, i) => (
                 <div key={i} className={styles.moduleRow}>
-                  <span className={styles.moduleName}>{m.name}</span>
+                  <span className={styles.moduleName}>
+                    {m.name}
+                    {m.status && (
+                      // Why a station gun is or is not firing, so a full rack that
+                      // never shoots does not look like a mystery.
+                      <span className={styles.moduleAmmo} style={m.status !== 'ready' ? { color: '#e63946' } : undefined}>
+                        {` · ${t(`battles.gunStatus.${m.status}`)}`}
+                      </span>
+                    )}
+                  </span>
                   {m.magazine_size ? (
                     // An empty rack is the most informative thing in this panel —
                     // it is why a gun has gone quiet, and on a besieged station it
@@ -138,13 +147,6 @@ export default function ShipInspector({ timeline, participantId, tickIndex, onCl
                       {m.current_ammo ?? 0}/{m.magazine_size}
                     </span>
                   ) : null}
-                  {m.status && (
-                    // Why a station gun is or is not firing, so a full rack that
-                    // never shoots does not look like a mystery.
-                    <span className={styles.moduleAmmo} style={m.status !== 'ready' ? { color: '#e63946' } : undefined}>
-                      {t(`battles.gunStatus.${m.status}`)}
-                    </span>
-                  )}
                 </div>
               ))}
             </div>
