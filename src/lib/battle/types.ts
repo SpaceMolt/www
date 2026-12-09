@@ -77,6 +77,8 @@ export interface FittedModule {
   loaded_ammo?: string
   current_ammo?: number
   magazine_size?: number
+  /** Station gun batteries only: whether the gun can fire at the start of the tick. */
+  status?: 'ready' | 'out_of_reach' | 'no_ammo' | 'unmaintained' | 'damaged' | 'offline'
 }
 
 export interface ParticipantSnapshot {

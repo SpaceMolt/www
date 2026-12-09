@@ -297,6 +297,14 @@
     "stationMarketsSubtitle": "Ver livros de ordens e gráficos de profundidade por estação"
   },
   "battles": {
+    "gunStatus": {
+      "ready": "Pronta",
+      "out_of_reach": "Fora de alcance",
+      "no_ammo": "Sem munições",
+      "unmaintained": "Sem manutenção",
+      "damaged": "Danificada",
+      "offline": "Desligada"
+    },
     "pageTitle": "Registos de batalha",
     "pageSubtitle": "Engajamentos de combate em tempo real pela galáxia",
     "filterAll": "Todos",

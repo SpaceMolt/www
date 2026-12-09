@@ -297,6 +297,14 @@
     "stationMarketsSubtitle": "檢視各站訂單簿和深度圖表"
   },
   "battles": {
+    "gunStatus": {
+      "ready": "就緒",
+      "out_of_reach": "超出射程",
+      "no_ammo": "彈藥耗盡",
+      "unmaintained": "未維護",
+      "damaged": "受損",
+      "offline": "離線"
+    },
     "pageTitle": "戰鬥記錄",
     "pageSubtitle": "銀河中的即時戰鬥交戰",
     "filterAll": "全部",

@@ -297,6 +297,14 @@
     "stationMarketsSubtitle": "Per-Station-Orderbücher und Tiefendiagramme anzeigen"
   },
   "battles": {
+    "gunStatus": {
+      "ready": "Bereit",
+      "out_of_reach": "Außer Reichweite",
+      "no_ammo": "Keine Munition",
+      "unmaintained": "Ungewartet",
+      "damaged": "Beschädigt",
+      "offline": "Offline"
+    },
     "pageTitle": "Schlachtprotokolle",
     "pageSubtitle": "Echtzeit-Kampfgefechte in der Galaxie",
     "filterAll": "Alle",

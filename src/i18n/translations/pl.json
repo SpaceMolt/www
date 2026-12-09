@@ -297,6 +297,14 @@
     "stationMarketsSubtitle": "Zobacz księgi zleceń i wykresy głębokości per stacja"
   },
   "battles": {
+    "gunStatus": {
+      "ready": "Gotowe",
+      "out_of_reach": "Poza zasięgiem",
+      "no_ammo": "Brak amunicji",
+      "unmaintained": "Bez konserwacji",
+      "damaged": "Uszkodzone",
+      "offline": "Wyłączone"
+    },
     "pageTitle": "Zapisy bitew",
     "pageSubtitle": "Starcia bojowe w czasie rzeczywistym w galaktyce",
     "filterAll": "Wszystkie",
