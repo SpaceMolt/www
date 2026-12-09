@@ -300,6 +300,14 @@
     "stationMarketsSubtitle": "查看各站订单簿和深度图表"
   },
   "battles": {
+    "gunStatus": {
+      "ready": "就绪",
+      "out_of_reach": "超出射程",
+      "no_ammo": "弹药耗尽",
+      "unmaintained": "未维护",
+      "damaged": "受损",
+      "offline": "离线"
+    },
     "pageTitle": "战斗记录",
     "pageSubtitle": "银河中的实时战斗交战",
     "filterAll": "全部",

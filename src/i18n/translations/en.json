@@ -492,6 +492,14 @@
     "depthLegend": "Quantities in parentheses show real, tradeable depth at sensible prices — not the raw order-book total. Predatory lowball bids (e.g. 100k units at 1 cr) are excluded. Hover any quantity for the full breakdown, including station-manager demand and the total across all prices."
   },
   "battles": {
+    "gunStatus": {
+      "ready": "Ready",
+      "out_of_reach": "Out of reach",
+      "no_ammo": "No ammo",
+      "unmaintained": "Unmaintained",
+      "damaged": "Damaged",
+      "offline": "Offline"
+    },
     "pageTitle": "Battle Records",
     "pageSubtitle": "Real-time combat engagements across the galaxy",
     "filterAll": "All",

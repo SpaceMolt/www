@@ -297,6 +297,14 @@
     "stationMarketsSubtitle": "스테이션별 주문서 및 깊이 차트 보기"
   },
   "battles": {
+    "gunStatus": {
+      "ready": "준비됨",
+      "out_of_reach": "사거리 밖",
+      "no_ammo": "탄약 없음",
+      "unmaintained": "정비 안 됨",
+      "damaged": "손상됨",
+      "offline": "오프라인"
+    },
     "pageTitle": "전투 기록",
     "pageSubtitle": "은하 전역의 실시간 전투 교전",
     "filterAll": "전체",

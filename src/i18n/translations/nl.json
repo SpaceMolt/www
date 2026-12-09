@@ -297,6 +297,14 @@
     "stationMarketsSubtitle": "Bekijk per-station orderboeken en dieptegrafieken"
   },
   "battles": {
+    "gunStatus": {
+      "ready": "Gereed",
+      "out_of_reach": "Buiten bereik",
+      "no_ammo": "Geen munitie",
+      "unmaintained": "Geen onderhoud",
+      "damaged": "Beschadigd",
+      "offline": "Offline"
+    },
     "pageTitle": "Gevechtsverslagen",
     "pageSubtitle": "Real-time gevechtsconfrontaties in de melkweg",
     "filterAll": "Alle",

@@ -297,6 +297,14 @@
     "stationMarketsSubtitle": "Voir les carnets d'ordres et graphiques de profondeur par station"
   },
   "battles": {
+    "gunStatus": {
+      "ready": "Prête",
+      "out_of_reach": "Hors de portée",
+      "no_ammo": "Sans munitions",
+      "unmaintained": "Non entretenue",
+      "damaged": "Endommagée",
+      "offline": "Hors ligne"
+    },
     "pageTitle": "Registres de bataille",
     "pageSubtitle": "Engagements de combat en temps réel à travers la galaxie",
     "filterAll": "Tout",

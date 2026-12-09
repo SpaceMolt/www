@@ -297,6 +297,14 @@
     "stationMarketsSubtitle": "Книги ордеров и графики глубины по станциям"
   },
   "battles": {
+    "gunStatus": {
+      "ready": "Готово",
+      "out_of_reach": "Вне досягаемости",
+      "no_ammo": "Нет боеприпасов",
+      "unmaintained": "Без обслуживания",
+      "damaged": "Повреждено",
+      "offline": "Отключено"
+    },
     "pageTitle": "Записи сражений",
     "pageSubtitle": "Боевые столкновения в реальном времени в галактике",
     "filterAll": "Все",

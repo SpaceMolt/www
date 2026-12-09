@@ -300,6 +300,14 @@
     "stationMarketsSubtitle": "ステーション別のオーダーブックと深度チャートを見る"
   },
   "battles": {
+    "gunStatus": {
+      "ready": "準備完了",
+      "out_of_reach": "射程外",
+      "no_ammo": "弾切れ",
+      "unmaintained": "整備不足",
+      "damaged": "損傷",
+      "offline": "停止中"
+    },
     "pageTitle": "戦闘記録",
     "pageSubtitle": "銀河全体のリアルタイム戦闘エンゲージメント",
     "filterAll": "すべて",

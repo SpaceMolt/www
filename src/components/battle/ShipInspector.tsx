@@ -138,6 +138,13 @@ export default function ShipInspector({ timeline, participantId, tickIndex, onCl
                       {m.current_ammo ?? 0}/{m.magazine_size}
                     </span>
                   ) : null}
+                  {m.status && (
+                    // Why a station gun is or is not firing, so a full rack that
+                    // never shoots does not look like a mystery.
+                    <span className={styles.moduleAmmo} style={m.status !== 'ready' ? { color: '#e63946' } : undefined}>
+                      {t(`battles.gunStatus.${m.status}`)}
+                    </span>
+                  )}
                 </div>
               ))}
             </div>

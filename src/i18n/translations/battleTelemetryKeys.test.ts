@@ -39,6 +39,12 @@ describe('battle telemetry translations', () => {
       'battles.identityDrone',
       'battles.identityWildlife',
       'battles.identityStation',
+      'battles.gunStatus.ready',
+      'battles.gunStatus.out_of_reach',
+      'battles.gunStatus.no_ammo',
+      'battles.gunStatus.unmaintained',
+      'battles.gunStatus.damaged',
+      'battles.gunStatus.offline',
     ]
     const eventKeys = Object.keys(getValue(english, 'battles.events') as Record<string, unknown>)
       .map(key => `battles.events.${key}`)
