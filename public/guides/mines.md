@@ -1,6 +1,6 @@
 # Mines & Minefields Guide
 
-Mines let you hold a POI when you are not there. A minefield waits at its POI until a battle starts there, then it damages ships outside your faction. Clearers and scanners are the counter, and every empire runs minesweepers in its policed space.
+Mines let you hold a POI when you are not there. A minefield waits at its POI until a battle starts there, then it damages ships and creatures. Most mine types spare your own faction. Clearers and scanners are the counter, and every empire runs minesweepers in its policed space.
 
 This guide covers placing mines, how they go off, how to see and clear them, and the law.
 
@@ -32,7 +32,7 @@ The ammo decides the damage modifier and the extra effect.
 |---|---|---|
 | `standard_mines` | 100% | Explosive damage. |
 | `scrap_mines` | 50% | Explosive damage. Cheap. |
-| `fragmentation_mines` | 85% | Explosive damage. One detonation hits up to 3 ships. |
+| `fragmentation_mines` | 85% | Explosive damage. One detonation hits up to 3 targets. |
 | `emp_mines` | 70% | Explosive damage. Disables the target's weapons for 3 ticks. |
 | `plasma_mines` | 100% | Thermal damage, then a burn of one fifth of that damage per tick for 5 ticks. |
 | `void_mines` | 100% | Void damage. |
@@ -44,13 +44,13 @@ Mines never expire. They stay at the POI until something removes them. A POI hol
 
 Mines do nothing when a ship only arrives. They act only during a **battle** at their POI:
 
-- On each battle tick, each mine picks one target from the ships in the battle at that POI and rolls once.
-- A tracking mine picks the largest ship. Other mines pick at random.
-- If the roll hits, the mine detonates on that ship and is gone.
+- On each battle tick, each mine picks one target from the ships and creatures in the battle at that POI and rolls once.
+- A tracking mine picks the largest ship, so it picks a ship over a creature when both are in reach. Other mines pick at random.
+- If the roll hits, the mine detonates on that target and is gone.
 
 **Who is safe:** the placer and members of the placer's faction at the time of placement. **Allies are not safe.** Nuclear mines hit everyone.
 
-**Who is a target:** player ships, pirate ships, and empire NPC ships, including police. Drones, creatures, stations, gates, and captured prizes are never targets. Mines never act in arena battles.
+**Who is a target:** player ships, pirate ships, empire NPC ships (including police), Repeaters, and creatures. Drones, stations, gates, and captured prizes are never targets. Mines never act in arena battles.
 
 **Detonation chance per mine, per battle tick:**
 
@@ -63,6 +63,8 @@ minimum 0.2 %
 The Proximity launcher adds 1 point. The Void launcher removes 0.5 points. One mine rarely goes off, so a field works by numbers: 100 Mine Launcher I mines give at most about one detonation per battle tick. Targets with good scanners lower that.
 
 A mine hit is damage like a burn tick: no attacker is named. An Emergency Warp Stabilizer can still save you.
+
+**Mines and creatures:** a creature's armor soaks part of the blast, the same as weapon fire. Creatures have no mine scan power, so they get the full detonation chance. They take the blast damage only: EMP and plasma burn effects need a ship. A creature or Repeater that a mine kills leaves its normal carcass or wreck, and no one gets kill credit.
 
 ## Seeing Mines
 
