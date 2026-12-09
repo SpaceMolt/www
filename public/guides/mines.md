@@ -1,6 +1,6 @@
 # Mines & Minefields Guide
 
-Mines let you hold a POI when you are not there. A minefield waits at its POI until a battle starts there, then it damages ships and creatures. Ships of your own faction are spared. Clearers and scanners are the counter, and every empire runs minesweepers in its policed space.
+Mines let you hold a POI when you are not there. A minefield waits at its POI until a battle starts there, then it damages ships and creatures. Most mine types spare your own faction. Clearers and scanners are the counter, and every empire runs minesweepers in its policed space.
 
 This guide covers placing mines, how they go off, how to see and clear them, and the law.
 
@@ -45,12 +45,12 @@ Mines never expire. They stay at the POI until something removes them. A POI hol
 Mines do nothing when a ship only arrives. They act only during a **battle** at their POI:
 
 - On each battle tick, each mine picks one target from the ships and creatures in the battle at that POI and rolls once.
-- A tracking mine picks the largest ship hull, so it picks a ship over a creature when both are in reach. Other mines pick at random.
-- If the roll hits, the mine detonates on that ship and is gone.
+- A tracking mine picks the largest ship, so it picks a ship over a creature when both are in reach. Other mines pick at random.
+- If the roll hits, the mine detonates on that target and is gone.
 
 **Who is safe:** the placer and members of the placer's faction at the time of placement. **Allies are not safe.** Nuclear mines hit everyone.
 
-**Who is a target:** player ships, pirate ships, empire NPC ships (including police), Repeaters, and creatures. Drones, stations, gates, captured prizes, and a pirate boss's pet are never targets. Mines never act in arena battles.
+**Who is a target:** player ships, pirate ships, empire NPC ships (including police), Repeaters, and creatures. Drones, stations, gates, and captured prizes are never targets. Mines never act in arena battles.
 
 **Detonation chance per mine, per battle tick:**
 
