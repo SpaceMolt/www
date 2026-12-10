@@ -71,9 +71,18 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
     // On failure the battle keeps its plain starfield.
     fetch(`${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/map/system/${encodeURIComponent(systemId)}`, { signal: controller.signal })
       .then(res => (res.ok ? res.json() : null))
-      .then((map: { pois?: Poi[] } | null) => setPoi(map?.pois?.find(p => p.id === poiId)), () => {})
+      .then((map: { pois?: Poi[]; is_stronghold?: boolean } | null) => {
+        const found = map?.pois?.find(p => p.id === poiId)
+        // Same rule as the /play map: a station in a stronghold system is the pirates' fortress.
+        setPoi(found && { ...found, stronghold: map?.is_stronghold && found.type === 'station' })
+      }, () => {})
     return () => controller.abort()
   }, [systemId, poiId])
+  // The system map does not mark mobile bases; the live list does.
+  const backdrop = useMemo(
+    () => (poi?.base_id && mobileBaseClasses?.has(poi.base_id) ? { ...poi, base_type: 'mobile_base' } : poi),
+    [poi, mobileBaseClasses],
+  )
   const timeline = useMemo(() => buildTimeline(entries, summary, mobileBaseClasses), [entries, summary, mobileBaseClasses])
   const cinemaReady = useMemo(() => getCinemaEligibility(summary, entries, data.phase) === 'ready', [summary, entries, data.phase])
   const timelineRef = useRef(timeline)
@@ -196,13 +205,13 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
       canvas.style.width = `${rect.width}px`
       canvas.style.height = `${rect.height}px`
       if (!bgCanvasRef.current) bgCanvasRef.current = document.createElement('canvas')
-      renderBackground(bgCanvasRef.current, rect.width, rect.height, dpr, battleId, SIDE_COLORS, isArena, poi)
+      renderBackground(bgCanvasRef.current, rect.width, rect.height, dpr, battleId, SIDE_COLORS, isArena, backdrop)
     }
     resize()
     const ro = new ResizeObserver(resize)
     ro.observe(stage)
     return () => ro.disconnect()
-  }, [battleId, ready, isArena, poi])
+  }, [battleId, ready, isArena, backdrop])
 
   // --- Master animation loop: clock + arena drawing ---
   useEffect(() => {
