@@ -14,11 +14,13 @@ import { findPlayer } from '@/lib/matchesPlayer'
 import { IntelMapCanvas, type IntelMapCanvasHandle } from '@/components/intel/IntelMapCanvas'
 import { AgentSidebar } from '@/components/intel/AgentSidebar'
 import { SystemDetailPanel } from '@/components/intel/SystemDetailPanel'
-import { LayerToggles } from '@/components/intel/LayerToggles'
+import { LayerToggles, TRAIL_WINDOW_MAX_MINUTES } from '@/components/intel/LayerToggles'
 import { ReconIntro } from '@/components/intel/ReconIntro'
 import { SystemSearch } from '@/components/map/SystemSearch'
-import type { IntelAgent, IntelLayerState, IntelMapSystem } from '@/lib/intelTypes'
+import type { BattleHeatScope, IntelAgent, IntelLayerState, IntelMapSystem } from '@/lib/intelTypes'
 import styles from './page.module.css'
+
+const LAYERS_STORAGE_KEY = 'sm-recon-layers'
 
 export default function IntelPage() {
   return (
@@ -63,6 +65,40 @@ function IntelContent() {
     mobileBases: true,
     battles: true,
   })
+
+  // Layer choices persist across visits. An explicit ?trails= or ?battles= in
+  // the URL wins over the saved choice, so shared links still open as sent.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LAYERS_STORAGE_KEY) ?? '{}')
+      setLayers((l) => {
+        const next = { ...l }
+        for (const key of Object.keys(l) as (keyof IntelLayerState)[]) {
+          if (typeof saved.layers?.[key] === 'boolean') next[key] = saved.layers[key]
+        }
+        return next
+      })
+      const params = new URLSearchParams(window.location.search)
+      const trails = saved.trails
+      if (!params.has('trails') && Number.isInteger(trails) && trails >= 1 && trails <= TRAIL_WINDOW_MAX_MINUTES) {
+        setTrailsWindow(trails)
+      }
+      if (!params.has('battles') && (saved.battles === 'mine' || saved.battles === 'all')) {
+        setBattleHeatScope(saved.battles)
+      }
+    } catch {
+      // localStorage unavailable or corrupt — keep the defaults
+    }
+  }, [setTrailsWindow, setBattleHeatScope])
+
+  function rememberLayers(patch: { layers?: IntelLayerState; trails?: number; battles?: BattleHeatScope }) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LAYERS_STORAGE_KEY) ?? '{}')
+      localStorage.setItem(LAYERS_STORAGE_KEY, JSON.stringify({ ...saved, ...patch }))
+    } catch {
+      // localStorage unavailable — the choice lasts this visit only
+    }
+  }
 
   const mapRef = useRef<IntelMapCanvasHandle>(null)
 
@@ -207,11 +243,20 @@ function IntelContent() {
 
         <LayerToggles
           layers={layers}
-          onLayersChange={setLayers}
+          onLayersChange={(next) => {
+            setLayers(next)
+            rememberLayers({ layers: next })
+          }}
           trailsWindow={trailsWindow}
-          onTrailsWindowChange={setTrailsWindow}
+          onTrailsWindowChange={(minutes) => {
+            setTrailsWindow(minutes)
+            rememberLayers({ trails: minutes })
+          }}
           battleHeatScope={battleHeatScope}
-          onBattleHeatScopeChange={setBattleHeatScope}
+          onBattleHeatScopeChange={(scope) => {
+            setBattleHeatScope(scope)
+            rememberLayers({ battles: scope })
+          }}
         />
 
         <SystemSearch

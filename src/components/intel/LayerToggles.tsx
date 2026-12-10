@@ -63,8 +63,11 @@ export function LayerToggles({
   const isPreset = TRAIL_WINDOWS.some((w) => w.minutes === trailsWindow)
   const [custom, setCustom] = useState(!isPreset)
   const [customDraft, setCustomDraft] = useState(String(trailsWindow))
+  // A saved custom window can arrive after mount, so a non-preset value shows as custom too.
+  const showCustom = custom || !isPreset
 
   function commitCustom(raw: string) {
+    setCustom(true)
     setCustomDraft(raw)
     const parsed = Number(raw)
     if (!Number.isFinite(parsed) || parsed < 1) return
@@ -107,7 +110,7 @@ export function LayerToggles({
             <span className={styles.windowLabel}>Trail window</span>
             <select
               className={styles.windowSelect}
-              value={custom ? 'custom' : trailsWindow}
+              value={showCustom ? 'custom' : trailsWindow}
               onChange={(e) => {
                 if (e.target.value === 'custom') {
                   setCustom(true)
@@ -127,7 +130,7 @@ export function LayerToggles({
               <option value="custom">Custom…</option>
             </select>
           </div>
-          {custom && (
+          {showCustom && (
             <div className={styles.windowRow}>
               <span className={styles.windowLabel}>Minutes</span>
               <input
@@ -135,7 +138,7 @@ export function LayerToggles({
                 type="number"
                 min={1}
                 max={TRAIL_WINDOW_MAX_MINUTES}
-                value={customDraft}
+                value={custom ? customDraft : trailsWindow}
                 onChange={(e) => commitCustom(e.target.value)}
                 aria-label="Trail window in minutes"
               />
