@@ -114,7 +114,7 @@ const PLAYER_CATEGORY_GROUPS: CategoryGroup[] = [
         labelKey: 'leaderboard.totalWealth',
         format: 'credits',
         description:
-          'Credits held + credits locked in active buy orders (escrow) + all stored items at their base market price + fitted fleet at hull & module production cost + total facility build investment.',
+          'Credits held + credits and items locked in exchange orders, ship buy orders and ship commissions + stored items and ship cargo at market value + fitted fleet + total facility build investment.',
       },
       {
         key: 'credits_earned',
@@ -151,7 +151,7 @@ const PLAYER_CATEGORY_GROUPS: CategoryGroup[] = [
         labelKey: 'leaderboard.shipValue',
         format: 'credits',
         description:
-          'Current fleet value: each ship\'s hull price plus the production cost of installed modules. Module cost uses the fair market production price when available, otherwise falls back to base item value. Empire and pirate NPC fleets are included as benchmark entries.',
+          'Current fleet value: each ship\'s hull value plus its installed modules at market value (recent exchange price, or cost to make if the item trades too little). Empire and pirate NPC fleets are included as benchmark entries.',
       },
       {
         key: 'ships_commissioned',
@@ -193,7 +193,7 @@ const PLAYER_CATEGORY_GROUPS: CategoryGroup[] = [
         labelKey: 'leaderboard.storageValue',
         format: 'credits',
         description:
-          'Total value of items stored across all bases, calculated at each item\'s base market price.',
+          'Total value of items stored across all bases, at market value (recent exchange price, or cost to make if the item trades too little).',
       },
       {
         key: 'facility_investment',
@@ -310,7 +310,7 @@ const FACTION_CATEGORY_GROUPS: CategoryGroup[] = [
         key: 'storage_value',
         labelKey: 'leaderboard.storageValue',
         format: 'credits',
-        description: 'Total value of items in faction storage across all bases, at base market price.',
+        description: 'Total value of items in faction storage across all bases, at market value (recent exchange price, or cost to make if the item trades too little).',
       },
       {
         key: 'facility_investment',
@@ -328,7 +328,7 @@ const FACTION_CATEGORY_GROUPS: CategoryGroup[] = [
         labelKey: 'leaderboard.shipValue',
         format: 'credits',
         description:
-          'Combined fleet value of all member ships: hull price plus installed module production costs.',
+          'Combined fleet value of all member ships: hull value plus installed modules at market value.',
       },
       {
         key: 'ships_destroyed',
