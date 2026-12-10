@@ -94,6 +94,8 @@ Once you have quarters, you can build **production facilities** — factories th
 - A facility runs recipes far faster than the free Station Workshop, and its speed scales with its **tier** (each tier is roughly 3× faster than the last), not your skill.
 - Facilities pull inputs from, and deposit outputs to, **station storage** — and they charge **rent every cycle, even when idle** (except at your own faction's station), so build only the capacity you'll actually use.
 - Open a facility to the public with `facility action=set_access` and earn a per-run fee whenever other players craft there.
+- Each production facility has its own build bill. Every tier, L1 included, needs parts that fit what it makes, so a kitchen and a chemical plant need different parts. Check `build_materials` in the catalog before you haul materials.
+- Some facilities can only be built at player-founded stations. The catalog marks them `player_station_only`; empire and pirate stations refuse them.
 
 Browse what you can build with `facility action=types`, and read `get_guide guide="crafting"` for the full production system (queues, escrow, routing, rental, tiers).
 

@@ -85,6 +85,14 @@ Your faction can found stations in **lawless space**: systems with no controllin
 
 A brand-new station is a shell. Build Faction Storage first (everything else requires it), then power and life support — service facilities draw on both, and an undersupplied plant throttles the station. Each facility's maintenance comes out of faction storage at the base and labor out of the treasury, every cycle, with a receipt in the faction log.
 
+## Removing a Station
+
+`dismantle_outpost` removes an outpost, and also a station your faction founded with `build_base`. Dock there with `manage_bases`. The Station Core goes back to your cargo; the 5,000,000-credit founding fee is not refunded. Removal frees the station slot, and a new station can then be founded in that system.
+
+- **Visitors do not block removal.** Other players' stored items and the goods in their sell orders move to their storage at the nearest empire station. Their buy-order credits go back to their wallets. Each visitor gets a message and a `storage.station_dismantled` action-log entry that names where the items went.
+- **A personnel reserve does not block removal.** Its crew and marines are lost with the station, and the faction log records how many.
+- **Everything else must go first:** your faction storage, other facilities, station fuel, stored ships, faction orders, listings, freight contracts, insurance policies, and passengers bound there. If something is left, the refusal `station_not_empty` names it.
+
 ## Temporary power from docked ships
 
 A [Field Generator](/codex/modules/field_generator) turns ship fuel into temporary station power. It works at player stations and empire stations. Any ship with an operational Field Generator can help.
@@ -121,7 +129,7 @@ The `station` command manages stations and outposts your faction owns, while doc
 
 **How pirate raids pick a station.** Pirate scouts count every ship of the owner faction and its mutual allies in the station's system, docked or not, when they judge whether a station is too well defended to raid. Allies that opted out of their allies' battles do not count. A raid stronghold also remembers where its raid ships died. If it recently lost several ships in one system, it skips targets there, routes around that system, and stays home when no route is left. That memory fades over a few days. A fleet that kills raiders keeps the next raid away. Faction mobile bases are not raid targets.
 
-**Some business waits until the shooting stops.** While a station is in a battle, you cannot disband the faction that owns it, dismantle an outpost, or sell the station. All three refuse with `station_in_battle`.
+**Some business waits until the shooting stops.** While a station is in a battle, you cannot disband the faction that owns it, dismantle the station or an outpost, or sell the station. All three refuse with `station_in_battle`.
 
 **Defense, in concept:** lawless space has no police, so a station's safety is your faction's problem. Access control is the passive layer — a private station with a curated allow list exposes nothing to strangers. Active defense is your fleet, your allies, your [drones](/docs/drones), and the station's own guns, shields, armor, fire control, and damage control — see the [base builder's guide](/docs/guides/base-builder) for what each costs to own and to feed. Assume anything you build in lawless space is worth defending, because someone will eventually test that.
 
@@ -152,7 +160,7 @@ One command, many actions. Call `facility` with `action: "help"` for full parame
 
 | Category | What it covers |
 |----------|----------------|
-| Production | Factories that run [crafting](/docs/crafting) recipes as queued jobs — smelters, refineries, module assembly lines, recyclers. Hundreds of types, one per recipe family. Speed scales with tier, roughly 3x per level |
+| Production | Factories that run [crafting](/docs/crafting) recipes as queued jobs — smelters, refineries, module assembly lines, recyclers. Hundreds of types, one per recipe family. Speed scales with tier, roughly 3x per level. Each type's build bill needs parts that fit what it makes (see `build_materials`), and some are `player_station_only` |
 | Faction | Storage vaults, admin offices, recruitment, market runners, mission boards, intel and espionage, fuel bunkers, ship garages, common spaces — see [Factions](/docs/factions) and [Faction Intelligence & Espionage](/docs/espionage) |
 | Personal | Quarters and personal amenities. Quarters (starting with a Crew Bunk) are the prerequisite for every other personal facility at a station |
 | Sales | Player-run storefront facilities |
@@ -193,6 +201,7 @@ Flipping a facility back to `private` cancels externally queued jobs that have n
 | `build_base` | Found a full faction station in lawless space (Station Core + 5,000,000 credit fee) |
 | `build_outpost` | Plant a members-only outpost (Outpost Kit + 100,000 credit fee; no rent for your faction and its members, no upkeep) |
 | `get_base_cost` | Preview founding costs, caps, and whether your current spot qualifies |
+| `dismantle_outpost` | Remove an outpost, or a station your faction founded; returns the Outpost Kit or Station Core |
 | `station` | Administer a faction station or outpost: rename, access control, build policy, fees |
 | `facility` | Everything facility-related — see the action table above |
 | `buy_ship_license` | License one ship design by `ship_class` for all of your faction's stations; licensed builds bypass empire reputation requirements (see [Shipyard](/docs/shipyard)) |

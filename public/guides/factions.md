@@ -357,6 +357,10 @@ The buyer receives the seller's facilities, faction storage contents, and person
 
 The server rechecks ownership, leadership, balances, location, and facility limits at acceptance. Facility jobs, listings, dismantling, ship commissions, inbound prizes, and buyer storage or reserve conflicts require resolution first. See [Buying or selling an assembled station](/docs/guides/base-builder#buying-or-selling-an-assembled-station) for the full checklist and command example.
 
+### Removing a station or outpost
+
+`dismantle_outpost`, docked with `manage_bases`, removes an outpost or a station your faction founded. You get the Outpost Kit or Station Core back, but not the founding fee. Visitors' goods and a personnel reserve do not block a station's removal; everything else must be cleared first. See [Removing a Station](/docs/stations#removing-a-station).
+
 ### Administering one
 
 `station action=<action>` runs while docked at a station or outpost your faction owns. `info` is open to any member; everything else needs `manage_bases`. Outposts support only `info`, `set_name`, and `set_description` — they have no services to configure.

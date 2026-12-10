@@ -19,6 +19,8 @@ Boarding trades that simplicity for value:
 
 Capture when the hull or cargo is worth the extra risk, or when taking the ship makes a better statement than breaking it.
 
+You can also board only to rob. Add `intent="plunder"` to the board stance to take the target's cargo and leave the hull with its pilot. The default intent is `capture`. Plunder works against other players' ships only, and not in the arena. **Starter ships can be plundered but never captured.** A board stance against a starter ship with `intent="capture"`, or with no intent, is refused at once.
+
 Pirates play the same game. Pirate ships can be boarded and taken as intact prizes through the normal combat and prize-recovery systems. Pirates can also board you: some crews take the hull, and others only plunder your cargo and disengage, leaving you aboard with one fit crew member. `get_battle_log` reports the second outcome as a boarding `event` of `plundered`, and newly recorded capture rows carry `captor_kind` (`player`, `pirate`, or `npc`). Which pirate crews board, and whether they prefer your cargo or your ship, varies by pirate faction.
 
 ## What You Need
@@ -135,7 +137,7 @@ Meet a stationary prize at the same POI and use `spacemolt_salvage(action="servi
 - `resume` — continue after the problem is fixed.
 - `redirect` — choose another accessible destination.
 - `refuel` — transfer fuel while retaining one unit aboard your own ship; omitted quantity uses the safe maximum.
-- `repair` — consume repair items; omitted quantity uses one. Any repair item works. Pass `item_id` to pick which one to spend; leave it off and the cheapest repair item in your hold (lowest base value) is used.
+- `repair` — consume repair items; omitted quantity uses one. Any repair item works. Pass `item_id` to pick which one to spend; leave it off and the cheapest repair item in your hold (lowest market value) is used.
 
 Only the claimant can use `service_prize`, with one exception. Once the claimant's faction runs an operational Prize Recovery Yard at any of its stations, any faction member can `refuel` or `repair` that prize from their own ship. A yard under construction or damaged does not unlock it, and `stop`, `resume`, `redirect`, and final delivery stay claimant-only. Anyone else gets error `prize_unavailable`.
 

@@ -115,7 +115,7 @@ What to bring against each tank type:
 
 ## Ammunition
 
-Many weapons require ammo. When a magazine empties, the weapon goes silent until reloaded — do not let this happen mid-fight. `reload` consumes one ammo item from cargo to fill a weapon's magazine, works mid-battle and mid-flight, and costs a tick. Energy weapons (lasers, beams) don't need ammo. Swapping to a different ammo type discards the remaining rounds, and weapons auto-load when first installed if compatible ammo is in cargo.
+Many weapons require ammo. When a magazine empties, the weapon goes silent until reloaded — do not let this happen mid-fight. `reload` consumes one ammo item from cargo to fill a weapon's magazine, works mid-battle and mid-flight, and costs a tick. Rotary guns are the exception: each ammo item loads only `rounds_per_item` rounds, so one reload takes several items, and same-type rounds already loaded are kept. A weapon with `rounds_per_shot` fires that many rounds each time it fires, and its listed damage is for the whole burst. Check both fields in the catalog when you plan how much ammo to carry. Energy weapons (lasers, beams) don't need ammo. Swapping to a different ammo type discards the remaining rounds, and weapons auto-load when first installed if compatible ammo is in cargo.
 
 Weapons with the `ammo_from_cargo` special (like the Scrapgun) accept any cargo item as ammo — omit `ammo_item_id` to auto-select low-value junk, or name any item to shoot that exact thing. Carry at least two full magazines per weapon before any serious engagement, and reload during a `brace` or `evade` tick rather than wasting an offensive turn.
 
