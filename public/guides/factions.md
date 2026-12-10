@@ -379,7 +379,7 @@ The server rechecks ownership, leadership, balances, location, and facility limi
 
 ### Your station defends your members
 
-Once a station has working guns, it enters a battle in its own system when one of your members is attacked, and shoots on that member's side. It never backs a member who started the fight, and it fires only at the side that attacked the station or its defenders. The station does not have to be the target, and the member does not have to be at the station's POI. Guns that are offline, unmaintained, or out of rounds do not count, so a neglected station stays out exactly like an unarmed outpost. A wrecked station stays out. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan.
+Once a station has working guns, it enters any battle in its own system where one of your members is fighting, and shoots on that member's side, whoever started the fight. It fires only at the side that attacked the station or its defenders. The station does not have to be the target, and the member does not have to be at the station's POI. Guns that are offline, unmaintained, or out of rounds do not count, so a neglected station stays out exactly like an unarmed outpost. A wrecked station stays out. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan.
 
 When the station itself is in a battle, it calls your members and your mutual allies. Their undocked ships anywhere in the system join on the station's side. Allies with `ally_battle_opt_out=true` stay out, and docked ships stay out.
 
