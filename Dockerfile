@@ -9,6 +9,7 @@ COPY . .
 # NEXT_PUBLIC_* values are inlined into the browser bundle, so they are build args.
 ARG NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY
 ARG NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN
+ENV SKIP_TYPECHECK=1
 # pnpm build also fetches the catalog and builds the search index.
 # Server tokens are build secrets: pages prerendered at build time need them, the image must not keep them.
 RUN --mount=type=secret,id=CLERK_SECRET_KEY,env=CLERK_SECRET_KEY \

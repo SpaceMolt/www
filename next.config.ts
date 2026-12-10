@@ -5,6 +5,9 @@ const GAMESERVER_URL = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.s
 const nextConfig: NextConfig = {
   // Self-hosted on sm2 as a Docker image (see Dockerfile).
   output: 'standalone',
+  // The PR build (ci.yml) type-checks; the Docker image build sets SKIP_TYPECHECK
+  // so it does not repeat that work.
+  typescript: { ignoreBuildErrors: process.env.SKIP_TYPECHECK === '1' },
   // Site art lives in the spacemolt-assets R2 bucket, not in the repo. next/image
   // still optimises it; the browser fetches the original from the CDN.
   images: {
