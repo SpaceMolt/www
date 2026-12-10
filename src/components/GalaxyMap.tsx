@@ -42,7 +42,7 @@ interface SystemData {
   faction_station_color?: string
   faction_station_tag?: string
   has_battle?: boolean
-  battle_id?: string
+  battle_id?: string[]
   online: number
   connections: string[]
   /** Set on frontier a gate has made public. */
@@ -106,7 +106,7 @@ interface ActivityEvent {
 
 interface MapActivityData {
   online?: Record<string, number>
-  battles?: Record<string, string>
+  battles?: Record<string, string[]>
   strongholds?: Record<string, boolean>
   current_tick?: number
   transits?: PublicTransit[]
@@ -1745,15 +1745,16 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
             poiPanelTagsRef.current.appendChild(stationTag)
           }
 
-          // Battle link tag
-          if (system.has_battle && system.battle_id) {
+          // Battle link tags: one per battle, each held at one POI
+          const battleIds = system.has_battle ? (system.battle_id ?? []) : []
+          battleIds.forEach((battleId, i) => {
             const battleTag = document.createElement('a')
             battleTag.className = `${styles.poiPanelTag} ${styles.poiPanelTagBattle}`
-            battleTag.textContent = 'View Battle \u2192'
-            battleTag.href = `/battles/${system.battle_id}`
+            battleTag.textContent = battleIds.length > 1 ? `View Battle ${i + 1} \u2192` : 'View Battle \u2192'
+            battleTag.href = `/battles/${battleId}`
             battleTag.onclick = (e) => e.stopPropagation()
-            poiPanelTagsRef.current.appendChild(battleTag)
-          }
+            poiPanelTagsRef.current?.appendChild(battleTag)
+          })
 
           if (poiPanelTagsRef.current.childNodes.length > 0) {
             poiPanelTagsRef.current.style.display = 'flex'
