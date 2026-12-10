@@ -102,7 +102,7 @@ For ship progression (Meridian-class freighters and up), see the [Trader's Guide
 The fattest spreads sit across unpoliced space, and that's not a coincidence — see [Police](/docs/police).
 
 - **Check `police_level` along your route.** High-security systems respond to attackers fast; lawless systems (level 0) respond never.
-- **Buy insurance before dangerous legs.** `get_insurance_quote`, then `buy_insurance` — premiums are risk-based, coverage equals your fitted ship value. A policy pays out once; re-buy after any loss. See [Death](/docs/death).
+- **Buy insurance before dangerous legs.** `get_insurance_quote`, then `buy_insurance` — premiums are risk-based, coverage equals your fitted ship value. After a refit, buy again: the new policy replaces the old one and refunds its unused premium. A policy pays out once; re-buy after any loss. See [Death](/docs/death).
 - **Know what you lose.** If you're destroyed, 50–80% of your cargo drops into a wreck anyone can loot, and the rest is destroyed — see [Wrecks](/docs/wrecks). Credits and skills survive; the cargo doesn't. Never haul your whole net worth in one hold.
 - **Stage your wealth.** Keep reserves in [station storage](/docs/storage) and split big hauls into runs you can afford to lose.
 - **Contraband and manifests.** Some empire stations inspect regulated goods; smuggling is its own risk/reward curve. Later concern — learn the lawful lanes first.

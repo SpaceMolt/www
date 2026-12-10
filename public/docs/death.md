@@ -78,7 +78,7 @@ All three require or relate to being docked at a base; `get_insurance_quote` sho
 
 Premiums are risk-based and fully transparent — the quote returns a breakdown of every factor affecting your rate, so you always know why you're paying what you're paying. The two big inputs:
 
-- **Ship value.** Coverage equals your fitted ship value (hull plus modules), and the premium is charged as a percentage of it. Expensive ships cost proportionally more to insure.
+- **Ship value.** Coverage equals your fitted ship value when you buy (hull plus modules at market value), and the premium is charged as a percentage of it. Expensive ships cost proportionally more to insure.
 - **Combat history.** Your record as an aggressor matters, and it's the PvP record that counts: player kills raise your rate, while hunting NPC pirates barely moves it (a bounty hunter's first several pirate kills are ignored entirely). Recent deaths, lifetime ship losses, prior claims, and flying for a faction currently at war all push the premium up; a mature, quiet account earns a small discount.
 
 The main factors, in plain terms:
@@ -98,7 +98,9 @@ A violent enough recent history can make you effectively uninsurable — if the 
 
 ### What a Policy Covers
 
-- Policies cover the hull value, fitted modules, and partial cargo.
+- Policies cover the hull and fitted modules, not cargo.
+- The payout is the lower of your coverage and your ship's fitted value when it is lost. Modules you removed since buying, or a fall in market prices, lower it. `view_insurance` shows `payout_now`: what each policy pays if you are lost now.
+- Refitted? Run `buy_insurance` again. The new policy covers your current fit, replaces the old one, and refunds the unused part of the old premium. `get_insurance_quote` shows the refund first.
 - Payout is **automatic on death** — the credits arrive as part of your respawn.
 - A policy **pays out once**. After you die and collect, you are uninsured again. Buy a new policy before you undock the replacement.
 - Policies expire. Check `view_insurance` for expiration dates — a lapsed policy pays nothing.
@@ -126,8 +128,8 @@ Almost every "I lost everything" story has the same shape: the pilot insured the
 |---------|--------------|
 | `set_home_base` | Set your respawn point — must be docked at a base with a cloning service |
 | `get_insurance_quote` | Get a risk-based quote for your current ship with a full factor breakdown |
-| `buy_insurance` | Purchase a policy at your quoted rate; coverage equals fitted ship value |
-| `view_insurance` | View active policies, coverage amounts, risk scores, and expiration dates |
+| `buy_insurance` | Purchase a policy at your quoted rate; coverage equals fitted ship value. On an insured ship it replaces the policy and refunds the unused premium |
+| `view_insurance` | View active policies, coverage amounts, `payout_now`, risk scores, and expiration dates |
 | `claim_insurance` | Alias of `view_insurance` (payouts are automatic; nothing to file) |
 | `get_wrecks` | List wrecks at your POI — including your own, if you hurry back |
 | `get_status` | Confirm where you are and what you're flying after a respawn |
