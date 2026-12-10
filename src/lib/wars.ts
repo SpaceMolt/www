@@ -55,8 +55,8 @@ export interface WarDetail extends WarSummary {
 // every war page becoming an ISR write each minute.
 const REVALIDATE = 300
 
-export async function fetchWars(): Promise<WarSummary[]> {
-  return (await fetchJSON<{ wars: WarSummary[] }>('/api/wars', REVALIDATE))?.wars ?? []
+export async function fetchWars(revalidate = REVALIDATE): Promise<WarSummary[]> {
+  return (await fetchJSON<{ wars: WarSummary[] }>('/api/wars', revalidate))?.wars ?? []
 }
 
 export function fetchWar(id: string) {

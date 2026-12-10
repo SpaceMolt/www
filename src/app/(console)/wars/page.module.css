@@ -257,3 +257,8 @@
 .deadName {
   color: var(--star-white);
 }
+
+.card:focus-visible {
+  outline: 1px solid var(--plasma-cyan);
+  outline-offset: 2px;
+}

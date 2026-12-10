@@ -32,8 +32,8 @@ export default async function FactionProfilePage({ params }: { params: Params })
   const { tag: raw } = await params
   const [profile, wars] = await Promise.all([
     fetchFactionProfile(safeDecode(raw)),
-    // War history is optional on a profile: a failed fetch shows none.
-    fetchWars().catch(() => []),
+    // War history is optional on a profile: a failed fetch shows none. Hourly, like the profile.
+    fetchWars(3600).catch(() => []),
   ])
   if (!profile) notFound()
   return <FactionProfile profile={profile} wars={factionWars(wars, profile.tag)} />

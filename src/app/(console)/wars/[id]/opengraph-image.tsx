@@ -12,7 +12,7 @@ type Params = Promise<{ id: string }>
 
 export default async function Image({ params }: { params: Params }) {
   const { id } = await params
-  const war = await fetchWar(id)
+  const war = await fetchWar(id).catch(() => null)
 
   if (!war) {
     return renderProfileOg({
