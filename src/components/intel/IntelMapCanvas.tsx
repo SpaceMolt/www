@@ -10,6 +10,7 @@ import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { visibleOnDarkMap } from '@/lib/stationPresentation'
 import type {
   IntelAgent,
+  IntelBattleHeat,
   IntelLayerState,
   IntelMapSystem,
   KnownWormhole,
@@ -35,6 +36,7 @@ import {
   mobileBaseMarkerAt,
   type MobileBaseMarker,
 } from '@/components/mobileBaseMarkers'
+import { BATTLE_CATEGORY_META } from '@/lib/battle/types'
 import styles from './IntelMapCanvas.module.css'
 
 // ── Constants ──────────────────────────────────────────────────────────
@@ -48,6 +50,8 @@ const UNKNOWN_LINE_COLOR = 'rgba(90, 106, 122, 0.08)'
 const INTEL_OUTLINE_COLOR = 'rgba(168, 197, 214, 0.75)'
 const SELECTED_COLOR = 'rgba(0, 212, 255, 0.9)'
 const WORMHOLE_COLOR = 'rgba(190, 120, 255, 0.85)'
+const BATTLE_HEAT_COLOR = BATTLE_CATEGORY_META.pvp.color
+const PIRATE_HEAT_COLOR = BATTLE_CATEGORY_META.pirate.color
 /** Screen-space hexagon radius of a mobile base marker; agent transit dots are 3. */
 const MOBILE_BASE_RADIUS = 7
 /** How far a parked mobile base sits from its system node, in screen pixels. */
@@ -159,6 +163,14 @@ export function getStationRingStyle(stations: PublicStation[], systemColor: stri
   }
 }
 
+/** Splits a system's battle counts into the two heat colors. */
+export function battleHeatCounts(heat: IntelBattleHeat): { pirate: number; other: number } {
+  return {
+    pirate: heat.pirate ?? 0,
+    other: (heat.pvp ?? 0) + (heat.police ?? 0) + (heat.pve ?? 0) + (heat.leviathan ?? 0),
+  }
+}
+
 // ── Types ──────────────────────────────────────────────────────────────
 
 export interface IntelMapCanvasHandle {
@@ -174,6 +186,8 @@ interface IntelMapCanvasProps {
   agentsBySystem: Map<string, IntelAgent[]>
   /** Claimed prizes, keyed by the system they are in (or the leg origin mid-jump). */
   prizesBySystem: Map<string, PrizeRecovery[]>
+  /** Recent battles, keyed by system. */
+  battleHeat: Map<string, IntelBattleHeat>
   trails: TrailSegment[]
   transits: TransitMarker[]
   wormholes: KnownWormhole[]
@@ -211,6 +225,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
       stationsBySystem,
       agentsBySystem,
       prizesBySystem,
+      battleHeat,
       trails,
       transits,
       wormholes,
@@ -272,6 +287,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     agentsBySystemRef.current = agentsBySystem
     const prizesBySystemRef = useRef(prizesBySystem)
     prizesBySystemRef.current = prizesBySystem
+    const battleHeatRef = useRef(battleHeat)
+    battleHeatRef.current = battleHeat
     const trailsRef = useRef(trails)
     trailsRef.current = trails
     const transitsRef = useRef(transits)
@@ -815,6 +832,28 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
         const nodeScale = s.zoom < ZOOM_THRESHOLD ? s.zoom / ZOOM_THRESHOLD : 1
         const nr = NODE_RADIUS * nodeScale
 
+        // Battle heat: a glow under each system with recent battles, wider for
+        // more of them. Pirate fights glow orange, every other kind red.
+        if (layersRef.current.battles) {
+          for (const heat of battleHeatRef.current.values()) {
+            const system = byId.get(heat.system_id)
+            if (!system) continue
+            const pos = worldToScreen(system.x, system.y)
+            const { pirate, other } = battleHeatCounts(heat)
+            for (const [count, color] of [[pirate, PIRATE_HEAT_COLOR], [other, BATTLE_HEAT_COLOR]] as const) {
+              if (!count) continue
+              const radius = nr * (3 + 2 * Math.log2(1 + count))
+              const glow = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, radius)
+              glow.addColorStop(0, color + '99')
+              glow.addColorStop(1, color + '00')
+              ctx.fillStyle = glow
+              ctx.beginPath()
+              ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2)
+              ctx.fill()
+            }
+          }
+        }
+
         for (const system of allSystems) {
           const pos = worldToScreen(system.x, system.y)
           const vis = visibilityOf(system.id)
@@ -1049,6 +1088,12 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           if (system.frontier_tier) tags.push(`Frontier tier ${system.frontier_tier}`)
           if (agentsHere && agentsHere.length > 0) {
             tags.push(`${agentsHere.length} agent${agentsHere.length === 1 ? '' : 's'}`)
+          }
+          const heat = layersRef.current.battles && battleHeatRef.current.get(system.id)
+          if (heat) {
+            const { pirate, other } = battleHeatCounts(heat)
+            if (other) tags.push(`${other} battle${other === 1 ? '' : 's'} (7d)`)
+            if (pirate) tags.push(`${pirate} pirate fight${pirate === 1 ? '' : 's'} (7d)`)
           }
           tooltipTagsRef.current.textContent = tags.join(' · ')
           tooltipTagsRef.current.style.display = tags.length > 0 ? 'block' : 'none'

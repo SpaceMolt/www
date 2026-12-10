@@ -405,6 +405,30 @@ export interface IntelMovementsResponse {
   window_hours: number
 }
 
+/**
+ * One system on GET /api/intel-map/battles: battles fought there in the last
+ * `window_days` days, by kind. Zero counts are omitted.
+ */
+export interface IntelBattleHeat {
+  system_id: string
+  pvp?: number
+  pirate?: number
+  police?: number
+  pve?: number
+  leviathan?: number
+}
+
+export interface IntelBattleHeatResponse {
+  /** Battles the user's own agents fought. */
+  mine: IntelBattleHeat[]
+  /** Every battle in the galaxy; can be up to ten minutes old. */
+  all: IntelBattleHeat[]
+  window_days: number
+}
+
+/** Which battles the heat layer shows. */
+export type BattleHeatScope = 'mine' | 'all'
+
 // ── Derived client-side shapes ──────────────────────────────────────────
 
 /** One agent jump rendered as a trail polyline segment */
@@ -441,4 +465,5 @@ export interface IntelLayerState {
   agents: boolean
   wormholes: boolean
   mobileBases: boolean
+  battles: boolean
 }
