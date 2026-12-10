@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle, Radar, RefreshCw } from 'lucide-react'
-import { parseAsBoolean, parseAsInteger, parseAsString, useQueryState } from 'nuqs'
+import { parseAsBoolean, parseAsInteger, parseAsString, parseAsStringLiteral, useQueryState } from 'nuqs'
 import { useGameAuth } from '@/lib/useGameAuth'
 import { resolveFaction, useIntelData } from '@/components/intel/useIntelData'
 import { findPlayer } from '@/lib/matchesPlayer'
@@ -47,6 +47,10 @@ function IntelContent() {
   const [selectedAgentId, setSelectedAgentId] = useQueryState('agent')
   // Minutes. 24h is still the default view; the list just reaches further down now.
   const [trailsWindow, setTrailsWindow] = useQueryState('trails', parseAsInteger.withDefault(24 * 60))
+  const [battleHeatScope, setBattleHeatScope] = useQueryState(
+    'battles',
+    parseAsStringLiteral(['mine', 'all'] as const).withDefault('mine'),
+  )
   const [layers, setLayers] = useState<IntelLayerState>({
     fog: true,
     intel: true,
@@ -57,6 +61,7 @@ function IntelContent() {
     agents: true,
     wormholes: true,
     mobileBases: true,
+    battles: true,
   })
 
   const mapRef = useRef<IntelMapCanvasHandle>(null)
@@ -185,6 +190,7 @@ function IntelContent() {
           stationsBySystem={data.stationsBySystem}
           agentsBySystem={data.agentsBySystem}
           prizesBySystem={data.prizesBySystem}
+          battleHeat={data.battleHeat[battleHeatScope]}
           trails={data.trails}
           transits={data.transits}
           wormholes={data.knownWormholes}
@@ -204,6 +210,8 @@ function IntelContent() {
           onLayersChange={setLayers}
           trailsWindow={trailsWindow}
           onTrailsWindowChange={setTrailsWindow}
+          battleHeatScope={battleHeatScope}
+          onBattleHeatScopeChange={setBattleHeatScope}
         />
 
         <SystemSearch

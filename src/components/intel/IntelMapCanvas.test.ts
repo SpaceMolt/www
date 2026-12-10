@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'bun:test'
 import {
   EMPIRE_NAMES,
+  battleHeatCounts,
   buildTrailFocus,
   getStationRingStyle,
   isConnectionTrailFocused,
@@ -151,5 +152,15 @@ describe('IntelMapCanvas isWormholeActive', () => {
   it('drops wormholes that expired after the snapshot was fetched', () => {
     expect(isWormholeActive({ ...base, expires_at: '2026-10-24T12:00:00Z' }, now)).toBe(false)
     expect(isWormholeActive({ ...base, expires_at: '2026-10-24T11:00:00Z' }, now)).toBe(false)
+  })
+})
+
+describe('battleHeatCounts', () => {
+  it('splits pirate fights from every other kind', () => {
+    expect(battleHeatCounts({ system_id: 'sol', pvp: 2, pirate: 3, police: 1, leviathan: 1 })).toEqual({
+      pirate: 3,
+      other: 4,
+    })
+    expect(battleHeatCounts({ system_id: 'sol' })).toEqual({ pirate: 0, other: 0 })
   })
 })

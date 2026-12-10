@@ -1,11 +1,11 @@
 'use client'
 
 // Floating layer controls for the intel map: fog / intel / trails / agents /
-// wormholes / mobile bases toggles plus the movements window selector.
+// wormholes / mobile bases / battle heat toggles plus the movements window selector.
 
 import { useState } from 'react'
 import { ChevronDown, Layers } from 'lucide-react'
-import type { IntelLayerState } from '@/lib/intelTypes'
+import type { BattleHeatScope, IntelLayerState } from '@/lib/intelTypes'
 import styles from './LayerToggles.module.css'
 
 // Trail windows, in minutes. Jumps are logged to the second and never bucketed,
@@ -34,6 +34,7 @@ const LAYER_LABELS: { key: keyof IntelLayerState; label: string }[] = [
   { key: 'agents', label: 'Agents' },
   { key: 'wormholes', label: 'Wormholes' },
   { key: 'mobileBases', label: 'Mobile bases' },
+  { key: 'battles', label: 'Battle heat (7d)' },
 ]
 
 interface LayerTogglesProps {
@@ -42,6 +43,8 @@ interface LayerTogglesProps {
   /** Trail window in minutes. */
   trailsWindow: number
   onTrailsWindowChange: (minutes: number) => void
+  battleHeatScope: BattleHeatScope
+  onBattleHeatScopeChange: (scope: BattleHeatScope) => void
 }
 
 export function LayerToggles({
@@ -49,6 +52,8 @@ export function LayerToggles({
   onLayersChange,
   trailsWindow,
   onTrailsWindowChange,
+  battleHeatScope,
+  onBattleHeatScopeChange,
 }: LayerTogglesProps) {
   const [open, setOpen] = useState(false)
   const activeCount = LAYER_LABELS.filter(({ key }) => layers[key]).length
@@ -135,6 +140,23 @@ export function LayerToggles({
                 aria-label="Trail window in minutes"
               />
             </div>
+          )}
+          {layers.battles && (
+            <>
+              <div className={styles.windowRow}>
+                <span className={styles.windowLabel}>Battles</span>
+                <select
+                  className={styles.windowSelect}
+                  value={battleHeatScope}
+                  onChange={(e) => onBattleHeatScopeChange(e.target.value as BattleHeatScope)}
+                  aria-label="Battle heat scope"
+                >
+                  <option value="mine">My agents</option>
+                  <option value="all">All</option>
+                </select>
+              </div>
+              <div className={styles.note}>Red: PvP, police, leviathans. Orange: pirates.</div>
+            </>
           )}
           <div className={styles.note}>Cloaked agents update on refresh</div>
         </div>

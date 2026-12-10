@@ -12,6 +12,9 @@ import { useVisiblePoll } from '@/lib/useVisiblePoll'
 import { subscribeToEvents } from '@/lib/sharedEventSource'
 import type {
   IntelAgent,
+  BattleHeatScope,
+  IntelBattleHeat,
+  IntelBattleHeatResponse,
   PrizeRecovery,
   IntelMapResponse,
   IntelMapSystem,
@@ -36,6 +39,8 @@ const GAME_SERVER = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spac
 
 const INTEL_POLL_MS = 20_000
 const MOVEMENTS_POLL_MS = 60_000
+/** The server lets the browser cache the battle heat map for five minutes. */
+const BATTLE_HEAT_POLL_MS = 5 * 60_000
 const MOVEMENTS_LIMIT = 2000
 const RATE_LIMIT_BACKOFF_MS = 60_000
 /** The server caps `limit` at 200, and rarely are that many battles running. */
@@ -185,6 +190,8 @@ export interface UseIntelDataResult {
   prizesBySystem: Map<string, PrizeRecovery[]>
   /** Agent id -> id of an active battle that agent is fighting in. */
   agentBattles: Map<string, string>
+  /** Recent battles keyed by system: the fleet's own, and the whole galaxy's. */
+  battleHeat: Record<BattleHeatScope, Map<string, IntelBattleHeat>>
   trails: TrailSegment[]
   transits: TransitMarker[]
   knownWormholes: KnownWormhole[]
@@ -248,6 +255,10 @@ export function useIntelData({
   }, [])
   const [activeBattles, setActiveBattles] = useState<ActiveBattleLike[]>([])
   const [movements, setMovements] = useState<IntelMovement[]>([])
+  const [battleHeat, setBattleHeat] = useState<Record<BattleHeatScope, Map<string, IntelBattleHeat>>>({
+    mine: new Map(),
+    all: new Map(),
+  })
   const [movementsTruncated, setMovementsTruncated] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -366,6 +377,19 @@ export function useIntelData({
     setMovementsTruncated(!!data.truncated)
   }, [noteResponse])
 
+  const fetchBattleHeat = useCallback(async () => {
+    if (Date.now() < backoffUntilRef.current) return
+    const headers = await authHeadersRef.current()
+    const res = await fetch(`${GAME_SERVER}/api/intel-map/battles`, { headers })
+    if (!res.ok) {
+      noteResponse(res.status)
+      return
+    }
+    const data: IntelBattleHeatResponse = await res.json()
+    const bySystem = (list: IntelBattleHeat[] | undefined) => new Map((list || []).map((s) => [s.system_id, s]))
+    setBattleHeat({ mine: bySystem(data.mine), all: bySystem(data.all) })
+  }, [noteResponse])
+
   // ── Derived: agent filtering ─────────────────────────────────────────
 
   const agents = useMemo(() => intel?.agents ?? [], [intel])
@@ -425,6 +449,7 @@ export function useIntelData({
         fetchMovements(trailsWindowRef.current, null),
         fetchStations(),
         fetchActiveBattles(),
+        fetchBattleHeat(),
       ])
       // Galaxy topology and the fleet snapshot are both required; a failed
       // movements or stations fetch just costs that one layer.
@@ -436,7 +461,7 @@ export function useIntelData({
     } finally {
       setLoading(false)
     }
-  }, [fetchGalaxy, fetchIntel, fetchMovements, fetchStations, fetchActiveBattles])
+  }, [fetchGalaxy, fetchIntel, fetchMovements, fetchStations, fetchActiveBattles, fetchBattleHeat])
 
   useEffect(() => {
     if (!enabled || initialLoadedRef.current) return
@@ -467,6 +492,11 @@ export function useIntelData({
       filteredIdsKeyRef.current ? filteredIdsKeyRef.current.split(',') : null,
     ).catch(() => {})
   }, MOVEMENTS_POLL_MS)
+
+  useVisiblePoll(() => {
+    if (!enabled) return
+    fetchBattleHeat().catch(() => {})
+  }, BATTLE_HEAT_POLL_MS)
 
   // Keep the faction-scoped snapshot fresh alongside the full one, so the fog of
   // war under a faction filter does not freeze at whatever it was when the
@@ -717,6 +747,7 @@ export function useIntelData({
     agentsBySystem,
     prizesBySystem,
     agentBattles,
+    battleHeat,
     trails,
     transits,
     knownWormholes: scoped?.known_wormholes ?? [],
