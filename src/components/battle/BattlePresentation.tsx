@@ -78,11 +78,8 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
       }, () => {})
     return () => controller.abort()
   }, [systemId, poiId])
-  // The system map does not mark mobile bases; the live list does.
-  const backdrop = useMemo(
-    () => (poi?.base_id && mobileBaseClasses?.has(poi.base_id) ? { ...poi, base_type: 'mobile_base' } : poi),
-    [poi, mobileBaseClasses],
-  )
+  // A station that fights is already drawn as a combatant, so it is not drawn again behind the battle.
+  const backdrop = poi?.type === 'station' && hasStation ? undefined : poi
   const timeline = useMemo(() => buildTimeline(entries, summary, mobileBaseClasses), [entries, summary, mobileBaseClasses])
   const cinemaReady = useMemo(() => getCinemaEligibility(summary, entries, data.phase) === 'ready', [summary, entries, data.phase])
   const timelineRef = useRef(timeline)
