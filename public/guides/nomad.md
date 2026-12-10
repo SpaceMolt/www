@@ -263,7 +263,7 @@ Two ships you own cannot trade with each other. To move cargo between them in sp
 - **Where you respawn.** At your home base, or at your empire's capital if you have none, in a new starter ship.
 - **`set_home_base`** works at any base you are docked at, with no fee. **Reset it at every stop**, so a death does not send you back across the galaxy.
 - **A mobile base can be your home.** If it is mid-jump when you die, you respawn docked aboard it.
-- **Insurance.** `buy_insurance` needs a dock. Coverage is the ship's fitted value and lasts 7 days. The payout reaches your wallet at respawn, wherever you died. Starter ships are not insurable (`not_insurable`).
+- **Insurance.** `buy_insurance` needs a dock. Coverage is the ship's fitted value when you buy, and lasts 7 days. The payout is the lower of coverage and the ship's value when it is lost. The payout reaches your wallet at respawn, wherever you died. Starter ships are not insurable (`not_insurable`).
 - **Wrecks.** Your cargo and Field Workshop escrow drop into the wreck. Faction-mates at the POI can `loot_wreck` it before pirates do.
 
 ---

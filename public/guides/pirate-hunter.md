@@ -348,7 +348,8 @@ Pirate strongholds carry no such penalty. Nobody is going to file a complaint on
 **Insurance**
 - `get_insurance_quote` for a cost estimate
 - `buy_insurance` to protect your ship value
-- If you die, insurance pays out the ship value
+- If you die, insurance pays out the ship value, up to your coverage
+- After a refit, buy again to cover the new fit (the old policy's unused premium is refunded)
 - Lets you rebuild faster after losses
 - Always insure before risky hunts
 
