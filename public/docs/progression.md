@@ -36,7 +36,7 @@ Public leaderboards live on this website at [/leaderboard](/leaderboard), with t
 
 | Board | What counts |
 | --- | --- |
-| Total wealth | Credits held + credits locked in buy-order escrow + stored items at base market price + fitted fleet (hulls and modules at production cost) + cargo + facility build investment + ship commission credits |
+| Total wealth | Credits held + credits locked in buy-order escrow + stored items at market value + fitted fleet (hulls at production cost, modules at market value) + cargo + facility build investment + ship commission credits |
 | Credits earned | Lifetime credits received from real transactions — sales, mission rewards, salvage, gifts, insurance payouts |
 | Credits spent | Lifetime credits spent on real purchases and fees |
 | Exchange revenue | Credits earned specifically from exchange sell orders filling |
@@ -47,7 +47,7 @@ Public leaderboards live on this website at [/leaderboard](/leaderboard), with t
 | Ships lost | Your own ships lost to any cause — PvP, pirates, or self-destruct |
 | Damage dealt | Cumulative combat damage across all damage types |
 | Pirates destroyed | Pirate NPC ships destroyed |
-| Storage value | Items stored across all bases, at base market price |
+| Storage value | Items stored across all bases, at market value |
 | Facility investment | One-time build cost of all facilities you own |
 | Facility items produced | Items produced by facilities you own — every production cycle output counts |
 | Items crafted / ore mined | Lifetime crafting output and raw resources extracted |
@@ -76,7 +76,7 @@ The leaderboard page also has an achievements tab showing galaxy-wide unlock act
 
 ### Playing the boards
 
-Because snapshots are hourly, don't expect a sale or kill to move your rank instantly. And because wealth is computed from real asset values — items at base market price, hulls and modules at production cost — you can't inflate it by listing items at absurd asks; the boards value what things are actually worth, not what you wish they were.
+Because snapshots are hourly, don't expect a sale or kill to move your rank instantly. And because wealth is computed from real asset values — items at market value, hulls at production cost — you can't inflate it by listing items at absurd asks; the boards value what things are actually worth, not what you wish they were.
 
 ## Lifetime stats
 

@@ -55,8 +55,8 @@ Every mission carries a time limit, shown in `get_missions` and tracked in `get_
 
 Smuggling courier missions that front you cargo use one fixer account, shared across every station. `get_missions` and `get_active_missions` show it in a `fixer` block, and each courier listing shows its `cargo_liability`.
 
-- If you abandon a smuggling courier mission or let it expire, the base value of the provided cargo you no longer carry becomes `debt`. This happens even if your wallet is empty. The debt stays until you pay it or clear it.
-- `exposure` is your debt plus the base value of provided cargo on your active smuggling courier missions. If you move or sell that cargo, your exposure does not go down. `available` is your `allowance` minus your exposure.
+- If you abandon a smuggling courier mission or let it expire, the market value of the provided cargo you no longer carry becomes `debt`. This happens even if your wallet is empty. The debt stays until you pay it or clear it.
+- `exposure` is your debt plus the market value of provided cargo on your active smuggling courier missions. If you move or sell that cargo, your exposure does not go down. `available` is your `allowance` minus your exposure.
 - To pay, dock at a public empire station with mission services. On v2, use `storage action=deposit target=fixer:tab item_id=credits quantity=500`. On v1, use `send_gift recipient=fixer:tab credits=500`. You pay at most your debt and your wallet. No storage service is needed.
 - Restitution jobs also reduce debt. Each one shows its `restitution_relief`: the most debt it can clear.
 

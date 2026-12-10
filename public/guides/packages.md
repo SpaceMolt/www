@@ -485,7 +485,7 @@ A default does not hand the goods to the carrier. While the package is still sea
 - **Return (any holder):** whoever holds the sealed package can dock at the origin station with it in the active ship and run `shipping action=return`. That ends the claim and clears the carrier's default debt for that contract.
 - **Insured shipments:** if the package comes back after insurance paid out, the shipper repays that payout. Any shortfall becomes the shipper's own freight debt.
 - **Opening a claimed package:** if anyone outside the shipper's party unpacks a package that is under an open claim, the carrier of record gets a second debt, `opened:<shipment_id>`, owed to the shipper.
-  - The debt equals the package's appraised value. If the package had no market price, it equals the base value of the contents.
+  - The debt equals the package's appraised value. If the package was not insurable, it equals the market value of the contents.
   - It also counts as a failure: the carrier loses a tier, restarts tier recovery, and gains an entry in `recent_failures`.
   - This applies even when someone else opened it, for example a pirate who looted it. The carrier stays liable through every handoff.
   - The shipper's party (the shipper, or the shipper's faction and its members) can open its own reclaimed goods and owes nothing.

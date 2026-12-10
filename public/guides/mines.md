@@ -9,7 +9,7 @@ This guide covers placing mines, how they go off, how to see and clear them, and
 To place mines you need:
 
 1. A **mine launcher** fitted in a **utility slot**. Launchers do not fire in battle.
-2. **Mine ammo** loaded into the launcher with `reload`. Each mine item fills one round, up to the launcher's magazine. If you load a different mine type, the mines already loaded go back to your cargo.
+2. **Mine ammo** loaded into the launcher with `reload`, or loaded from cargo when you install the launcher. Each mine item fills one round, up to the launcher's magazine. If you load a different mine type, the mines already loaded go back to your cargo.
 3. Your ship **undocked**, **at a POI** (not in transit), and **not in a battle**.
 
 Then call `use_item` with the launcher's **module instance id** (from `get_ship`), not an item id. Each use places one mine (Mine Launcher II places two) and spends one round per mine. Mine Launcher II needs 2 rounds loaded to fire.
@@ -62,7 +62,7 @@ minimum 0.2 %
 
 The Proximity launcher adds 1 point. The Void launcher removes 0.5 points. One mine rarely goes off, so a field works by numbers: 100 Mine Launcher I mines give at most about one detonation per battle tick. Targets with good scanners lower that.
 
-A mine hit is damage like a burn tick: no attacker is named. An Emergency Warp Stabilizer can still save you.
+A mine hit is damage like a burn tick. If it destroys a ship or creature, battle logs, replays and death notices say "destroyed by a mine", but never name the placer. A mine death has cause `hazard`, the same as a mine that goes off while you clear it, and counts as a hazard death, not a death by another player. An Emergency Warp Stabilizer can still save you.
 
 **Mines and creatures:** a creature's armor soaks part of the blast, the same as weapon fire. Creatures have no mine scan power, so they get the full detonation chance. They take the blast damage only: EMP and plasma burn effects need a ship. A creature or Repeater that a mine kills leaves its normal carcass or wreck, and no one gets kill credit.
 

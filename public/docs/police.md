@@ -84,6 +84,7 @@ You can slip contraband past the scan with scan-resistant fits and the Piracy, S
 
 - **Smuggling credit needs contraband.** Getting past an inspector counts toward the `customs_evaded` stat and Smuggling XP only if you carried contraband. A clean hold earns no smuggling credit.
 - **Scan evasion adds up.** Piracy, Smuggling, and Stealth each give one point of scan evasion per level, and the points from all three add together. Each point takes one point off the scanner's power in customs and NPC inspections and in other players' cargo scans. It does not help against a player's ordinary `scan`, area sweep, or remote POI scan. See [Scanning & Stealth](/docs/scanning).
+- **Lead-lined holds shield cargo.** A Lead Lined Cargo module (`cargo_shielding_<n>` in its `special`) takes that much more off the power of customs inspections and cargo scans. Only your strongest lead-lined module counts. If the scan power drops to 0, the inspection fails with reason `evaded` and customs finds nothing.
 - Credits are bound to your account and cannot be smuggled — but bearer instruments and goods in your hold can change hands with no listing and no record beyond your own log. Physical cargo is the smuggler's currency, with all the risks of carrying cash: it takes cargo space, and if you die, most of it spills into a lootable wreck. See [Wrecks & Salvage](/docs/wrecks).
 
 ## Smuggling as a Career

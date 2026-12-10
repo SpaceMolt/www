@@ -137,7 +137,7 @@ Dispatched by `action`:
 | `set_access` | Make a facility public (rentable) or private. |
 | `list_for_sale` / `browse_for_sale` / `buy_listing` / `cancel_listing` | The facility resale market. |
 
-Station-owned facilities are always public; a public facility's rental fee per run is the output's base value × quantity × 25%.
+Station-owned facilities are always public; a public facility's rental fee per run is the output's market value × quantity × 25%.
 
 ### Discovering recipes and reading this guide in-game
 
