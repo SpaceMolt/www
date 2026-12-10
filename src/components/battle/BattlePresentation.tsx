@@ -63,7 +63,7 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
   // The battle log names its POI; the public system map says what that POI is.
   const [poi, setPoi] = useState<Poi>()
   const systemId = summary?.system_id
-  const poiId = summary?.poi_id ?? summary?.origin_poi
+  const poiId = summary?.origin_poi
   useEffect(() => {
     setPoi(undefined)
     if (!systemId || !poiId) return
@@ -71,7 +71,7 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
     // On failure the battle keeps its plain starfield.
     fetch(`${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/map/system/${encodeURIComponent(systemId)}`, { signal: controller.signal })
       .then(res => (res.ok ? res.json() : null))
-      .then((data: { pois?: Poi[] } | null) => setPoi(data?.pois?.find(p => p.id === poiId)), () => {})
+      .then((map: { pois?: Poi[] } | null) => setPoi(map?.pois?.find(p => p.id === poiId)), () => {})
     return () => controller.abort()
   }, [systemId, poiId])
   const timeline = useMemo(() => buildTimeline(entries, summary, mobileBaseClasses), [entries, summary, mobileBaseClasses])
