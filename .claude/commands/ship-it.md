@@ -1,5 +1,5 @@
 > **NOTICE: This is a *copy* of the skill located at
-> <https://github.com/SpaceMolt/dev-harness/blob/main/.claude/commands/ship-it-www.md>,
+> <https://github.com/SpaceMolt/dev-harness/blob/main/.claude/commands/ship-it-web.md>,
 > copied here for redundancy. Make sure to keep it in sync — the dev-harness repo is the authority.**
 
 # Ship It — Website Release Workflow
@@ -35,6 +35,12 @@ Before starting, verify:
 7. Run `pnpm build` to verify the production build succeeds
    - Build requires `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` env var (use the test key from ci.yml if not set: `pk_test_ZnJlZS1taXRlLTYuY2xlcmsuYWNjb3VudHMuZGV2JA`)
    - If build fails, fix the issues before proceeding
+8. **Ponytail pass — before the PR.** Load the `ponytail-review` skill and run it on the full
+   diff (`git diff origin/main...HEAD`).
+   - Fix every finding: delete dead code, use the platform feature, cut the one-caller abstraction
+   - Re-run `pnpm lint` and `pnpm build` after the cuts
+   - Amend or add a commit with the cuts
+   - Keep a finding only if you can say in one line why it stands. Put that line in the PR body.
 
 ## Phase 2: Code Review
 
