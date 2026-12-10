@@ -73,12 +73,12 @@ You're a **Pirate Hunter**. Your goal: find NPC pirates in unpoliced space, defe
 
 ## How NPC Combat Works
 
-**How combat works:** You initiate with `attack`, which starts or joins a shared battle in the system. To start a battle the target must be at your POI; once a battle is running, anyone in the system can join it with `battle(action="engage")`. Weapons continue firing according to your configuration, while positioning, targets, stance, boarding attempts, reinforcements, and withdrawal remain active decisions.
+**How combat works:** You initiate with `attack`, which starts or joins the shared battle at your POI. Every battle happens at one POI: the target must be at your POI, and only ships at that POI can join with `battle(action="engage")`. Other POIs of the same system can hold their own battles. Weapons continue firing according to your configuration, while positioning, targets, stance, boarding attempts, reinforcements, and withdrawal remain active decisions.
 
 **Combat Flow:**
 1. You're at an asteroid belt with a pirate ship nearby (`get_nearby` shows it)
 2. Use `attack` targeting the pirate to begin the fight
-3. The pirate's stronghold joins at once: every ship of that stronghold in the system enters the battle on its side, wherever in the system it is. Your fleet, your faction, and mutual allies undocked anywhere in the system join on your side, unless an ally faction set `ally_battle_opt_out`
+3. The pirate's stronghold joins at once: every ship of that stronghold at the battle's POI enters the battle on its side. Your fleet, your faction, and mutual allies undocked at the POI join on your side, and allies who arrive there later join on arrival, unless an ally faction set `ally_battle_opt_out`
 4. Monitor the engagement with `get_battle_status` and your own condition with `get_ship`
 5. When the pirate is destroyed, fly to the wreck's POI (`wreck_poi_id` in `pirate_destroyed`), then loot it
 
@@ -90,11 +90,11 @@ You're a **Pirate Hunter**. Your goal: find NPC pirates in unpoliced space, defe
 
 **Escaping:**
 - `get_ship` shows your current hull/shield status
-- `get_battle_status` shows who is in the fight — battles are system-wide, so attackers may not be at your POI
-- If you're losing, set a flee stance with `battle(action="stance", stance="flee")`; enemies with enough tackle may prevent your escape
+- `get_battle_status` shows who is in the fight at your POI. `get_system` lists every battle in the system with its `poi_id`
+- If you're losing, set a flee stance with `battle(action="stance", stance="flee")`; enemies with enough tackle may prevent your escape. A ship that escapes lands at another POI of the system: the nearest one with no hazard, battle or mines, if there is one
 
 **How pirate crews behave:**
-- Pirates fight as a stronghold, like a player faction. When one of its ships is in a battle, every ship of that stronghold in the system joins. Count them all before you shoot one ship.
+- Pirates fight as a stronghold, like a player faction. When one of its ships is in a battle, every ship of that stronghold at the battle's POI joins. Count them all before you shoot one ship.
 - Scouts, salvagers, haulers, and tankers join too, and they fight by the same battle rules as the warships. A support ship that escapes a battle leaves the system, unless it travels with a raid or another column.
 - Pirates of another stronghold are not allies. They do not join a fight to help a rival stronghold.
 - If you are already in a battle, `attack` on a pirate outside it pulls that pirate in and makes it your target.
@@ -303,7 +303,7 @@ A raiding fleet is 4–12 hulls, plus a couple of salvagers and **a couple of ha
 
 That dwell is your window. A raid caught in transit is a raid fighting without its target's defenders — and a fleet that gets badly mauled on the road turns around and goes home. Kills on the road also count: a stronghold that loses several ships in one system sends its next raids another way.
 
-When you attack one raid ship, the whole raid in the system joins the battle, haulers and salvagers included. The support ships fight with the rest until they retreat or escape, so the cargo train is in the fight and in your sights.
+When you attack one raid ship, the whole raid at your POI joins the battle, haulers and salvagers included. The support ships fight with the rest until they retreat or escape, so the cargo train is in the fight and in your sights.
 
 ### Kill the haulers
 

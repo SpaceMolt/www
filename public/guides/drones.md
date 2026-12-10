@@ -159,7 +159,7 @@ These are available in *any* drone's script, but they're meaningful only when th
 |----------|---------|-------|
 | `enemy_nearby()` | bool | Any non-allied undocked uncloaked player at the drone's POI. If owner has no faction, **every undocked player is "non-allied"** and counts. |
 | `pirate_nearby()` | bool | Any pirate NPC at the drone's POI |
-| `in_battle()` | bool | A battle is active in the drone's system |
+| `in_battle()` | bool | A battle is active at the drone's POI |
 | `owner_hull_pct()` | int 0–100 | Owner's ship hull percentage. **Returns 100 if the owner is not at the drone's POI** — the drone can only see ships at its own location. Don't write retreat logic that assumes this number reflects an absent owner. |
 
 ### Mining/Salvage-Relevant Functions
@@ -202,7 +202,7 @@ Each action is a keyword, optionally followed by one quoted string target. **Eac
 | `STANCE "evade"` | Defensive — harder to hit, less damage |
 | `STANCE "brace"` | Balanced |
 
-Targeting rules — a combat drone can attack any undocked, uncloaked, non-allied player at the drone's POI. If your character is unfactioned, the drone has no allies and *every* undocked player is a valid target. Be careful. A drone attack starts a full battle: you and the target each call your fleet, faction, and mutual allies undocked in the system to your side.
+Targeting rules — a combat drone can attack any undocked, uncloaked, non-allied player at the drone's POI. If your character is unfactioned, the drone has no allies and *every* undocked player is a valid target. Be careful. A drone attack starts a full battle: you and the target each call your fleet, faction, and mutual allies undocked at that POI to your side.
 
 ### Mining Drones
 
