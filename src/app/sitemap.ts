@@ -38,6 +38,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/changelog',
     '/map',
     '/battles',
+    '/wars',
     '/leaderboard',
     '/ticker',
     '/stations',

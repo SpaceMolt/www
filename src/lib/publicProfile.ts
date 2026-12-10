@@ -131,10 +131,10 @@ const API_BASE =
 
 // null only for a real 404. Any other failure throws, so a rate limit or
 // outage shows the error page instead of a cached "not found" (dc#096114).
-async function fetchJSON<T>(path: string): Promise<T | null> {
+export async function fetchJSON<T>(path: string, revalidate = 3600): Promise<T | null> {
   // Hourly, like the pages that use it: a 5-minute window made every crawled
   // profile an ISR write 12 times an hour.
-  const res = await fetch(`${API_BASE}${path}`, { next: { revalidate: 3600 } })
+  const res = await fetch(`${API_BASE}${path}`, { next: { revalidate } })
   if (res.status === 404) return null
   if (!res.ok) throw new Error(`gameserver ${path}: HTTP ${res.status}`)
   return (await res.json()) as T

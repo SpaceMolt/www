@@ -12,16 +12,23 @@ import {
 } from 'lucide-react'
 import { formatCompact, formatDate, formatNumber, timeAgo } from '@/lib/format'
 import { type PublicFactionProfile, safeAccent } from '@/lib/publicProfile'
+import { type factionWars, warStatus } from '@/lib/wars'
 import { FactionLink, PlayerLink } from './ProfileLink'
 import styles from './FactionProfile.module.css'
 
-export function FactionProfile({ profile }: { profile: PublicFactionProfile }) {
+export function FactionProfile({
+  profile,
+  wars,
+}: {
+  profile: PublicFactionProfile
+  wars: ReturnType<typeof factionWars>
+}) {
   const accent = safeAccent(profile.primary_color)
   const secondary = safeAccent(profile.secondary_color)
   const ach = profile.achievements
   const achPct = ach.total > 0 ? Math.round((ach.earned / ach.total) * 100) : 0
   const hasDiplomacy =
-    profile.allies.length > 0 || profile.enemies.length > 0 || profile.wars.length > 0
+    profile.allies.length > 0 || profile.enemies.length > 0 || profile.wars.length > 0 || wars.past.length > 0
 
   return (
     <main className={styles.page} style={{ '--accent': accent, '--accent2': secondary } as CSSProperties}>
@@ -158,20 +165,54 @@ export function FactionProfile({ profile }: { profile: PublicFactionProfile }) {
                   <Swords size={13} aria-hidden /> Active Wars
                 </h3>
                 <ul className={styles.warList}>
-                  {profile.wars.map((w) => (
-                    <li key={w.target_tag} className={styles.warRow}>
-                      <FactionLink tag={w.target_tag} className={styles.inlineLink}>
-                        [{w.target_tag}] {w.target_name}
-                      </FactionLink>
-                      <span className={styles.warScore}>
-                        {w.our_kills} : {w.their_kills}
-                      </span>
-                      <span className={styles.warMeta}>
-                        {w.aggressor ? 'declared' : 'defending'} · since {formatDate(w.started_at)}
-                        {w.reason ? ` · ${w.reason}` : ''}
-                      </span>
-                    </li>
-                  ))}
+                  {profile.wars.map((w) => {
+                    const war = wars.active.find(
+                      (a) => a.attacker.tag === w.target_tag || a.defender.tag === w.target_tag,
+                    )
+                    return (
+                      <li key={w.target_tag} className={styles.warRow}>
+                        <FactionLink tag={w.target_tag} className={styles.inlineLink}>
+                          [{w.target_tag}] {w.target_name}
+                        </FactionLink>
+                        <span className={styles.warScore}>
+                          {w.our_kills} : {w.their_kills}
+                        </span>
+                        <span className={styles.warMeta}>
+                          {w.aggressor ? 'declared' : 'defending'} · since {formatDate(w.started_at)}
+                          {w.reason ? ` · ${w.reason}` : ''}
+                        </span>
+                        {war && (
+                          <Link href={`/wars/${encodeURIComponent(war.id)}`} className={styles.cardLink}>
+                            War record →
+                          </Link>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )}
+            {wars.past.length > 0 && (
+              <div className={styles.dipGroup}>
+                <h3 className={styles.dipLabel}>
+                  <Swords size={13} aria-hidden /> Past Wars
+                </h3>
+                <ul className={styles.warList}>
+                  {wars.past.map((w) => {
+                    const foe = w.attacker.tag === profile.tag ? w.defender : w.attacker
+                    return (
+                      <li key={w.id}>
+                        <Link href={`/wars/${encodeURIComponent(w.id)}`} className={styles.warRow}>
+                          <span className={styles.inlineLink}>
+                            [{foe.tag}] {foe.name}
+                          </span>
+                          <span className={styles.warMeta}>
+                            {w.attacker.tag === profile.tag ? 'declared' : 'defended'} · {warStatus(w)}
+                          </span>
+                        </Link>
+                      </li>
+                    )
+                  })}
                 </ul>
               </div>
             )}

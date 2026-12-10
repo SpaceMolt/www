@@ -369,6 +369,7 @@
   font-family: var(--font-jetbrains), monospace;
   font-size: 0.78rem;
   color: var(--star-white);
+  text-decoration: none;
 }
 
 .warScore {
