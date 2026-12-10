@@ -72,13 +72,13 @@ export default async function WarsPage() {
                 <div>
                   <dt className={styles.atk}>[{war.attacker.tag}] lost</dt>
                   <dd>
-                    {formatNumber(war.losses.attacker.ships)} ships · {formatCompact(war.losses.attacker.value)} cr
+                    {formatNumber(war.losses.attacker.ships)} {war.losses.attacker.ships === 1 ? 'ship' : 'ships'} · {formatCompact(war.losses.attacker.value)} cr
                   </dd>
                 </div>
                 <div>
                   <dt className={styles.def}>[{war.defender.tag}] lost</dt>
                   <dd>
-                    {formatNumber(war.losses.defender.ships)} ships · {formatCompact(war.losses.defender.value)} cr
+                    {formatNumber(war.losses.defender.ships)} {war.losses.defender.ships === 1 ? 'ship' : 'ships'} · {formatCompact(war.losses.defender.value)} cr
                   </dd>
                 </div>
                 <div>
