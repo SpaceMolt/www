@@ -1,0 +1,259 @@
+/* === Faction Wars (list and detail) ===
+   --atk / --def carry each side's faction color, set inline per war. */
+
+.atk {
+  color: var(--atk);
+}
+
+.def {
+  color: var(--def);
+}
+
+.vs {
+  color: var(--hull-grey);
+  font-size: 0.75em;
+  text-transform: lowercase;
+}
+
+.empty {
+  text-align: center;
+  padding: 4rem 2rem;
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  color: var(--chrome-silver);
+  font-size: 0.9rem;
+}
+
+.link {
+  color: var(--plasma-cyan);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--chrome-silver);
+  margin-top: 0.5rem;
+}
+
+/* List */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card {
+  display: block;
+  padding: 1rem 1.1rem;
+  background: rgba(13, 19, 33, 0.6);
+  border: 1px solid rgba(0, 212, 255, 0.14);
+  border-left: 3px solid var(--atk);
+  border-right: 3px solid var(--def);
+  border-radius: 2px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.card:hover {
+  border-top-color: rgba(0, 212, 255, 0.55);
+  border-bottom-color: rgba(0, 212, 255, 0.55);
+  background: rgba(16, 25, 42, 0.75);
+}
+
+.cardActive .status {
+  color: var(--claw-red);
+}
+
+.matchup {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: var(--font-orbitron), 'Orbitron', sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.names {
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--star-white);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem 1rem;
+  margin: 0.9rem 0 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(107, 143, 163, 0.2);
+}
+
+.stats dt,
+.tile dt {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.stats dt:not(.atk):not(.def),
+.tile dt:not(.atk):not(.def) {
+  color: var(--hull-grey);
+}
+
+.stats dd,
+.tile dd {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--star-white);
+}
+
+/* Detail */
+.reason {
+  margin: 0.8rem 0 0;
+  padding: 0.5rem 0.9rem;
+  border-left: 2px solid var(--claw-red);
+  color: var(--chrome-silver);
+  font-style: italic;
+  max-width: 70ch;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.6rem;
+  margin: 0 0 2rem;
+}
+
+.tile {
+  padding: 0.7rem 0.85rem;
+  background: rgba(13, 19, 33, 0.6);
+  border: 1px solid rgba(0, 212, 255, 0.14);
+  border-radius: 2px;
+}
+
+.tile dd {
+  font-size: 1.1rem;
+}
+
+.tileSub {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--hull-grey);
+}
+
+.section {
+  margin-bottom: 2rem;
+}
+
+.sectionTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-orbitron), 'Orbitron', sans-serif;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--plasma-cyan);
+  margin: 0 0 0.8rem;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+}
+
+.table th {
+  text-align: left;
+  font-size: 0.62rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--hull-grey);
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+}
+
+.table td {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid rgba(107, 143, 163, 0.15);
+  color: var(--chrome-silver);
+}
+
+/* Narrow screens: each battle becomes a stacked block of label/value rows. */
+@media (max-width: 720px) {
+  .table thead {
+    display: none;
+  }
+
+  .table tr {
+    display: block;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+  }
+
+  .table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.2rem 0;
+    border: none;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    font-size: 0.62rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--hull-grey);
+  }
+}
+
+.dead {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+}
+
+.dead li {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr 1fr;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid rgba(107, 143, 163, 0.15);
+  color: var(--chrome-silver);
+}
+
+@media (max-width: 640px) {
+  .dead li {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.deadName {
+  color: var(--star-white);
+}

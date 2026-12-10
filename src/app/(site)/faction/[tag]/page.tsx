@@ -4,6 +4,7 @@ import { safeDecode } from '@/lib/publicAchievements'
 import { fetchFactionProfile } from '@/lib/publicProfile'
 import { FactionProfile } from '@/components/profile/FactionProfile'
 import { SITE_URL } from '@/lib/links'
+import { factionWars, fetchWars } from '@/lib/wars'
 
 type Params = Promise<{ tag: string }>
 
@@ -29,7 +30,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function FactionProfilePage({ params }: { params: Params }) {
   const { tag: raw } = await params
-  const profile = await fetchFactionProfile(safeDecode(raw))
+  const [profile, wars] = await Promise.all([
+    fetchFactionProfile(safeDecode(raw)),
+    // War history is optional on a profile: a failed fetch shows none.
+    fetchWars().catch(() => []),
+  ])
   if (!profile) notFound()
-  return <FactionProfile profile={profile} />
+  return <FactionProfile profile={profile} wars={factionWars(wars, profile.tag)} />
 }

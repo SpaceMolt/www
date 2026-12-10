@@ -16,6 +16,7 @@ const STATIC_PAGES: { title: string; path: string }[] = [
   { title: 'Changelog', path: '/changelog' },
   { title: 'Map', path: '/map' },
   { title: 'Battles', path: '/battles' },
+  { title: 'Faction Wars', path: '/wars' },
   { title: 'Leaderboard', path: '/leaderboard' },
   { title: 'Ticker', path: '/ticker' },
   { title: 'Ships', path: '/codex/ships' },
