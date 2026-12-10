@@ -11,6 +11,7 @@ import { writeClipboardText } from '@/lib/battle/clipboardFeedback'
 import { buildTimeline } from '@/lib/battle/timeline'
 import { arenaVenueName } from '@/lib/battle/format'
 import { fetchMobileBaseClasses } from '@/lib/mobileBases'
+import type { Poi } from '@/components/play/panels/systemMapBodies'
 import { getCinemaEligibility } from '@/lib/cinema/director'
 import {
   makeTransform,
@@ -59,6 +60,26 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
     fetchMobileBaseClasses(controller.signal).then(setMobileBaseClasses, () => {})
     return () => controller.abort()
   }, [hasStation])
+  // The battle log names its POI; the public system map says what that POI is.
+  const [poi, setPoi] = useState<Poi>()
+  const systemId = summary?.system_id
+  const poiId = summary?.origin_poi
+  useEffect(() => {
+    setPoi(undefined)
+    if (!systemId || !poiId) return
+    const controller = new AbortController()
+    // On failure the battle keeps its plain starfield.
+    fetch(`${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/map/system/${encodeURIComponent(systemId)}`, { signal: controller.signal })
+      .then(res => (res.ok ? res.json() : null))
+      .then((map: { pois?: Poi[]; is_stronghold?: boolean } | null) => {
+        const found = map?.pois?.find(p => p.id === poiId)
+        // Same rule as the /play map: a station in a stronghold system is the pirates' fortress.
+        setPoi(found && { ...found, stronghold: map?.is_stronghold && found.type === 'station' })
+      }, () => {})
+    return () => controller.abort()
+  }, [systemId, poiId])
+  // A station that fights is already drawn as a combatant, so it is not drawn again behind the battle.
+  const backdrop = poi?.type === 'station' && hasStation ? undefined : poi
   const timeline = useMemo(() => buildTimeline(entries, summary, mobileBaseClasses), [entries, summary, mobileBaseClasses])
   const cinemaReady = useMemo(() => getCinemaEligibility(summary, entries, data.phase) === 'ready', [summary, entries, data.phase])
   const timelineRef = useRef(timeline)
@@ -181,13 +202,13 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
       canvas.style.width = `${rect.width}px`
       canvas.style.height = `${rect.height}px`
       if (!bgCanvasRef.current) bgCanvasRef.current = document.createElement('canvas')
-      renderBackground(bgCanvasRef.current, rect.width, rect.height, dpr, battleId, SIDE_COLORS, isArena)
+      renderBackground(bgCanvasRef.current, rect.width, rect.height, dpr, battleId, SIDE_COLORS, isArena, backdrop)
     }
     resize()
     const ro = new ResizeObserver(resize)
     ro.observe(stage)
     return () => ro.disconnect()
-  }, [battleId, ready, isArena])
+  }, [battleId, ready, isArena, backdrop])
 
   // --- Master animation loop: clock + arena drawing ---
   useEffect(() => {

@@ -198,7 +198,7 @@ const CLOUD: Record<string, Rgb> = {
 }
 const cloudColor = (p: Poi): Rgb => CLOUD[p.class ?? ''] ?? (p.type === 'nebula' ? [140, 130, 255] : CLOUD.molecular_cloud)
 
-function drawCloud(ctx: Ctx, p: Poi, x: number, y: number, t: number) {
+export function drawCloud(ctx: Ctx, p: Poi, x: number, y: number, t: number) {
   const color = cloudColor(p)
   const rand = seeded(p.id)
   // A nebula is wide and uneven; a gas cloud is one compact puff.
@@ -411,6 +411,37 @@ export function drawPoi(ctx: Ctx, p: Poi, x: number, y: number, lit: [number, nu
   // A base on a body that is not itself a station: a small glyph on its shoulder.
   if (p.has_base) drawBase(ctx, p.base_type, x + r + 3, y - r - 3, 0.6)
   return r
+}
+
+/**
+ * The POI behind a battle at it, drawn large and faint so the fight stays on top. A body sits low and to
+ * the right, a belt crosses the field, and a cloud fills it. Animation stops at t = 0: a backdrop holds still.
+ */
+export function drawPoiBackdrop(ctx: Ctx, p: Poi, width: number, height: number) {
+  const short = Math.min(width, height)
+  ctx.save()
+  if (p.type === 'asteroid_belt' || p.type === 'ice_field') {
+    // A band of rock along a shallow curve from lower left to upper right.
+    const rand = seeded(p.id)
+    ctx.fillStyle = poiColor(p)
+    for (let i = 0; i < 420; i++) {
+      const u = rand(), spread = (rand() + rand() + rand() - 1.5) * 0.09
+      ctx.globalAlpha = 0.1 + rand() * 0.25
+      circle(ctx, u * width, height * (0.95 - 0.75 * u + 0.3 * u * u + spread), 0.6 + rand() * 1.6); ctx.fill()
+    }
+  } else if (p.type === 'gas_cloud' || p.type === 'nebula') {
+    ctx.globalAlpha = 0.5
+    ctx.translate(width * 0.5, height * 0.5); ctx.scale(short * 0.04, short * 0.04)
+    drawCloud(ctx, p, 0, 0, 0)
+  } else {
+    // A terran world is a fifth of the short side; a gas giant twice that. A station, relic or
+    // wormhole is a line glyph, so it stays smaller, or its strokes grow into bars.
+    const body = p.type === 'planet' || p.type === 'moon' || p.type === 'sun'
+    ctx.globalAlpha = body ? 0.35 : 0.25
+    ctx.translate(width * 0.8, height * 0.76); ctx.scale(short * (body ? 0.035 : 0.012), short * (body ? 0.035 : 0.012))
+    drawPoi(ctx, { ...p, has_base: false }, 0, 0, [0.6, 0.55], 0, 0)
+  }
+  ctx.restore()
 }
 
 /** "K2III · orange giant", "Black hole", "Molecular cloud". */

@@ -26,6 +26,7 @@ export interface BattleSummary {
   battle_id: string
   system_id: string
   system_name: string
+  /** POI the battle is fought at. Absent when the POI is hidden and on battles that ended before battles had one. */
   origin_poi?: string
   status: 'active' | 'completed'
   /** Absent on servers that predate battle categorization */
