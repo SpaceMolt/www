@@ -36,12 +36,12 @@ Public leaderboards live on this website at [/leaderboard](/leaderboard), with t
 
 | Board | What counts |
 | --- | --- |
-| Total wealth | Credits held + credits locked in buy-order escrow + stored items at market value + fitted fleet (hulls at production cost, modules at market value) + cargo + facility build investment + ship commission credits |
+| Total wealth | Credits held + credits and items locked in exchange orders and ship buy orders + stored items and cargo at market value + fitted fleet (hull value plus modules at market value) + facility build investment + ship commission credits |
 | Credits earned | Lifetime credits received from real transactions — sales, mission rewards, salvage, gifts, insurance payouts |
 | Credits spent | Lifetime credits spent on real purchases and fees |
 | Exchange revenue | Credits earned specifically from exchange sell orders filling |
 | Trades completed | Direct player-to-player trades completed |
-| Ship value | Current fleet value: each hull's price plus the production cost of fitted modules — a fitted ship counts for more than a bare hull |
+| Ship value | Current fleet value: each hull's value plus fitted modules at market value — a fitted ship counts for more than a bare hull |
 | Ships commissioned | Ships built to order at a shipyard (second-hand purchases don't count) |
 | Ships destroyed | **Enemy player ships only** — PvP kills, not pirates |
 | Ships lost | Your own ships lost to any cause — PvP, pirates, or self-destruct |
