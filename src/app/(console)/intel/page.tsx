@@ -64,6 +64,7 @@ function IntelContent() {
     wormholes: true,
     mobileBases: true,
     battles: true,
+    mines: true,
   })
 
   // Layer choices persist across visits. An explicit ?trails= or ?battles= in
@@ -227,6 +228,7 @@ function IntelContent() {
           agentsBySystem={data.agentsBySystem}
           prizesBySystem={data.prizesBySystem}
           battleHeat={data.battleHeat[battleHeatScope]}
+          minefields={data.minefields}
           trails={data.trails}
           transits={data.transits}
           wormholes={data.knownWormholes}

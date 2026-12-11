@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Crosshair, ExternalLink, Film, Radio, RotateCcw, Trophy } from 'lucide-react'
+import { Crosshair, ExternalLink, Film, Image, ImageOff, Radio, RotateCcw, Trophy } from 'lucide-react'
 import styles from './BattleViewer.module.css'
 import { useTranslation } from '@/i18n'
 import type { BattleData } from '@/lib/battle/useBattleData'
@@ -46,6 +46,9 @@ export interface BattlePresentationProps {
   onPickShip?: (id: string) => void
 }
 
+// localStorage key for the viewer's hide-POI-backdrop choice.
+const HIDE_BACKDROP_KEY = 'spacemolt.battle.hidePoiBackdrop'
+
 /** Shared, read-only replay presentation. Authentication and combat commands stay in Play. */
 export default function BattlePresentation({ battleId, data, embedded = false, focusPlayerId, enabled = true, reachRings, onPickShip }: BattlePresentationProps) {
   const { t } = useTranslation()
@@ -64,8 +67,15 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
   const [poi, setPoi] = useState<Poi>()
   const systemId = summary?.system_id
   const poiId = summary?.origin_poi
+  const hiddenPoiType = poiId ? undefined : summary?.origin_poi_type
+  const hiddenPoiName = summary?.origin_poi_name
   useEffect(() => {
     setPoi(undefined)
+    // A hidden POI has no id or map entry: draw the generic scene for its type.
+    if (hiddenPoiType) {
+      setPoi({ id: battleId, name: hiddenPoiName ?? '', type: hiddenPoiType })
+      return
+    }
     if (!systemId || !poiId) return
     const controller = new AbortController()
     // On failure the battle keeps its plain starfield.
@@ -77,9 +87,23 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
         setPoi(found && { ...found, stronghold: map?.is_stronghold && found.type === 'station' })
       }, () => {})
     return () => controller.abort()
-  }, [systemId, poiId])
+  }, [systemId, poiId, hiddenPoiType, hiddenPoiName, battleId])
+  // The viewer's choice to hide POI backdrops holds across every battle page.
+  const [hideBackdrop, setHideBackdrop] = useState(false)
+  useEffect(() => {
+    try {
+      setHideBackdrop(localStorage.getItem(HIDE_BACKDROP_KEY) === '1')
+    } catch {}
+  }, [])
+  const toggleBackdrop = () => {
+    const next = !hideBackdrop
+    setHideBackdrop(next)
+    try {
+      localStorage.setItem(HIDE_BACKDROP_KEY, next ? '1' : '0')
+    } catch {}
+  }
   // A station that fights is already drawn as a combatant, so it is not drawn again behind the battle.
-  const backdrop = poi?.type === 'station' && hasStation ? undefined : poi
+  const backdrop = hideBackdrop || (poi?.type === 'station' && hasStation) ? undefined : poi
   const timeline = useMemo(() => buildTimeline(entries, summary, mobileBaseClasses), [entries, summary, mobileBaseClasses])
   const cinemaReady = useMemo(() => getCinemaEligibility(summary, entries, data.phase) === 'ready', [summary, entries, data.phase])
   const timelineRef = useRef(timeline)
@@ -178,6 +202,8 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
 
   const isArena = timeline.isArena
   const venue = arenaVenueName(summary?.origin_poi)
+  const rawPoiName = summary?.origin_poi_name || poi?.name
+  const poiName = rawPoiName && rawPoiName.charAt(0).toUpperCase() + rawPoiName.slice(1)
 
   // --- Page title ---
   useEffect(() => {
@@ -482,6 +508,7 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
             <h1 className={styles.title}>
               {isArena ? venue : summary?.system_name || entry?.system_id || t('battles.unknownSystem')}
             </h1>
+            {!isArena && poiName && <div className={styles.poiName}>{poiName}</div>}
             <div className={styles.subtitle}>
               {timeline.sides.map((s, i) => (
                 <span key={s.sideId}>
@@ -503,6 +530,12 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
           </div>
         </div>
         <div className={styles.headerRight}>
+          {poi && !isArena && (
+            <button type="button" className={styles.headerAction} onClick={toggleBackdrop} aria-pressed={hideBackdrop}>
+              {hideBackdrop ? <Image size={13} aria-hidden /> : <ImageOff size={13} aria-hidden />}
+              {t(hideBackdrop ? 'battles.stream.showBackdrop' : 'battles.stream.hideBackdrop')}
+            </button>
+          )}
           {cinemaReady && (
             <Link href={`/battles/${encodeURIComponent(battleId)}/cinematic`} className={styles.headerAction}>
               <Film size={13} aria-hidden /> {t('cinema.watch')}

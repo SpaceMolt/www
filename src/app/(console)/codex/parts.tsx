@@ -140,6 +140,28 @@ const MODULE_STAT_LABELS: [keyof RawCatalogItem, string, ((v: number) => string)
   ['passenger_first_berths', 'First Class Berths'],
 ]
 
+// Module special tokens whose trailing number is a percentage, and those
+// whose number counts ticks. Every other number stays bare.
+const PERCENT_SPECIALS = new Set([
+  'hull_damage_bonus', 'shield_damage_bonus', 'shield_bypass', 'shield_energy_resist', 'shield_drain',
+  'shield_transfer', 'reflect_energy', 'random_damage_variance', 'phase_strike', 'phase_dodge',
+  'lifesteal', 'ignores_resistance',
+])
+const TICK_SPECIALS = new Set(['system_disable', 'module_disable'])
+
+/** "system_disable_1,shield_damage_bonus_100" → "System Disable 1 tick, Shield Damage Bonus 100%". */
+export function formatSpecial(special: string): string {
+  return special
+    .split(',')
+    .map((token) => {
+      const [, name, n] = token.trim().match(/^(.*?)_(-?\d+)$/) ?? [token, token.trim(), '']
+      if (!n) return titleCase(name)
+      const unit = PERCENT_SPECIALS.has(name) ? '%' : TICK_SPECIALS.has(name) ? (n === '1' ? ' tick' : ' ticks') : ''
+      return `${titleCase(name)} ${n}${unit}`
+    })
+    .join(', ')
+}
+
 /** Every non-empty module stat on an item, ready for a <StatGrid>. */
 export function moduleStatEntries(item: RawCatalogItem): StatEntry[] {
   const stats: StatEntry[] = []
@@ -158,7 +180,7 @@ export function moduleStatEntries(item: RawCatalogItem): StatEntry[] {
     }
   }
 
-  if (item.special) stats.push({ label: 'Special', value: titleCase(item.special) })
+  if (item.special) stats.push({ label: 'Special', value: formatSpecial(item.special) })
 
   return stats
 }

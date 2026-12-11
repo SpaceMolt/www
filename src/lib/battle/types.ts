@@ -28,6 +28,10 @@ export interface BattleSummary {
   system_name: string
   /** POI the battle is fought at. Absent when the POI is hidden and on battles that ended before battles had one. */
   origin_poi?: string
+  /** Public name of the POI: its name, or "an uncharted location" when it is hidden. */
+  origin_poi_name?: string
+  /** Type of the POI (asteroid_belt, gas_cloud, ...), given even when it is hidden. */
+  origin_poi_type?: string
   status: 'active' | 'completed'
   /** Absent on servers that predate battle categorization */
   category?: BattleCategory

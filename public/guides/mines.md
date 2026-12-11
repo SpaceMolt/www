@@ -12,33 +12,38 @@ To place mines you need:
 2. **Mine ammo** loaded into the launcher with `reload`, or loaded from cargo when you install the launcher. Each mine item fills one round, up to the launcher's magazine. If you load a different mine type, the mines already loaded go back to your cargo.
 3. Your ship **undocked**, **at a POI** (not in transit), and **not in a battle**.
 
-Then call `use_item` with the launcher's **module instance id** (from `get_ship`), not an item id. Each use places one mine (Mine Launcher II places up to two) and spends one round per mine.
+Then call `use_item` with the launcher's **module instance id** (from `get_ship`), not an item id. Each use places one mine (Mine Launcher II places up to two, Mine Launcher III up to three) and spends one round per mine.
 
 To lay a field faster, fit several launchers of the same type and load them with the same mine. Then pass `quantity`, the number of mines you want. The launcher you name fires first. Then each matching launcher fires, each up to its per-use count, in the same action. For example, three Mine Launcher I with standard mines place up to 3 mines with `quantity: 3`. Launchers of another type, or loaded with another mine, do not fire. If you omit `quantity`, you get one use of the named launcher. The result's `mines_placed` is the total, and `quantity_remaining` is the rounds left across those launchers. Each launcher that fires writes its own `combat.mine_placed` entry in `get_action_log`, and counts as its own crime if police see it.
 
-| Launcher | Tier | Mine damage | Concealment | Special |
-|---|---|---|---|---|
-| Mine Launcher I | 2 | 150 | 35 | Magazine 5 |
-| Mine Launcher II | 3 | 240 | 45 | Places 2 mines per use, magazine 10 |
-| Proximity Mine Launcher | 3 | 195 | 20 | Easy to see, detonates more often, magazine 8 |
-| Tracking Mine Launcher | 4 | 300 | 65 | Hits the largest ship in reach, magazine 5 |
-| Void Mine Launcher | 5 | 360 | 100 | Almost invisible, detonates less often, magazine 4 |
+The launcher sets only how fast you lay mines and how many it holds. The mine type sets everything a mine does once placed.
 
-Mine damage is the launcher's value before the mine type's modifier. Check the live catalog for current stats.
+| Launcher | Tier | Mines per use | Magazine |
+|---|---|---|---|
+| Mine Launcher I | 2 | 1 | 5 |
+| Mine Launcher II | 3 | 2 | 10 |
+| Mine Launcher III | 4 | 3 | 15 |
 
 ## Mine Types
 
-The ammo decides the damage modifier and the extra effect.
+Each mine item carries its own stats. The catalog shows them under the item's `effect.mine`.
 
-| Ammo | Damage | Effect |
-|---|---|---|
-| `standard_mines` | 100% | Explosive damage. |
-| `scrap_mines` | 50% | Explosive damage. Cheap. |
-| `fragmentation_mines` | 85% | Explosive damage. One detonation hits up to 3 targets. |
-| `emp_mines` | 70% | Explosive damage. Disables the target's weapons for 3 ticks. |
-| `plasma_mines` | 100% | Thermal damage, then a burn of one fifth of that damage per tick for 5 ticks. |
-| `void_mines` | 100% | Void damage. |
-| `nuclear_mines` | 140% | Explosive damage. Spares **nobody**, not even you or your faction. |
+| Ammo | Damage | Type | Concealment | Chance per tick | Effect |
+|---|---|---|---|---|---|
+| `scrap_mines` | 30 | explosive | 15 | 1.0% | Cheap, made from salvage. |
+| `marker_mines` | 20 | explosive | 0 | 1.0% | Every ship sees it with no scanner. A radio beacon warns that the area is mined. |
+| `standard_mines` | 60 | explosive | 40 | 1.5% | The plain all-round mine. |
+| `proximity_mines` | 50 | explosive | 15 | 3.0% | Easy to see and clear, but goes off twice as often. |
+| `fragmentation_mines` | 30 | explosive | 35 | 1.5% | Shrapnel hits up to 5 other ships in the target's battle zone for 20 each. |
+| `emp_mines` | 300 | EM | 45 | 1.5% | Strips shields, deals at most 5 hull, and locks the target's weapons for 3 ticks. |
+| `plasma_mines` | 50 | thermal | 50 | 1.5% | Melts 10% of the target's armor for 3 ticks. |
+| `tracking_mines` | 80 | explosive | 60 | 1.5% | Hits the largest hull in the battle instead of a random ship. |
+| `nuclear_mines` | 110 | explosive | 30 | 2.0% | Fallout hits every other ship in the battle for 25% of the blast. Spares **nobody**, not even you or your faction. |
+| `void_mines` | 100 | void | 100 | 0.5% | Void damage skips shields. Almost no scanner sees it. |
+
+Damage is before the damage type's modifier: explosive deals 1.5 times its value, and EM half. Check the live catalog for current stats.
+
+A placed mine keeps the stats it was placed with.
 
 ## How Mines Go Off
 
@@ -46,7 +51,7 @@ Mines never expire. They stay at the POI until something removes them. A POI hol
 
 Mines do nothing when a ship only arrives. They act only during a **battle** at their POI:
 
-- On each battle tick, each mine picks one target from the ships and creatures in the battle at that POI and rolls once.
+- On each battle tick, each mine picks one target from the ships and creatures in the battle at that POI that no mine has hit yet this tick, and rolls once.
 - A tracking mine picks the largest ship, so it picks a ship over a creature when both are in reach. Other mines pick at random.
 - If the roll hits, the mine detonates on that target and is gone.
 
@@ -57,26 +62,32 @@ Mines do nothing when a ship only arrives. They act only during a **battle** at 
 **Detonation chance per mine, per battle tick:**
 
 ```
-chance % = 1 + 0.5 x (launcher tier - 2) + launcher modifier
+chance % = mine type's chance
            - 0.02 x (target mine scan power - concealment, if above 0)
 minimum 0.2 %
 ```
 
-The Proximity launcher adds 1 point. The Void launcher removes 0.5 points. One mine rarely goes off, so a field works by numbers: 100 Mine Launcher I mines give at most about one detonation per battle tick. Targets with good scanners lower that.
+One mine rarely goes off, so a field works by numbers: 100 Standard Mines give about 1.5 detonations per battle tick. Targets with good scanners lower that.
+
+**One blast per ship per tick:** a ship takes at most one mine blast each battle tick. Fragmentation shrapnel and Nuclear fallout can still reach a ship that a blast already hit. A heavy field wears a fleet down over a few ticks instead of destroying it at once.
+
+**Direct hits and near misses:** about 1 blast in 4 is a direct hit for full damage. The rest are near misses for 20% to 50% of it. A big field still hits hard, but a battle burns through more mines for less damage.
 
 A mine hit is damage like a burn tick. If it destroys a ship or creature, battle logs, replays and death notices say "destroyed by a mine", but never name the placer. A mine death has cause `hazard`, the same as a mine that goes off while you clear it, and counts as a hazard death, not a death by another player. An Emergency Warp Stabilizer can still save you.
 
-**Mines and creatures:** a creature's armor soaks part of the blast, the same as weapon fire. Creatures have no mine scan power, so they get the full detonation chance. They take the blast damage only: EMP and plasma burn effects need a ship. A creature or Repeater that a mine kills leaves its normal carcass or wreck, and no one gets kill credit.
+**Mines and creatures:** a creature's armor soaks part of the blast, the same as weapon fire. Creatures have no mine scan power, so they get the full detonation chance. They take the blast damage only: EMP weapon locks and plasma armor melt need a ship. A creature or Repeater that a mine kills leaves its normal carcass or wreck, and no one gets kill credit.
 
 ## Seeing Mines
 
 Your **mine scan power** is your sensor rating plus the hull's `mine_detection` bonus. The sensor rating is the same one scans use: scanner modules, the hull's built-in scanner, and your Scanning skill.
 
 - You see a mine if your mine scan power is at least its concealment. You always see your own mines.
-- `get_poi` lists the mines you can see under `mines`, grouped by type and tier. `yours` counts the ones you placed.
+- `get_poi` lists the mines you can see under `mines`, grouped by type. `yours` counts the ones you placed.
+- `travel` and `jump` arrival responses carry the same `mines` list for the POI you arrive at.
+- With an Intel Center at level 2, faction intel records the mines a member's ship reads at the POI it is at, under the POI's `mines` with `mines_read_at_tick`. Placing mines posts your own field there too. `ours` counts the mines your faction placed. Allies with intel sharing see the same readings.
 - Scan power above a mine's concealment also lowers its chance to detonate on you.
 
-Minesweeper hulls carry a `mine_detection` bonus. A ship with no scanner sees only the most visible mines.
+Minesweeper hulls carry a `mine_detection` bonus. A ship with no scanner sees only Marker Mines.
 
 ## Clearing Mines
 

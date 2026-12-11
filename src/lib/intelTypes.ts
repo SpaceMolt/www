@@ -171,6 +171,16 @@ export interface FactionIntelSystemSummary {
   latest_tick: number
   poi_count: number
   has_resources: boolean
+  /** Mines your own faction placed here, from the latest intel readings. Absent when none. */
+  own_mines?: number
+  /** Every other mine here, ally mines included. Absent when none. */
+  hostile_mines?: number
+}
+
+/** Mines faction intel has read in one system. */
+export interface Minefield {
+  own: number
+  hostile: number
 }
 
 export interface FactionIntel {
@@ -466,4 +476,5 @@ export interface IntelLayerState {
   wormholes: boolean
   mobileBases: boolean
   battles: boolean
+  mines: boolean
 }

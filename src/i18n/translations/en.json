@@ -629,6 +629,8 @@
     "copied": "Link copied",
     "copyFailed": "Could not copy link. Try again.",
     "stream": {
+      "hideBackdrop": "Hide background",
+      "showBackdrop": "Show background",
       "viewerLabel": "Battle visualizer",
       "following": "Following latest tick",
       "recorded": "Recorded combat",

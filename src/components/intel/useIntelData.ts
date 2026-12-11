@@ -21,6 +21,7 @@ import type {
   IntelMovement,
   IntelMovementsResponse,
   KnownWormhole,
+  Minefield,
   PublicMapResponse,
   PublicStation,
   PublicStationsResponse,
@@ -186,6 +187,8 @@ export interface UseIntelDataResult {
   filteredAgents: IntelAgent[]
   exploredSet: Set<string>
   intelSet: Set<string>
+  /** Systems where faction intel has read mines, own and hostile. */
+  minefields: Map<string, Minefield>
   agentsBySystem: Map<string, IntelAgent[]>
   prizesBySystem: Map<string, PrizeRecovery[]>
   /** Agent id -> id of an active battle that agent is fighting in. */
@@ -646,6 +649,16 @@ export function useIntelData({
     [scoped],
   )
 
+  const minefields = useMemo(
+    () =>
+      new Map<string, Minefield>(
+        Object.entries(scoped?.faction_intel?.systems ?? {})
+          .filter(([, { own_mines = 0, hostile_mines = 0 }]) => own_mines + hostile_mines > 0)
+          .map(([id, { own_mines = 0, hostile_mines = 0 }]) => [id, { own: own_mines, hostile: hostile_mines }]),
+      ),
+    [scoped],
+  )
+
   const agentsBySystem = useMemo(() => {
     const map = new Map<string, IntelAgent[]>()
     for (const agent of filteredAgents) {
@@ -744,6 +757,7 @@ export function useIntelData({
     filteredAgents,
     exploredSet,
     intelSet,
+    minefields,
     agentsBySystem,
     prizesBySystem,
     agentBattles,
