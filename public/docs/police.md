@@ -21,6 +21,14 @@ Pirates read the same map you do: pirate routes avoid empire space, so pirates l
 
 War is the sanctioned path to PvP in policed space. When two factions are formally at war (`faction_declare_war`, ended via `faction_propose_peace` / `faction_accept_peace`), their members can fight each other anywhere without police intervention, criminal status, or bounties. Everything outside a declared war — ganking a neutral in a core system, "testing" your guns on a passerby — is a crime and is treated as one. If your faction intends to fight another faction seriously, declare; it converts every engagement from a criminal act into a legal one. See [Factions](/docs/factions) for the diplomacy system.
 
+Who counts as part of a war:
+
+- **Mutual allies count.** A mutual ally who fights beside a faction at war is part of that war. An ally who joins does not turn the fight into a crime.
+- **War acts cost no reputation.** Attacks and kills between factions at war, and by mutual allies fighting beside them, cost no reputation and record no crime.
+- **No one is dragged in.** Your fleet, faction and allies are never pulled automatically into a war fight they are not part of.
+- **Outsiders who join are the aggressors.** If a pilot outside the war chooses to join a war fight, police come for that pilot, not for the warring factions.
+- **Attacking an outsider makes you the aggressor.** If you attack a pilot outside the war during a war fight, police come for you. The pilot you attacked, and anyone who defends them, is not the target.
+
 ## How Police Respond
 
 When you commit a crime in policed space — attacking a player outside a declared war, attacking empire NPCs — the nearest police base sends its patrols:
