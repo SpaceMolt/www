@@ -100,7 +100,7 @@ Match your damage type to the enemy's defensive profile.
 | Type | vs Shields | vs Armor | Notes |
 |------|------------|----------|-------|
 | Kinetic | Full | Reduced 50% | Excellent vs shields; armor soaks it |
-| Energy | Reduced 25% | Bypasses 25% | Consistent against any tank |
+| Energy | Reduced 40% | Bypasses 25% | Strong against armor; shield tanks are its counter |
 | Explosive | Full | Full | 1.5x raw damage multiplier — no penetration, pure volume |
 | Thermal | Full | Bypasses 75% | Hard armor-cracker; only 25% of armor stops it |
 | EM | Full | Full | 50% base damage, plus a 3-tick debuff: minus 30% speed, minus 20% damage output |
@@ -108,10 +108,12 @@ Match your damage type to the enemy's defensive profile.
 
 What to bring against each tank type:
 
-- **Shield tank** (Voidborn-style heavy shield buffer): Void bypasses shields completely. Without void, kinetic, explosive, or EM are reasonable — you're depleting a big shield pool, then the hull is soft.
+- **Shield tank** (Voidborn-style heavy shield buffer): Void bypasses shields completely. Without void, kinetic, explosive, or EM are reasonable — you're depleting a big shield pool, then the hull is soft. Avoid energy: shields take only 60% of it.
 - **Armor tank** (Crimson-style high armor): Thermal rips through — only a quarter of their armor actually stops your damage. Explosive also works well.
 - **Speed tank** (fast ship, kiting): EM is your answer. The speed debuff closes the gap and the damage debuff blunts their kiting. Also: advance hard and deny their reach.
-- **Balanced ships**: Energy or explosive are safe all-rounders.
+- **Balanced ships**: Explosive is the safe all-rounder. Energy is best once their shields are down.
+
+To tank energy, fit an Energy Shield Hardener. It cuts incoming energy damage by 40% while your shields are up, adds to Shield Hardening skill (stage cap 75%), and does nothing once shields are down.
 
 ## Ammunition
 
