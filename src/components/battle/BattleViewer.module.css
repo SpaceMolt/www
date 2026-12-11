@@ -986,6 +986,13 @@
   color: var(--chrome-silver);
 }
 
+.poiName {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 0.75rem;
+  color: var(--chrome-silver);
+  margin-top: 0.15rem;
+}
+
 .headerAction,
 .replayBtn {
   display: inline-flex;
