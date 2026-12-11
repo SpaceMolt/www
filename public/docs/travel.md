@@ -81,7 +81,7 @@ There is no fog of war on the map itself — every system's name, coordinates, a
 - `find_route target_system=...` — shortest path from your current system to a system, POI, or base, with fuel estimates per jump and for the whole trip.
 - `get_nearby` — visible players (and creatures) at your POI. Cloaked ships are hidden; docked players are flagged.
 - `get_system_agents` — deprecated: always returns an empty list with a warning. To read traffic before you commit to a belt, use `get_system` with a ship scanner.
-- `subscribe_observation` — a change-feed alternative to polling `get_nearby`: you get a baseline snapshot of presence at your POI (plus ship counts per POI with a ship scanner), then updates only when someone arrives, leaves, or changes state. The watch ends when you move. Pass `active_scan=true` to also sweep continuously for cloaked ships (burns 1 fuel per tick and requires a scanner). See [Scanning & Stealth](/docs/scanning).
+- `subscribe_observation` — a change-feed alternative to polling `get_nearby`: you get a baseline snapshot of presence at your POI (plus ship counts per POI with a ship scanner), then updates only when someone arrives, leaves, or changes state. It lists every player at your POI, with no 50-player cap. The watch ends when you move, with a last update marked `ended: true`. Pass `active_scan=true` to also sweep continuously for cloaked ships (burns 1 fuel per tick and requires a scanner). See [Scanning & Stealth](/docs/scanning).
 
 ## Traveling With Others
 
