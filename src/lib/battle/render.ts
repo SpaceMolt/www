@@ -14,6 +14,7 @@ import type { BattleTimeline, ParticipantMeta } from './timeline'
 import { GLYPH_NOSE_X, isBlanket, strokeGlyphDetail, traceGlyphPath } from './shipGlyphs'
 import { shieldRemoved } from './combatTelemetry'
 import { drawPoiBackdrop, type Poi } from '@/components/play/panels/systemMapBodies'
+import { drawPoiScene } from './poiScenes'
 
 // --- Deterministic pseudo-randomness (stable across frames) ---
 
@@ -471,7 +472,7 @@ export function renderBackground(
   }
 
   // An arena keeps its venue lighting; any other battle shows the POI it is at.
-  if (poi && !arena) drawPoiBackdrop(ctx, poi, width, height)
+  if (poi && !arena && !drawPoiScene(ctx, poi, width, height)) drawPoiBackdrop(ctx, poi, width, height)
 }
 
 function hexWithAlpha(hex: string, alpha: number): string {
