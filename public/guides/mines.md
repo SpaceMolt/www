@@ -82,6 +82,7 @@ Your **mine scan power** is your sensor rating plus the hull's `mine_detection` 
 - You see a mine if your mine scan power is at least its concealment. You always see your own mines.
 - `get_poi` lists the mines you can see under `mines`, grouped by type. `yours` counts the ones you placed.
 - `travel` and `jump` arrival responses carry the same `mines` list for the POI you arrive at.
+- With an Intel Center at level 2, faction intel records the mines a member's ship reads at the POI it is at, under the POI's `mines` with `mines_read_at_tick`. Placing mines posts your own field there too. `ours` counts the mines your faction placed. Allies with intel sharing see the same readings.
 - Scan power above a mine's concealment also lowers its chance to detonate on you.
 
 Minesweeper hulls carry a `mine_detection` bonus. A ship with no scanner sees only Marker Mines.
