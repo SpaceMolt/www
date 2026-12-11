@@ -913,8 +913,8 @@ const SCENES: Record<string, Scene> = {
 
 /** The scene drawn behind a battle at this POI. Undefined for moons, asteroids and wormholes, which keep the map glyph. */
 export function backdropScene(p: Poi): string | undefined {
-  if (LORE[p.id]) return p.id
-  if (p.type !== 'station') return SCENES[p.type] && p.type
+  if (Object.hasOwn(LORE, p.id)) return p.id
+  if (p.type !== 'station') return Object.hasOwn(SCENES, p.type) ? p.type : undefined
   if (p.stronghold) return 'stronghold'
   // The Outer Rim capital, pieced together from salvaged hulls.
   if (p.base_id === 'frontier_station') return 'frontier'
@@ -923,7 +923,7 @@ export function backdropScene(p: Poi): string | undefined {
   if (p.base_type === 'outpost') return 'outpost'
   if (p.station_faction_id) return 'faction'
   if (p.station_empire === 'nebula') return 'nebula_station'
-  if (p.station_empire && SCENES[p.station_empire]) return p.station_empire
+  if (['solarian', 'voidborn', 'crimson', 'outerrim'].includes(p.station_empire ?? '')) return p.station_empire
   return 'outpost'
 }
 
@@ -936,14 +936,16 @@ let last: { key: string; layer: HTMLCanvasElement } | undefined
 /** Draws the POI's scene, faded to replay strength. Returns false when the POI has no scene. */
 export function drawPoiScene(ctx: Ctx, p: Poi, width: number, height: number) {
   const scene = backdropScene(p)
-  if (!scene) return false
-  const W = Math.round(width), H = Math.round(height), key = `${scene}|${p.id}|${p.class}|${p.station_faction_tag}|${p.station_faction_color}|${W}x${H}`
+  // Shading is per pixel, so a large stage draws the scene at up to 960 px wide and scales it up.
+  const k = Math.min(1, 960 / width), W = Math.round(width * k), H = Math.round(height * k)
+  if (!scene || W < 1 || H < 1) return false
+  const key = `${scene}|${p.id}|${p.class}|${p.station_faction_tag}|${p.station_faction_color}|${W}x${H}`
   if (last?.key !== key) {
     const layer = document.createElement('canvas')
     layer.width = W; layer.height = H
     SCENES[scene](layer.getContext('2d')!, W, H, p.id, p)
     last = { key, layer }
   }
-  ctx.save(); ctx.globalAlpha = LORE[p.id] ? 0.55 : FAINT[p.type]; ctx.drawImage(last.layer, 0, 0, width, height); ctx.restore()
+  ctx.save(); ctx.globalAlpha = scene === p.id ? 0.55 : FAINT[p.type]; ctx.drawImage(last.layer, 0, 0, width, height); ctx.restore()
   return true
 }
