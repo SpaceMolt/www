@@ -416,20 +416,6 @@ export function drawPoi(ctx: Ctx, p: Poi, x: number, y: number, lit: [number, nu
   return r
 }
 
-/**
- * A moon, asteroid or wormhole behind a battle at it, drawn large and faint so the fight stays on top. Other POIs
- * get a detailed scene (lib/battle/poiScenes). Animation stops at t = 0: a backdrop holds still.
- */
-export function drawPoiBackdrop(ctx: Ctx, p: Poi, width: number, height: number) {
-  const short = Math.min(width, height), body = p.type === 'moon'
-  ctx.save()
-  // A moon is a fifth of the short side. A wormhole is a line glyph, so it stays smaller, or its strokes grow into bars.
-  ctx.globalAlpha = body ? 0.35 : 0.25
-  ctx.translate(width * 0.8, height * 0.76); ctx.scale(short * (body ? 0.035 : 0.012), short * (body ? 0.035 : 0.012))
-  drawPoi(ctx, { ...p, has_base: false }, 0, 0, [0.6, 0.55], 0, 0)
-  ctx.restore()
-}
-
 /** "K2III · orange giant", "Black hole", "Molecular cloud". */
 export function classLabel(p: Poi): string | undefined {
   if (!p.class) return undefined

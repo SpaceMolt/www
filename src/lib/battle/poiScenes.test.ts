@@ -8,12 +8,10 @@ test('a named relic gets its own scene by POI id', () => {
   expect(backdropScene(poi({ id: 'the_threshold', type: 'relic', class: 'megastructure' }))).toBe('the_threshold')
 })
 
-test('a body, belt, cloud or relic gets the scene for its type', () => {
-  for (const type of ['planet', 'sun', 'asteroid_belt', 'ice_field', 'gas_cloud', 'nebula', 'relic']) expect(backdropScene(poi({ type }))).toBe(type)
-})
-
-test('moons, asteroids and wormholes have no scene', () => {
-  for (const type of ['moon', 'asteroid', 'wormhole_entrance']) expect(backdropScene(poi({ type }))).toBeUndefined()
+test('every other POI type gets the scene for its type', () => {
+  const types = ['planet', 'moon', 'sun', 'asteroid_belt', 'asteroid', 'ice_field', 'gas_cloud', 'nebula', 'relic', 'wormhole_entrance', 'wormhole_exit', 'wormhole_collapsed']
+  for (const type of types) expect(backdropScene(poi({ type }))).toBe(type)
+  expect(backdropScene(poi({ type: 'toString' }))).toBeUndefined()
 })
 
 test('a station picks its scene from what the map says about its base', () => {

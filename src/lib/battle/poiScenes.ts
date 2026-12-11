@@ -142,7 +142,7 @@ function craterField(seed: string, count: number) {
   return Array.from({ length: count }, () => { const z = r() * 2 - 1, a = r() * TAU, q = Math.sqrt(1 - z * z); return { c: [q * Math.cos(a), q * Math.sin(a), z], r: 0.03 + r() ** 3 * 0.22 } })
 }
 function drawPlanet(ctx: Ctx, W: number, H: number, cls: string, id: string) {
-  const P = PLANETS[cls] ?? PLANETS.terran, S = Math.min(W, H), R = S * P.size, cx = W * 0.82, cy = H * 0.8, seed = [...id].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 3)
+  const P = cls === 'moon' ? MOON : PLANETS[cls] ?? PLANETS.terran, S = Math.min(W, H), R = S * P.size, cx = W * 0.82, cy = H * 0.8, seed = [...id].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 3)
   let shade = P.shade
   if (P.craters) {
     const cr = craterField(id, P.craters), base = P.shade
@@ -894,6 +894,70 @@ const LORE: Record<string, Scene> = { shielded_data_cache: dataCache, the_kerf: 
   combed_ring: combedRing, the_threshold: threshold, the_peel: peel, empty_berth: emptyBerth, the_weld: weld, the_funnel: funnel,
   terminus_zero: terminusZero, the_spindle: spindle, founders_wreck: foundersWreck, old_survey_station: oldSurveyStation, processing_nodes: processingNodes }
 
+// ---------- moons, asteroids, wormholes ----------
+const MOON: Planet = { size: 0.24, craters: 110, shade(n, lat, o, s) {
+  const h = fbm(n[0] * 2.2, n[1] * 2.2, n[2] * 2.2, s, 6), mare = sstep(0.52, 0.44, fbm(n[0] * 1.3 + 4, n[1] * 1.3, n[2] * 1.3, s + 9, 4))
+  const c = mix(mix([128, 126, 122], [190, 188, 184], sstep(0.3, 0.75, h)), [70, 72, 76], mare * 0.75)
+  o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = 0; o[4] = 0 } }
+const ROCK: Record<string, Rgb> = { metallic: [150, 150, 158], carbonaceous: [78, 72, 68], silicate: [170, 146, 116] }
+function asteroid(ctx: Ctx, W: number, H: number, cls: string, id: string) {
+  // One tumbling rock filling the corner: a lumpy body, lit from the upper left and pitted with craters.
+  const S = Math.min(W, H), R = S * 0.34, cx = W * 0.78, cy = H * 0.66, base = ROCK[cls] ?? [132, 124, 116]
+  const sd = [...id].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 9), cr = craterField(id, 60)
+  const radius = (a: number) => 0.72 + 0.4 * fbm(Math.cos(a) * 1.4, Math.sin(a) * 1.4, 0, sd, 4)
+  const size = Math.ceil(R * 2.4), img = ctx.createImageData(size, size), d = img.data
+  for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
+    const x = (px - size / 2) / R, y = (py - size / 2) / R, q = Math.hypot(x, y) / radius(Math.atan2(y, x))
+    if (q >= 1) continue
+    // Treat the outline as a squashed sphere: its normal comes from the scaled position.
+    const z = Math.sqrt(1 - q * q), nx = x / (q || 1) * q, ny = y / (q || 1) * q, len = Math.hypot(nx, ny, z), n = [nx / len, ny / len, z / len]
+    const h = fbm(n[0] * 3, n[1] * 3, n[2] * 3, sd, 6), bump = ridge(n[0] * 6, n[1] * 6, n[2] * 6, sd + 3, 4)
+    const c = mix(mix(base, [20, 18, 16], 0.45), mix(base, [255, 255, 255], 0.15), h)
+    let shade = 1
+    for (const k of cr) { const t = Math.acos(clamp(n[0] * k.c[0] + n[1] * k.c[1] + n[2] * k.c[2], -1, 1)) / k.r; if (t < 1.15) shade *= t < 0.85 ? 0.7 : t < 1 ? 1.25 : 1.06 }
+    const diff = clamp(n[0] * LIGHT[0] + n[1] * LIGHT[1] + n[2] * LIGHT[2] + (bump - 0.5) * 0.25), lit = (0.05 + 0.95 * diff ** 0.9) * shade, i = (py * size + px) * 4
+    d[i] = c[0] * lit; d[i + 1] = c[1] * lit; d[i + 2] = c[2] * lit; d[i + 3] = 255 * sstep(1, 0.97, q)
+  }
+  const cv = document.createElement('canvas'); cv.width = cv.height = size; cv.getContext('2d')!.putImageData(img, 0, 0)
+  ctx.drawImage(cv, cx - size / 2, cy - size / 2)
+  // A few chips drifting with it.
+  const r = seeded(id + 'chips')
+  for (let i = 0; i < 7; i++) { const a = Math.PI + r() * 1.6, dd = R * (1.3 + r() * 0.8), x = cx + Math.cos(a) * dd, y = cy + Math.sin(a) * dd, rr = S * (0.006 + r() * 0.014); rockPath(ctx, x, y, rr, r, 8); ctx.fillStyle = metal(ctx, x - rr, y - rr, x + rr, y + rr, base, 0.6); ctx.fill() }
+}
+function wormhole(ctx: Ctx, W: number, H: number, kind: string, id: string) {
+  // A throat in space: light from the far side swirls round it in thin arms.
+  // An entrance is dark at the centre, an exit spills light out, a collapsed one is only a dim scar.
+  const S = Math.min(W, H), cx = W * 0.76, cy = H * 0.56, R = S * 0.13, r = seeded(id)
+  const exit = kind === 'wormhole_exit', dead = kind === 'wormhole_collapsed'
+  const col = exit ? [255, 214, 150] : [120, 190, 255]
+  const halo = ctx.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * (dead ? 3 : 5))
+  halo.addColorStop(0, rgba(col, dead ? 0.08 : 0.3)); halo.addColorStop(1, rgba(col, 0)); ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H)
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'
+  // Spiral arms of streaked light. A collapsed throat keeps only broken stubs.
+  const arms = dead ? 3 : 5
+  for (let k = 0; k < arms; k++) {
+    const a0 = k / arms * TAU + r()
+    for (let i = 0; i < (dead ? 40 : 160); i++) {
+      const t = r(), rad = R * (1.05 + t * 3.2), a = a0 + t * 3.4 * (exit ? -1 : 1) + (r() - 0.5) * 0.25, len = 0.05 + (1 - t) * 0.12
+      ctx.strokeStyle = rgba(mix(col, [255, 255, 255], 1 - t), (dead ? 0.12 : 0.35) * (1 - t))
+      ctx.lineWidth = 0.6 + (1 - t) * 1.6
+      ctx.beginPath(); ctx.ellipse(cx, cy, rad, rad * 0.78, 0, a, a + len); ctx.stroke()
+    }
+  }
+  // Stars from behind, bent into a ring round the throat.
+  for (let i = 0; i < 90; i++) { const a = r() * TAU, rad = R * (1.15 + r() ** 3 * 0.9); ctx.fillStyle = `rgba(232,244,248,${(dead ? 0.15 : 0.5) * r()})`; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad * 0.78, 2.2, 0.7, a + Math.PI / 2, 0, TAU); ctx.fill() }
+  if (!dead) { ctx.strokeStyle = rgba(mix(col, [255, 255, 255], 0.6), 0.85); ctx.lineWidth = Math.max(1, R * 0.04); ctx.beginPath(); ctx.ellipse(cx, cy, R * 1.04, R * 0.81, 0, 0, TAU); ctx.stroke() }
+  ctx.restore()
+  if (exit) {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, rgba(col, 0.9)); g.addColorStop(1, rgba(col, 0.2))
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, R, R * 0.78, 0, 0, TAU); ctx.fill()
+  } else {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, '#000'); g.addColorStop(0.85, '#02040a'); g.addColorStop(1, dead ? 'rgba(20,24,34,0.6)' : 'rgba(30,60,110,0.9)')
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(cx, cy, R * (dead ? 0.6 : 1), R * (dead ? 0.42 : 0.78), dead ? 0.4 : 0, 0, TAU); ctx.fill()
+    if (dead) { ctx.strokeStyle = 'rgba(150,170,200,0.3)'; ctx.lineWidth = 1; for (let i = 0; i < 5; i++) { const a = r() * TAU; ctx.beginPath(); ctx.ellipse(cx, cy, R * 1.1, R * 0.86, 0, a, a + 0.4 + r() * 0.6); ctx.stroke() } }
+  }
+}
+
 const hexRgb = (hex = '') => /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : [45, 212, 191]
 const SCENES: Record<string, Scene> = {
   ...LORE,
@@ -904,6 +968,11 @@ const SCENES: Record<string, Scene> = {
   gas_cloud: (ctx, W, H, id, p) => drawCloud(ctx, W, H, p.type, p.class ?? '', id),
   nebula: (ctx, W, H, id, p) => drawCloud(ctx, W, H, p.type, p.class ?? '', id),
   relic: (ctx, W, H, id, p) => (p.class === 'megastructure' ? megastructure : p.class === 'alien_artifact' ? artifact : derelict)(ctx, W, H, id),
+  moon: (ctx, W, H, id) => drawPlanet(ctx, W, H, 'moon', id),
+  asteroid: (ctx, W, H, id, p) => asteroid(ctx, W, H, p.class ?? '', id),
+  wormhole_entrance: (ctx, W, H, id, p) => wormhole(ctx, W, H, p.type, id),
+  wormhole_exit: (ctx, W, H, id, p) => wormhole(ctx, W, H, p.type, id),
+  wormhole_collapsed: (ctx, W, H, id, p) => wormhole(ctx, W, H, p.type, id),
   stronghold, frontier: patchwork, mobile: mobileBase, outpost,
   gate_online: (ctx, W, H, id) => jumpGate(ctx, W, H, true, id),
   gate_offline: (ctx, W, H, id) => jumpGate(ctx, W, H, false, id),
@@ -911,7 +980,7 @@ const SCENES: Record<string, Scene> = {
   solarian: solarianStation, voidborn: voidbornStation, crimson: crimsonStation, nebula_station: nebulaStation, outerrim: outerRimStation,
 }
 
-/** The scene drawn behind a battle at this POI. Undefined for moons, asteroids and wormholes, which keep the map glyph. */
+/** The scene drawn behind a battle at this POI. Undefined for a POI type with no scene. */
 export function backdropScene(p: Poi): string | undefined {
   if (Object.hasOwn(LORE, p.id)) return p.id
   if (p.type !== 'station') return Object.hasOwn(SCENES, p.type) ? p.type : undefined
@@ -928,17 +997,17 @@ export function backdropScene(p: Poi): string | undefined {
 }
 
 // Replay strength: how much of the scene shows through over the starfield.
-const FAINT: Record<string, number> = { planet: 0.55, sun: 0.5, asteroid_belt: 0.6, ice_field: 0.6, gas_cloud: 0.5, nebula: 0.5, station: 0.5, relic: 0.55 }
+const FAINT: Record<string, number> = { moon: 0.55, asteroid: 0.55, wormhole_entrance: 0.55, wormhole_exit: 0.55, wormhole_collapsed: 0.55, planet: 0.55, sun: 0.5, asteroid_belt: 0.6, ice_field: 0.6, gas_cloud: 0.5, nebula: 0.5, station: 0.5, relic: 0.55 }
 
 // The last scene drawn. Shading is per pixel, so a resize to the same size or a replay restart reuses it.
 let last: { key: string; layer: HTMLCanvasElement } | undefined
 
-/** Draws the POI's scene, faded to replay strength. Returns false when the POI has no scene. */
+/** Draws the POI's scene, faded to replay strength. */
 export function drawPoiScene(ctx: Ctx, p: Poi, width: number, height: number) {
   const scene = backdropScene(p)
   // Shading is per pixel, so a large stage draws the scene at up to 960 px wide and scales it up.
   const k = Math.min(1, 960 / width), W = Math.round(width * k), H = Math.round(height * k)
-  if (!scene || W < 1 || H < 1) return false
+  if (!scene || W < 1 || H < 1) return
   const key = `${scene}|${p.id}|${p.class}|${p.station_faction_tag}|${p.station_faction_color}|${W}x${H}`
   if (last?.key !== key) {
     const layer = document.createElement('canvas')
@@ -947,5 +1016,4 @@ export function drawPoiScene(ctx: Ctx, p: Poi, width: number, height: number) {
     last = { key, layer }
   }
   ctx.save(); ctx.globalAlpha = scene === p.id ? 0.55 : FAINT[p.type]; ctx.drawImage(last.layer, 0, 0, width, height); ctx.restore()
-  return true
 }
