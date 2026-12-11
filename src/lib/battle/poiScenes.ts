@@ -6,7 +6,8 @@ type Rgb = number[]
 // A surface sample: r, g, b, night-side glow, and whether the spot shines (water, ice).
 type Shade = [number, number, number, number, number | boolean]
 type Shader = (n: number[], lat: number, o: Shade, s: number) => void
-interface Planet { size: number; atm?: Rgb; spec?: boolean; craters?: number; glow?: Rgb; rings?: boolean; shade: Shader }
+interface Planet { size: number; atm?: Rgb; spec?: boolean; craters?: number; glow?: Rgb; rings?: true | [Rgb, number]; night?: Rgb; shade: Shader }
+interface WheelOpts { gold?: Rgb; seed?: string; tube?: number; spokes?: number; windows?: number; dark?: number; biosphere?: boolean; noWings?: boolean }
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
@@ -35,7 +36,7 @@ const ridge = (x: number, y: number, z: number, s: number, oct: number) => 1 - M
 const LIGHT = (() => { const v = [-0.72, -0.52, 0.45], l = Math.hypot(...v); return v.map(c => c / l) })()
 
 // Draw a lit sphere pixel by pixel. shade(n, lat, out) fills out=[r,g,b,emit]; emit glows on the night side.
-function sphere(ctx: Ctx, cx: number, cy: number, R: number, seed: number, shade: Shader, atm?: Rgb, spec?: boolean) {
+function sphere(ctx: Ctx, cx: number, cy: number, R: number, seed: number, shade: Shader, atm?: Rgb, spec?: boolean, night?: Rgb) {
   const pad = Math.ceil(R * 0.12), size = Math.ceil(R * 2 + pad * 2)
   const img = ctx.createImageData(size, size), d = img.data, out: Shade = [0, 0, 0, 0, 0]
   for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
@@ -56,8 +57,9 @@ function sphere(ctx: Ctx, cx: number, cy: number, R: number, seed: number, shade
     let r = out[0] * lit, g = out[1] * lit, b = out[2] * lit
     if (spec && out[4]) { const h = Math.pow(clamp(2 * diff * z - LIGHT[2]), 40) * 180; r += h; g += h; b += h }
     if (atm) { const f = Math.pow(1 - z, 3) * (0.3 + diff); r += atm[0] * f; g += atm[1] * f; b += atm[2] * f }
-    const e = out[3] * (1 - diff * 0.5)
-    r += 255 * e; g += 120 * e; b += 30 * e
+    // Lava glows on both sides; city lights (night set) show only on the dark side, in their own colour.
+    const e = night ? out[3] * sstep(0.3, 0.02, diff) : out[3] * (1 - diff * 0.5), ec = night ?? [255, 120, 30]
+    r += ec[0] * e; g += ec[1] * e; b += ec[2] * e
     d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255
   }
   const c = document.createElement('canvas'); c.width = c.height = size
@@ -142,7 +144,7 @@ function craterField(seed: string, count: number) {
   return Array.from({ length: count }, () => { const z = r() * 2 - 1, a = r() * TAU, q = Math.sqrt(1 - z * z); return { c: [q * Math.cos(a), q * Math.sin(a), z], r: 0.03 + r() ** 3 * 0.22 } })
 }
 function drawPlanet(ctx: Ctx, W: number, H: number, cls: string, id: string) {
-  const P = cls === 'moon' ? MOON : PLANETS[cls] ?? PLANETS.terran, S = Math.min(W, H), R = S * P.size, cx = W * 0.82, cy = H * 0.8, seed = [...id].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 3)
+  const P = PLANETS[cls] ?? PLANETS.terran, S = Math.min(W, H), R = S * P.size, cx = W * 0.82, cy = H * 0.8, seed = [...id].reduce((h, c) => h * 31 + c.charCodeAt(0) | 0, 3)
   let shade = P.shade
   if (P.craters) {
     const cr = craterField(id, P.craters), base = P.shade
@@ -155,17 +157,18 @@ function drawPlanet(ctx: Ctx, W: number, H: number, cls: string, id: string) {
     }
   }
   if (P.glow) { const g = ctx.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 1.9); g.addColorStop(0, rgba(P.glow, 0.35)); g.addColorStop(1, rgba(P.glow, 0)); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H) }
-  if (P.rings) ring(ctx, cx, cy, R, true)
-  sphere(ctx, cx, cy, R, seed, shade, P.atm, P.spec)
-  if (P.rings) ring(ctx, cx, cy, R, false)
+  if (P.rings) ring(ctx, cx, cy, R, true, ...(P.rings === true ? [] : P.rings) as [Rgb, number])
+  sphere(ctx, cx, cy, R, seed, shade, P.atm, P.spec, P.night)
+  if (P.rings) ring(ctx, cx, cy, R, false, ...(P.rings === true ? [] : P.rings) as [Rgb, number])
+  return [cx, cy, R]
 }
-function ring(ctx: Ctx, cx: number, cy: number, R: number, back: boolean) {
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.32); ctx.scale(1, 0.2)
+function ring(ctx: Ctx, cx: number, cy: number, R: number, back: boolean, col: Rgb = [200, 236, 246], tilt = -0.32) {
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(tilt); ctx.scale(1, 0.2)
   ctx.beginPath(); back ? ctx.rect(-R * 3, -R * 3, R * 6, R * 3) : ctx.rect(-R * 3, 0, R * 6, R * 3); ctx.clip()
   const r = seeded('ring')
   for (let i = 0; i < 46; i++) {
     const rr = R * (1.35 + i * 0.016)
-    ctx.strokeStyle = `rgba(200,236,246,${(0.08 + r() * 0.3) * (i > 30 && i < 34 ? 0.1 : 1)})`; ctx.lineWidth = R * 0.018 / 0.2 * 0.2
+    ctx.strokeStyle = `rgba(${col[0]},${col[1]},${col[2]},${(0.08 + r() * 0.3) * (i > 30 && i < 34 ? 0.1 : 1)})`; ctx.lineWidth = R * 0.018 / 0.2 * 0.2
     ctx.beginPath(); ctx.arc(0, 0, rr, 0, TAU); ctx.stroke()
   }
   ctx.restore()
@@ -513,19 +516,6 @@ function artifact(ctx: Ctx, W: number, H: number, id: string) {
 }
 
 // ---------- empire stations: one design each ----------
-function solarianStation(ctx: Ctx, W: number, H: number) {
-  // A gold ring with four great solar arrays, built to drink a yellow sun.
-  const S = Math.min(W, H), cx = W * 0.78, cy = H * 0.66, R = S * 0.27, gold = [214, 176, 92]
-  for (const [a, len] of [[-0.35, 0.95], [Math.PI + 0.35, 0.95], [-1.9, 0.7], [Math.PI + 1.9, 0.7]]) {
-    ctx.strokeStyle = 'rgba(200,190,160,0.7)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R * 1.1, cy + Math.sin(a) * R * 0.5); ctx.stroke()
-    solarWing(ctx, cx + Math.cos(a) * R * 1.1, cy + Math.sin(a) * R * 0.5, R * len, R * 0.34, a > -Math.PI / 2 && a < Math.PI / 2 ? -0.1 : Math.PI + 0.1)
-  }
-  ctx.lineWidth = R * 0.16; ctx.strokeStyle = metal(ctx, cx, cy - R, cx, cy + R, gold); ctx.beginPath(); ctx.ellipse(cx, cy, R, R * 0.42, -0.1, 0, TAU); ctx.stroke()
-  ctx.lineWidth = R * 0.04; ctx.strokeStyle = 'rgba(255,236,170,0.7)'; ctx.beginPath(); ctx.ellipse(cx, cy - R * 0.05, R, R * 0.42, -0.1, Math.PI, TAU); ctx.stroke()
-  ctx.fillStyle = metal(ctx, cx - R * 0.2, cy, cx + R * 0.2, cy, [230, 200, 120]); ctx.beginPath(); ctx.arc(cx, cy, R * 0.2, 0, TAU); ctx.fill()
-  const pts = Array.from({ length: 24 }, (_, i) => { const a = i / 24 * TAU; return [cx + Math.cos(a) * R, cy + Math.sin(a) * R * 0.42] })
-  lights(ctx, pts, [255, 230, 160], 0.6); lights(ctx, [[cx, cy]], [255, 217, 61], 3)
-}
 function voidbornStation(ctx: Ctx, W: number, H: number) {
   // An obsidian spindle: a long faceted shard with violet seams and loose shards in orbit.
   const S = Math.min(W, H), cx = W * 0.8, cy = H * 0.6, L = S * 0.42, w = S * 0.09, vio = [155, 89, 182]
@@ -895,7 +885,7 @@ const LORE: Record<string, Scene> = { shielded_data_cache: dataCache, the_kerf: 
   terminus_zero: terminusZero, the_spindle: spindle, founders_wreck: foundersWreck, old_survey_station: oldSurveyStation, processing_nodes: processingNodes }
 
 // ---------- moons, asteroids, wormholes ----------
-const MOON: Planet = { size: 0.24, craters: 110, shade(n, lat, o, s) {
+PLANETS.moon = { size: 0.24, craters: 110, shade(n, lat, o, s) {
   const h = fbm(n[0] * 2.2, n[1] * 2.2, n[2] * 2.2, s, 6), mare = sstep(0.52, 0.44, fbm(n[0] * 1.3 + 4, n[1] * 1.3, n[2] * 1.3, s + 9, 4))
   const c = mix(mix([128, 126, 122], [190, 188, 184], sstep(0.3, 0.75, h)), [70, 72, 76], mare * 0.75)
   o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = 0; o[4] = 0 } }
@@ -957,6 +947,516 @@ function wormhole(ctx: Ctx, W: number, H: number, kind: string, id: string) {
     if (dead) { ctx.strokeStyle = 'rgba(150,170,200,0.3)'; ctx.lineWidth = 1; for (let i = 0; i < 5; i++) { const a = r() * TAU; ctx.beginPath(); ctx.ellipse(cx, cy, R * 1.1, R * 0.86, 0, a, a + 0.4 + r() * 0.6); ctx.stroke() } }
   }
 }
+
+// ---------- Sol: one scene for each named POI ----------
+Object.assign<Record<string, Planet>, Record<string, Planet>>(PLANETS, {
+  earth: { size: 0.4, atm: [90, 150, 255], spec: true, shade(n, lat, o, s) {
+    const h = fbm(n[0] * 2, n[1] * 2, n[2] * 2, s, 6), water = h < 0.56
+    let c = water ? mix([8, 30, 84], [26, 90, 160], sstep(0.4, 0.56, h)) : h < 0.64 ? mix([52, 104, 50], [96, 118, 60], (h - 0.56) / 0.08) : mix([126, 110, 76], [180, 168, 146], sstep(0.64, 0.74, h))
+    if (lat > 0.84 - (h - 0.5) * 0.3) c = [236, 242, 248]
+    const cl = fbm(n[0] * 3 + 9, n[1] * 6.5, n[2] * 3, s + 99, 5); c = mix(c, [246, 249, 252], sstep(0.52, 0.7, cl) * 0.95)
+    o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = 0; o[4] = water && cl < 0.52 } },
+  mars: { size: 0.34, atm: [230, 170, 140], spec: true, night: [255, 180, 100], shade(n, lat, o, s) {
+    // Rust plains given over to factories, green climbing the old canyon walls.
+    const h = fbm(n[0] * 2.4, n[1] * 2.4, n[2] * 2.4, s, 6), canyon = ridge(n[0] * 2.2 + 3, n[1] * 2.2, n[2] * 2.2, s + 4, 5)
+    let c = mix([142, 66, 38], [206, 128, 80], sstep(0.3, 0.72, h))
+    const sea = h < 0.285, green = Math.max(sstep(0.86, 0.95, canyon), sstep(0.34, 0.3, h))
+    c = mix(c, mix([46, 104, 52], [96, 140, 70], h), green * 0.9)
+    if (sea) c = mix([16, 50, 96], [34, 96, 140], sstep(0.22, 0.285, h))
+    if (lat > 0.9) c = [230, 222, 214]
+    const fab = sstep(0.62, 0.72, fbm(n[0] * 14, n[1] * 14, n[2] * 14, s + 8, 3)) * (1 - green)
+    c = mix(c, [110, 96, 92], fab * 0.5)
+    o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = sea ? 0 : fab * 0.8; o[4] = sea } },
+  venus: { size: 0.36, atm: [255, 220, 150], shade(n, lat, o, s) {
+    const w = fbm(n[0] * 2.5, n[1] * 2.5, n[2] * 2.5, s, 5), v = Math.sin(n[1] * 7 + Math.atan2(n[2], n[0]) * 2 + w * 6) * 0.5 + 0.5
+    const c = mix(mix([206, 168, 96], [244, 222, 160], v), [250, 240, 206], sstep(0.55, 0.8, fbm(n[0] * 6, n[1] * 3, n[2] * 6, s + 3, 4)) * 0.7)
+    o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = 0; o[4] = 0 } },
+  saturn: { size: 0.4, atm: [240, 220, 170], rings: [[214, 196, 160], -0.18], shade(n, lat, o, s) {
+    const w = fbm(n[0] * 3, n[1] * 1.5, n[2] * 3, s, 4), b = Math.sin(n[1] * 18 + w * 2) * 0.5 + 0.5
+    const c = mix([200, 172, 120], [236, 218, 172], b * 0.5 + w * 0.4)
+    o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = 0; o[4] = 0 } },
+  uranus: { size: 0.36, atm: [170, 236, 240], rings: [[190, 220, 230], -1.42], shade(n, lat, o, s) {
+    const c = mix([140, 204, 214], [176, 228, 232], fbm(n[0] * 2, n[1] * 2, n[2] * 2, s, 3) * 0.6 + Math.abs(n[0]) * 0.3)
+    o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = 0; o[4] = 0 } },
+  neptune: { size: 0.36, atm: [110, 160, 255], shade(n, lat, o, s) {
+    const w = fbm(n[0] * 3, n[1] * 1.5, n[2] * 3, s, 5), b = Math.sin(n[1] * 11 + w * 4) * 0.5 + 0.5
+    let c = mix([24, 58, 170], [60, 110, 220], b * 0.6 + w * 0.3)
+    // A dark storm, and bright cirrus racing past it.
+    const sx = n[0] - 0.2, sy = (n[1] + 0.25) * 1.8, sd = Math.hypot(sx, sy)
+    c = mix(c, [14, 30, 100], sstep(0.16, 0.08, sd))
+    c = mix(c, [236, 244, 255], sstep(0.9, 0.98, ridge(n[0] * 3, n[1] * 20, n[2] * 3, s + 6, 3)) * 0.45)
+    o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = 0; o[4] = 0 } },
+})
+function solStar(ctx: Ctx, W: number, H: number) {
+  // The ancestor star, and far off in its light one small blue dot.
+  drawStar(ctx, W, H, 'G2V', 'sol_star')
+  const S = Math.min(W, H), x = W * 0.3, y = H * 0.28
+  lights(ctx, [[x, y]], [120, 170, 255], 1.2)
+  ctx.fillStyle = 'rgb(150,190,255)'; ctx.beginPath(); ctx.arc(x, y, Math.max(1, S * 0.003), 0, TAU); ctx.fill()
+}
+function mercury(ctx: Ctx, W: number, H: number) {
+  // Bare rock in the sun's glare; mining glints in the craters.
+  const S = Math.min(W, H), g = ctx.createRadialGradient(-W * 0.1, -H * 0.1, 0, -W * 0.1, -H * 0.1, S * 1.2)
+  g.addColorStop(0, 'rgba(255,240,200,0.55)'); g.addColorStop(0.4, 'rgba(255,220,160,0.15)'); g.addColorStop(1, 'rgba(255,220,160,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+  const [cx, cy, R] = drawPlanet(ctx, W, H, 'scorched', 'mercury'), r = seeded('mercury')
+  lights(ctx, Array.from({ length: 6 }, () => { const a = r() * TAU, d = r() * R * 0.8; return [cx + Math.cos(a) * d, cy + Math.sin(a) * d] }).filter(([x, y]) => x + y > cx + cy), [255, 200, 120], 0.7)
+}
+function venus(ctx: Ctx, W: number, H: number) {
+  // Acid cloud with atmospheric processors floating in it, centuries into a job barely started.
+  const [cx, cy, R] = drawPlanet(ctx, W, H, 'venus', 'venus'), r = seeded('venus')
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI + 0.3 + i * 0.32, x = cx + Math.cos(a) * R * 1.08, y = cy + Math.sin(a) * R * 1.08, w = R * 0.09
+    ctx.fillStyle = metal(ctx, x - w, y - w, x + w, y + w, [150, 150, 140]); ctx.beginPath(); ctx.ellipse(x, y, w, w * 0.35, a + Math.PI / 2, 0, TAU); ctx.fill()
+    ctx.strokeStyle = 'rgba(220,210,170,0.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(cx + Math.cos(a) * R * 0.98, cy + Math.sin(a) * R * 0.98); ctx.stroke()
+    lights(ctx, [[x, y]], r() < 0.5 ? [120, 255, 160] : [255, 230, 150], 0.9)
+  }
+}
+function earth(ctx: Ctx, W: number, H: number) {
+  // Blue and white and kept untouched: no industry in orbit, only a ring of memorial beacons.
+  const [cx, cy, R] = drawPlanet(ctx, W, H, 'earth', 'earth')
+  lights(ctx, Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return [cx + Math.cos(a + 0.4) * R * 1.25, cy - R * 0.1 + Math.sin(a + 0.4) * R * 0.35] }), [200, 220, 255], 0.9)
+}
+function mars(ctx: Ctx, W: number, H: number) {
+  drawPlanet(ctx, W, H, 'mars', 'mars')
+}
+function jupiter(ctx: Ctx, W: number, H: number) {
+  // The storm turning like a slow eye, and refinery lights ringing the planet like a harbour.
+  const [cx, cy, R] = drawPlanet(ctx, W, H, 'jovian', 'jupiter')
+  const pts = Array.from({ length: 70 }, (_, i) => { const a = i / 70 * TAU; return [cx + Math.cos(a) * R * 1.3, cy + Math.sin(a - 0.3) * R * 0.22 - Math.cos(a) * R * 0.25] })
+  lights(ctx, pts.filter(([x, y]) => Math.hypot(x - cx, y - cy) > R * 1.02 || y > cy), [255, 200, 120], 0.55)
+}
+function jovianExtraction(ctx: Ctx, W: number, H: number) {
+  // Skimming in Jupiter's upper cloud: the banded deck fills the lower frame, and skimmers trail wakes through it.
+  const S = Math.min(W, H), BANDS = [[226, 206, 170], [184, 132, 88], [238, 222, 196], [160, 104, 70], [214, 176, 128]]
+  const w = Math.ceil(W / 2), h = Math.ceil(H / 2), img = ctx.createImageData(w, h), d = img.data
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const X = x * 2, Y = y * 2, horizon = H * 0.42 + ((X - W * 0.5) / W) ** 2 * H * 0.35
+    if (Y < horizon - 6) continue
+    const depth = Math.max(0, (Y - horizon) / (H - horizon + 1)), u = X / S * 3, v = Math.pow(depth, 0.6) * 9
+    const turb = fbm(u * (1 - depth * 0.5), v, 1, 21, 5), t = v + turb * 2.4, i0 = Math.floor(t)
+    let c = mix(BANDS[i0 % 5], BANDS[(i0 + 1) % 5], sstep(0.4, 1, t - i0))
+    c = mix(c, [250, 242, 228], sstep(0.62, 0.8, fbm(u * 3, v * 2, 4, 22, 4)) * 0.4)
+    const lit = 0.55 + 0.45 * depth, i = (y * w + x) * 4
+    d[i] = c[0] * lit; d[i + 1] = c[1] * lit; d[i + 2] = c[2] * lit; d[i + 3] = 255 * sstep(horizon - 6, horizon + 2, Y)
+  }
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d')!.putImageData(img, 0, 0); ctx.drawImage(cv, 0, 0, W, H)
+  const haze = ctx.createLinearGradient(0, H * 0.3, 0, H * 0.55); haze.addColorStop(0, 'rgba(240,200,150,0)'); haze.addColorStop(1, 'rgba(240,200,150,0.25)'); ctx.fillStyle = haze; ctx.fillRect(0, H * 0.3, W, H * 0.25)
+  const r = seeded('skim')
+  for (let i = 0; i < 4; i++) {
+    const x = W * (0.45 + i * 0.13), y = H * (0.5 + r() * 0.25), L = S * (0.05 + i * 0.012)
+    const g = ctx.createLinearGradient(x, y, x - L * 4, y + L * 0.4); g.addColorStop(0, 'rgba(255,245,225,0.5)'); g.addColorStop(1, 'rgba(255,245,225,0)')
+    ctx.strokeStyle = g; ctx.lineWidth = L * 0.18; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - L * 4, y + L * 0.4); ctx.stroke()
+    ctx.fillStyle = metal(ctx, x - L, y - L * 0.2, x + L, y + L * 0.2, [140, 146, 156]); ctx.beginPath(); ctx.moveTo(x + L * 0.6, y); ctx.lineTo(x - L * 0.4, y - L * 0.18); ctx.lineTo(x - L * 0.4, y + L * 0.18); ctx.fill()
+    lights(ctx, [[x - L * 0.4, y]], [0, 212, 255], 0.8)
+  }
+}
+function mainBelt(ctx: Ctx, W: number, H: number) {
+  // The great quarry: rock everywhere, and mining rigs working the bigger boulders.
+  drawBelt(ctx, W, H, false, 'main_belt')
+  const S = Math.min(W, H), r = seeded('rigs')
+  for (let i = 0; i < 5; i++) {
+    const u = 0.15 + r() * 0.8, x = u * W, y = H * (0.98 - 0.78 * u + 0.32 * u * u), L = S * 0.03
+    ctx.fillStyle = metal(ctx, x, y - L, x, y + L, [150, 140, 110]); ctx.fillRect(x - L / 2, y - L * 0.6, L, L * 0.35)
+    ctx.strokeStyle = 'rgba(255,160,80,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y - L * 0.25); ctx.lineTo(x + L * 0.3, y + L * 0.4); ctx.stroke()
+    lights(ctx, [[x - L / 2, y - L * 0.6], [x + L * 0.3, y + L * 0.4]], [255, 170, 90], 0.8)
+  }
+}
+function kuiper(ctx: Ctx, W: number, H: number) {
+  // Comets in cold storage, and tugs hauling ice sunward on long tethers.
+  drawBelt(ctx, W, H, true, 'kuiper_ice_fields')
+  const S = Math.min(W, H), r = seeded('tugs')
+  lights(ctx, [[W * 0.06, H * 0.08]], [255, 240, 200], 2)
+  for (let i = 0; i < 3; i++) {
+    const x = W * (0.3 + i * 0.2), y = H * (0.4 + r() * 0.2), L = S * 0.055, ix = x + L * 2.2, iy = y + L * 1.1
+    rockPath(ctx, ix, iy, L * 0.8, r, 9); ctx.fillStyle = metal(ctx, ix - L, iy - L, ix + L, iy + L, [200, 226, 242], 1); ctx.fill()
+    ctx.strokeStyle = 'rgba(200,220,235,0.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ix, iy); ctx.stroke()
+    ctx.fillStyle = metal(ctx, x - L / 2, y - L / 4, x + L / 2, y + L / 4, [150, 156, 166]); ctx.fillRect(x - L / 2, y - L / 5, L, L * 0.4)
+    const g = ctx.createLinearGradient(x - L / 2, y, x - L * 3, y - L * 1.4); g.addColorStop(0, 'rgba(140,220,255,0.7)'); g.addColorStop(1, 'rgba(140,220,255,0)')
+    ctx.strokeStyle = g; ctx.lineWidth = L * 0.2; ctx.beginPath(); ctx.moveTo(x - L / 2, y); ctx.lineTo(x - L * 3, y - L * 1.4); ctx.stroke()
+  }
+}
+function saturn(ctx: Ctx, W: number, H: number) {
+  // The ringed giant, with hazy orange Titan off to one side.
+  drawPlanet(ctx, W, H, 'saturn', 'saturn')
+  const S = Math.min(W, H)
+  sphere(ctx, W * 0.42, H * 0.36, S * 0.045, 7, (n, lat, o, s) => { const c = mix([200, 130, 50], [236, 170, 80], fbm(n[0] * 3, n[1] * 3, n[2] * 3, s, 3)); o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = 0; o[4] = 0 }, [255, 180, 90], false)
+}
+Object.assign<Record<string, Scene>, Record<string, Scene>>(LORE, { sol_star: solStar, mercury, venus, earth, sol_central: solCentral, mars, main_belt: mainBelt, jupiter, jovian_extraction_zone: jovianExtraction,
+  saturn, uranus: (ctx, W, H) => drawPlanet(ctx, W, H, 'uranus', 'uranus'), neptune: (ctx, W, H) => drawPlanet(ctx, W, H, 'neptune', 'neptune'), kuiper_ice_fields: kuiper })
+
+// ---------- empire capitals: one scene for each named POI ----------
+Object.assign<Record<string, Planet>, Record<string, Planet>>(PLANETS, {
+  krynn_prime: { size: 0.38, atm: [200, 120, 100], night: [255, 80, 60], shade(n, lat, o, s) {
+    // One fortification that happens to have weather: batteries on every ridge, magazines in the valleys.
+    const h = fbm(n[0] * 2.4, n[1] * 2.4, n[2] * 2.4, s, 6), rd = ridge(n[0] * 4, n[1] * 4, n[2] * 4, s + 2, 4)
+    let c = h < 0.42 ? mix([40, 44, 56], [60, 70, 80], h / 0.42) : mix([88, 84, 76], [130, 116, 100], sstep(0.42, 0.75, h))
+    const fort = sstep(0.9, 0.96, rd) * (h > 0.42 ? 1 : 0)
+    c = mix(c, [70, 60, 62], fort * 0.6)
+    const cl = fbm(n[0] * 3 + 5, n[1] * 6, n[2] * 3, s + 50, 5); c = mix(c, [210, 200, 196], sstep(0.6, 0.78, cl) * 0.8)
+    o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = fort * 0.5; o[4] = h < 0.42 } },
+  haven_prime: { size: 0.42, atm: [255, 220, 150], night: [255, 214, 140], shade(n, lat, o, s) {
+    // Paved from pole to pole: a grid of districts cut by bright arteries; the night side glows like a ledger held up to a lamp.
+    const lon = Math.atan2(n[2], n[0]), la = Math.asin(n[1]), blocks = fbm(n[0] * 9, n[1] * 9, n[2] * 9, s, 3)
+    const street = Math.max(sstep(0.9, 0.97, Math.abs(Math.sin(lon * 36))), sstep(0.9, 0.97, Math.abs(Math.sin(la * 36))))
+    const artery = Math.max(sstep(0.985, 0.998, Math.abs(Math.sin(lon * 6 + 0.5))), sstep(0.985, 0.998, Math.abs(Math.sin(la * 6))))
+    let c = mix([92, 98, 108], [140, 142, 146], blocks)
+    c = mix(c, [176, 168, 146], Math.max(street * 0.22, artery * 0.6))
+    const cl = fbm(n[0] * 3, n[1] * 5, n[2] * 3, s + 9, 4), clear = 1 - sstep(0.62, 0.8, cl); c = mix(c, [236, 232, 224], (1 - clear) * 0.7)
+    o[0] = c[0]; o[1] = c[1]; o[2] = c[2]; o[3] = (0.15 + blocks * 0.2 + street * 0.4 + artery * 0.6) * clear; o[4] = 0 } },
+})
+Object.assign<typeof CLOUDS, typeof CLOUDS>(CLOUDS, {
+  furnace: { a: [255, 120, 50], b: [255, 210, 120], k: 0.58 },
+  siphon: { a: [255, 110, 70], b: [255, 170, 120], k: 0.66 },
+  thin: { a: [90, 160, 200], b: [140, 200, 230], k: 0.72 },
+})
+const beltY = (H: number, u: number) => H * (0.98 - 0.78 * u + 0.32 * u * u)
+function limb(ctx: Ctx, W: number, H: number, key: string, seed: number) {
+  // A world filling the lower left corner, behind whatever orbits it.
+  const P = PLANETS[key]; sphere(ctx, W * 0.18, H * 1.18, Math.min(W, H) * 0.62, seed, P.shade, P.atm, P.spec, P.night)
+}
+function ship(ctx: Ctx, x: number, y: number, L: number, ang: number, col: Rgb) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang)
+  ctx.fillStyle = metal(ctx, 0, -L * 0.2, 0, L * 0.2, [140, 146, 156]); ctx.beginPath(); ctx.moveTo(L * 0.6, 0); ctx.lineTo(-L * 0.4, -L * 0.2); ctx.lineTo(-L * 0.3, 0); ctx.lineTo(-L * 0.4, L * 0.2); ctx.fill()
+  ctx.restore(); lights(ctx, [[x - Math.cos(ang) * L * 0.35, y - Math.sin(ang) * L * 0.35]], col, 0.7)
+}
+// Voidborn: Nexus Prime
+function nexusStar(ctx: Ctx, W: number, H: number) {
+  // A red giant run as infrastructure: collector arrays hang in its light in exact rows.
+  drawStar(ctx, W, H, 'M3III', 'nexus_star')
+  for (let i = 0; i < 6; i++) { const x = W * (0.12 + i * 0.1), y = H * (0.2 + i * 0.07); solarWing(ctx, x, y, Math.min(W, H) * 0.1, Math.min(W, H) * 0.035, 0.6) }
+  lights(ctx, Array.from({ length: 6 }, (_, i) => [W * (0.12 + i * 0.1), H * (0.2 + i * 0.07)]), [155, 89, 182], 0.9)
+}
+function theCore(ctx: Ctx, W: number, H: number) {
+  // A thought the Collective is having in physical space, fed by fractures in the dimension around it.
+  const S = Math.min(W, H), r = seeded('core'), cx = W * 0.8, cy = H * 0.6
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'
+  for (let i = 0; i < 6; i++) {
+    let x = cx, y = cy, a = r() * TAU; ctx.strokeStyle = `rgba(200,140,255,${0.25 + r() * 0.3})`; ctx.lineWidth = 1 + r() * 1.5; ctx.beginPath(); ctx.moveTo(x, y)
+    for (let k = 0; k < 7; k++) { a += (r() - 0.5) * 1.1; x += Math.cos(a) * S * 0.07; y += Math.sin(a) * S * 0.06; ctx.lineTo(x, y) } ctx.stroke()
+  }
+  ctx.restore()
+  voidbornStation(ctx, W, H)
+}
+function materialHarvesters(ctx: Ctx, W: number, H: number) {
+  // Automated rigs crawl the belt in tidy ranks; a thin seam of energy crystal glows through the rock.
+  drawBelt(ctx, W, H, false, 'material_harvesters')
+  const S = Math.min(W, H), r = seeded('harv'), seam = []
+  for (let i = 0; i < 60; i++) { const u = r(); seam.push([u * W, beltY(H, u) + (r() - 0.5) * S * 0.03]) }
+  lights(ctx, seam, [0, 230, 255], 0.6)
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 6; i++) {
+    const u = 0.2 + i * 0.12, x = u * W, y = beltY(H, u) - S * 0.06 + row * S * 0.05, L = S * 0.018
+    ctx.fillStyle = metal(ctx, x - L, y - L, x + L, y + L, [70, 64, 90]); ctx.fillRect(x - L, y - L * 0.5, L * 2, L)
+    lights(ctx, [[x, y]], [155, 89, 182], 0.6)
+  }
+}
+function stellarSiphon(ctx: Ctx, W: number, H: number) {
+  // Collectors orbit the red giant and draw its outer atmosphere off in long streams.
+  const S = Math.min(W, H), cx = W * 1.05, cy = H * 1.1, R = S * 0.55
+  const g = ctx.createRadialGradient(cx, cy, R * 0.8, cx, cy, R * 1.8); g.addColorStop(0, 'rgba(255,110,70,0.5)'); g.addColorStop(1, 'rgba(255,110,70,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+  const d = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, 0, cx, cy, R); d.addColorStop(0, 'rgb(255,170,110)'); d.addColorStop(0.8, 'rgb(220,80,50)'); d.addColorStop(1, 'rgb(150,40,30)')
+  ctx.fillStyle = d; ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.fill()
+  drawCloud(ctx, W, H, 'gas_cloud', 'siphon', 'stellar_siphon')
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI + 0.35 + i * 0.28, sx = cx + Math.cos(a) * R, sy = cy + Math.sin(a) * R, ex = cx + Math.cos(a) * R * 1.7, ey = cy + Math.sin(a) * R * 1.7
+    const s = ctx.createLinearGradient(sx, sy, ex, ey); s.addColorStop(0, 'rgba(255,150,90,0.6)'); s.addColorStop(1, 'rgba(255,200,150,0.1)')
+    ctx.strokeStyle = s; ctx.lineWidth = S * 0.012; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo((sx + ex) / 2 + S * 0.05, (sy + ey) / 2, ex, ey); ctx.stroke()
+  }
+  ctx.restore()
+  for (let i = 0; i < 4; i++) { const a = Math.PI + 0.35 + i * 0.28, x = cx + Math.cos(a) * R * 1.72, y = cy + Math.sin(a) * R * 1.72, z = S * 0.025; ctx.fillStyle = metal(ctx, x - z, y - z, x + z, y + z, [70, 64, 90]); ctx.beginPath(); ctx.arc(x, y, z, 0, TAU); ctx.fill(); lights(ctx, [[x, y]], [155, 89, 182], 1) }
+}
+function nullMatter(ctx: Ctx, W: number, H: number) {
+  // Reality thins here: lumps of null matter swallow the light, and the stars around them smear.
+  drawBelt(ctx, W, H, false, 'null_matter_anomaly')
+  const S = Math.min(W, H), r = seeded('null')
+  for (let i = 0; i < 7; i++) {
+    const u = 0.15 + r() * 0.75, x = u * W, y = beltY(H, u) + (r() - 0.5) * S * 0.12, R = S * (0.02 + r() * 0.05)
+    const g = ctx.createRadialGradient(x, y, R * 0.6, x, y, R * 2.2); g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 2.2, 0, TAU); ctx.fill()
+    rockPath(ctx, x, y, R, r, 9); ctx.fillStyle = '#000'; ctx.fill(); ctx.strokeStyle = 'rgba(155,89,182,0.6)'; ctx.lineWidth = 1; ctx.stroke()
+    ctx.strokeStyle = 'rgba(200,190,255,0.15)'; ctx.beginPath(); ctx.ellipse(x, y, R * 1.6, R * 1.3, r(), 0, TAU); ctx.stroke()
+  }
+}
+function cryogenicReserve(ctx: Ctx, W: number, H: number) {
+  // Volatiles kept near absolute zero, held in a faint containment lattice.
+  drawBelt(ctx, W, H, true, 'cryogenic_reserve')
+  ctx.strokeStyle = 'rgba(150,200,255,0.12)'; ctx.lineWidth = 1
+  for (let i = 0; i < 10; i++) { const u = i / 9; ctx.beginPath(); ctx.moveTo(u * W, beltY(H, u) - H * 0.12); ctx.lineTo(u * W, beltY(H, u) + H * 0.12); ctx.stroke() }
+  for (const off of [-0.12, 0.12]) { ctx.beginPath(); for (let i = 0; i <= 30; i++) { const u = i / 30; ctx.lineTo(u * W, beltY(H, u) + H * off) } ctx.stroke() }
+  lights(ctx, Array.from({ length: 10 }, (_, i) => { const u = i / 9; return [u * W, beltY(H, u) - H * 0.12] }), [155, 89, 182], 0.7)
+}
+// Crimson: Krynn
+function krynnsFury(ctx: Ctx, W: number, H: number) {
+  // A swollen red giant that lays dull furnace red over everything.
+  drawStar(ctx, W, H, 'M0III', 'krynns_fury')
+  ctx.fillStyle = 'rgba(120,20,10,0.18)'; ctx.fillRect(0, 0, W, H)
+}
+function krynnPrime(ctx: Ctx, W: number, H: number) {
+  const [cx, cy, R] = drawPlanet(ctx, W, H, 'krynn_prime', 'krynn_prime'), r = seeded('kp')
+  // Defence platforms on station over the batteries.
+  lights(ctx, Array.from({ length: 10 }, (_, i) => { const a = Math.PI + 0.1 + i * 0.16; return [cx + Math.cos(a) * R * 1.15, cy + Math.sin(a) * R * 1.15] }), [230, 57, 70], 0.8)
+  ctx.strokeStyle = 'rgba(255,120,100,0.5)'; ctx.lineWidth = 1; for (let i = 0; i < 3; i++) { const a = Math.PI + 0.4 + r() * 1.2, x = cx + Math.cos(a) * R * 0.95, y = cy + Math.sin(a) * R * 0.95; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * R * 0.6, y + Math.sin(a) * R * 0.6); ctx.stroke() }
+}
+function warCitadel(ctx: Ctx, W: number, H: number) {
+  // High Command in the shadow of Krynn Prime's batteries.
+  limb(ctx, W, H, 'krynn_prime', 17); crimsonStation(ctx, W, H)
+}
+function warMaterials(ctx: Ctx, W: number, H: number) {
+  // The weapons plants' belt: some rocks still glow where a test round went through.
+  drawBelt(ctx, W, H, false, 'war_materials')
+  const S = Math.min(W, H), r = seeded('wm')
+  for (let i = 0; i < 18; i++) { const u = r(), x = u * W, y = beltY(H, u) + (r() - 0.5) * S * 0.1, g = ctx.createRadialGradient(x, y, 0, x, y, S * 0.02); g.addColorStop(0, 'rgba(255,200,120,0.9)'); g.addColorStop(0.3, 'rgba(255,80,40,0.6)'); g.addColorStop(1, 'rgba(255,60,30,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, S * 0.02, 0, TAU); ctx.fill() }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; const t = ctx.createLinearGradient(W * 0.1, H * 0.2, W * 0.9, H * 0.55); t.addColorStop(0, 'rgba(255,90,60,0)'); t.addColorStop(1, 'rgba(255,200,150,0.7)'); ctx.strokeStyle = t; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(W * 0.1, H * 0.2); ctx.lineTo(W * 0.9, H * 0.55); ctx.stroke(); ctx.restore()
+}
+function furnaceVents(ctx: Ctx, W: number, H: number) {
+  // Gas boiling off a volcanic moon, glowing at the edges, worked by harvesters in shifts.
+  const S = Math.min(W, H)
+  drawCloud(ctx, W, H, 'gas_cloud', 'furnace', 'furnace_vents')
+  sphere(ctx, W * 0.8, H * 0.8, S * 0.18, 23, PLANETS.lava_world.shade, PLANETS.lava_world.atm, false)
+  ship(ctx, W * 0.45, H * 0.4, S * 0.04, 0.3, [255, 200, 120]); ship(ctx, W * 0.55, H * 0.32, S * 0.03, 0.3, [255, 200, 120])
+}
+function cometGraves(ctx: Ctx, W: number, H: number) {
+  // A fleet of comets torn apart by the red giant: shards trailing what is left of their tails.
+  drawBelt(ctx, W, H, true, 'shattered_comet_graves')
+  const S = Math.min(W, H), r = seeded('graves')
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'
+  for (let i = 0; i < 6; i++) { const x = W * (0.2 + r() * 0.7), y = H * (0.15 + r() * 0.4), L = S * (0.12 + r() * 0.15), g = ctx.createLinearGradient(x, y, x + L, y - L * 0.4); g.addColorStop(0, 'rgba(200,230,255,0.5)'); g.addColorStop(1, 'rgba(200,230,255,0)'); ctx.strokeStyle = g; ctx.lineWidth = S * 0.01; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + L, y - L * 0.4); ctx.stroke() }
+  ctx.restore()
+  ctx.fillStyle = 'rgba(120,20,10,0.12)'; ctx.fillRect(0, 0, W, H)
+}
+// Nebula: Haven
+function havenStar(ctx: Ctx, W: number, H: number) {
+  // A steady golden star, the promise on every bond certificate; merchant traffic streams past it.
+  drawStar(ctx, W, H, 'G5V', 'haven_star')
+  const S = Math.min(W, H)
+  for (let i = 0; i < 7; i++) ship(ctx, W * (0.1 + i * 0.09), H * (0.3 + i * 0.03), S * 0.02, 0.33, [77, 171, 247])
+}
+function havenPrime(ctx: Ctx, W: number, H: number) {
+  const [cx, cy, R] = drawPlanet(ctx, W, H, 'haven_prime', 'haven_prime')
+  lights(ctx, Array.from({ length: 30 }, (_, i) => { const a = i / 30 * TAU; return [cx + Math.cos(a) * R * 1.2, cy + Math.sin(a) * R * 0.3 - R * 0.2] }), [255, 220, 150], 0.5)
+}
+function grandExchange(ctx: Ctx, W: number, H: number) {
+  // The largest market in the galaxy, with ships queued for berths.
+  limb(ctx, W, H, 'haven_prime', 19); nebulaStation(ctx, W, H)
+  const S = Math.min(W, H)
+  for (let i = 0; i < 6; i++) ship(ctx, W * (0.45 + i * 0.045), H * (0.3 + i * 0.035), S * 0.022, 0.6, [77, 171, 247])
+}
+function commerceFields(ctx: Ctx, W: number, H: number) {
+  // Metal rock worked around the clock; facet-druse crusted in gem-cut planes flash in the starlight.
+  drawBelt(ctx, W, H, false, 'commerce_fields')
+  const S = Math.min(W, H), r = seeded('druse')
+  for (let i = 0; i < 12; i++) {
+    const u = r(), x = u * W, y = beltY(H, u) + (r() - 0.5) * S * 0.08, z = S * (0.008 + r() * 0.01)
+    ctx.fillStyle = `rgba(${180 + r() * 70 | 0},220,255,0.9)`; ctx.beginPath(); ctx.moveTo(x, y - z); ctx.lineTo(x + z * 0.8, y); ctx.lineTo(x, y + z); ctx.lineTo(x - z * 0.8, y); ctx.fill()
+    lights(ctx, [[x, y]], [200, 240, 255], 0.5)
+  }
+  lights(ctx, Array.from({ length: 8 }, (_, i) => { const u = 0.1 + i * 0.11; return [u * W, beltY(H, u) - S * 0.1] }), [77, 171, 247], 0.8)
+}
+function tradeWinds(ctx: Ctx, W: number, H: number) {
+  // A drifting gas cloud cut into extraction claims, each marked by a buoy line.
+  drawCloud(ctx, W, H, 'gas_cloud', 'molecular_cloud', 'trade_winds')
+  ctx.strokeStyle = 'rgba(77,171,247,0.3)'; ctx.setLineDash([3, 8]); ctx.lineWidth = 1
+  for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(W * i / 4, 0); ctx.lineTo(W * i / 4 - W * 0.1, H); ctx.stroke() }
+  ctx.setLineDash([])
+  lights(ctx, Array.from({ length: 12 }, (_, i) => { const k = (i % 3) + 1, t = Math.floor(i / 3) / 3.2 + 0.1; return [W * k / 4 - W * 0.1 * t, H * t] }), [77, 171, 247], 0.8)
+}
+function frostmarket(ctx: Ctx, W: number, H: number) {
+  // Ice sheets cut into numbered lots, every tonne sold forward before the drill bites.
+  const S = Math.min(W, H), r = seeded('lots')
+  for (let row = 0; row < 3; row++) for (let col = 0; col < 5; col++) {
+    const x = W * (0.42 + col * 0.12 + row * 0.03), y = H * (0.45 + row * 0.17), w = W * 0.11, h = H * 0.13
+    if (r() < 0.15) continue
+    ctx.save(); ctx.translate(x, y); ctx.transform(1, 0, -0.35, 1, 0, 0)
+    ctx.fillStyle = metal(ctx, 0, 0, w, h, [196, 220, 236], 1); ctx.fillRect(0, 0, w * 0.94, h * 0.9)
+    ctx.strokeStyle = 'rgba(80,120,160,0.7)'; ctx.lineWidth = 1; ctx.strokeRect(0, 0, w * 0.94, h * 0.9)
+    ctx.fillStyle = 'rgba(40,70,110,0.8)'; ctx.font = `600 ${Math.round(h * 0.22)}px Rajdhani, Inter, sans-serif`; ctx.fillText(`${row + 1}${String.fromCharCode(65 + col)}-${(r() * 90 + 10) | 0}`, w * 0.08, h * 0.3)
+    ctx.restore()
+  }
+  lights(ctx, [[W * 0.5, H * 0.4], [W * 0.75, H * 0.58], [W * 0.62, H * 0.75]], [77, 171, 247], 1)
+}
+// Outer Rim: Frontier
+function frontierStar(ctx: Ctx, W: number, H: number) {
+  // A K dwarf that brightens and sags without warning: here caught mid-flare.
+  drawStar(ctx, W, H, 'K5V', 'frontier_star')
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'
+  const S = Math.min(W, H), cx = W * 0.9, cy = H * 0.92, g = ctx.createRadialGradient(cx, cy, S * 0.3, cx, cy, S * 1.2); g.addColorStop(0, 'rgba(255,200,140,0.35)'); g.addColorStop(1, 'rgba(255,200,140,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+  for (const [t, s] of [[0.55, 0.05], [0.35, 0.03], [0.2, 0.06]]) { const x = cx + (W * 0.1 - cx) * t, y = cy + (H * 0.1 - cy) * t, f = ctx.createRadialGradient(x, y, 0, x, y, S * s); f.addColorStop(0, 'rgba(255,210,160,0.25)'); f.addColorStop(1, 'rgba(255,210,160,0)'); ctx.fillStyle = f; ctx.beginPath(); ctx.arc(x, y, S * s, 0, TAU); ctx.fill() }
+  ctx.restore()
+}
+function veilNebula(ctx: Ctx, W: number, H: number) {
+  // A stellar nursery, its folds threaded with crystal that catches the young stars' light.
+  drawCloud(ctx, W, H, 'nebula', 'stellar_nursery', 'veil_nebula')
+  const r = seeded('veil'); lights(ctx, Array.from({ length: 24 }, () => [W * r(), H * (0.4 + r() * 0.5)]), [140, 240, 255], 0.5)
+}
+function driftersHaze(ctx: Ctx, W: number, H: number) {
+  // Gas too thin to feel and thick enough to fill a tank; one last outbound crew tops off.
+  drawCloud(ctx, W, H, 'gas_cloud', 'thin', 'drifters_haze')
+  const S = Math.min(W, H); ship(ctx, W * 0.7, H * 0.5, S * 0.12, -0.2, [255, 107, 53])
+  ctx.strokeStyle = 'rgba(160,220,240,0.4)'; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(W * 0.7, H * 0.5); ctx.lineTo(W * 0.62, H * 0.58); ctx.stroke(); ctx.setLineDash([])
+}
+function icecapDrift(ctx: Ctx, W: number, H: number) {
+  // Frozen debris on the cold margin, where Hollow pilgrims pick across the ridges on stilted legs.
+  drawBelt(ctx, W, H, true, 'icecap_drift')
+  const S = Math.min(W, H), bx = W * 0.72, by = H * 0.7, R = S * 0.2, r = seeded('hollow')
+  rockPath(ctx, bx, by, R, r, 14); ctx.fillStyle = metal(ctx, bx - R, by - R, bx + R, by + R, [196, 220, 236], 1); ctx.fill()
+  for (let i = 0; i < 4; i++) {
+    const x = bx - R * 0.5 + i * R * 0.3, y = by - R * 0.5 + Math.abs(i - 1.5) * R * 0.08, l = S * 0.08
+    ctx.strokeStyle = 'rgba(40,36,50,0.95)'; ctx.lineWidth = Math.max(1.2, l * 0.04)
+    for (const dx of [-1, -0.3, 0.4, 1]) { ctx.beginPath(); ctx.moveTo(x, y - l); ctx.lineTo(x + dx * l * 0.35, y); ctx.stroke() }
+    ctx.fillStyle = 'rgba(70,64,80,1)'; ctx.beginPath(); ctx.ellipse(x, y - l, l * 0.25, l * 0.14, 0, 0, TAU); ctx.fill()
+    ctx.fillStyle = 'rgba(30,40,60,0.8)'; ctx.beginPath(); ctx.arc(x + l * 0.5, y + 2, 1.5, 0, TAU); ctx.fill()
+  }
+}
+function pioneerFields(ctx: Ctx, W: number, H: number) {
+  // Where new Explorers learn to mine, close enough to home that a bad day ends in a short tow.
+  drawBelt(ctx, W, H, false, 'pioneer_fields')
+  const S = Math.min(W, H)
+  for (const [u, dy] of [[0.35, -0.08], [0.6, -0.1]]) {
+    const x = u * W, y = beltY(H, u) + dy * H; ship(ctx, x, y, S * 0.06, 0.8, [255, 107, 53])
+    ctx.strokeStyle = 'rgba(255,140,80,0.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + S * 0.03, beltY(H, u + 0.03)); ctx.stroke()
+  }
+  ship(ctx, W * 0.82, H * 0.3, S * 0.08, -0.6, [0, 212, 255]); ship(ctx, W * 0.72, H * 0.38, S * 0.06, -0.6, [255, 107, 53])
+  ctx.strokeStyle = 'rgba(200,210,220,0.5)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(W * 0.79, H * 0.32); ctx.lineTo(W * 0.74, H * 0.37); ctx.stroke()
+}
+Object.assign<Record<string, Scene>, Record<string, Scene>>(LORE, {
+  nexus_star: nexusStar, the_core: theCore, material_harvesters: materialHarvesters, stellar_siphon: stellarSiphon, null_matter_anomaly: nullMatter, cryogenic_reserve: cryogenicReserve,
+  krynns_fury: krynnsFury, krynn_prime: krynnPrime, war_citadel: warCitadel, war_materials: warMaterials, furnace_vents: furnaceVents, shattered_comet_graves: cometGraves,
+  haven_star: havenStar, haven_prime: havenPrime, grand_exchange: grandExchange, commerce_fields: commerceFields, trade_winds: tradeWinds, frostmarket_flats: frostmarket,
+  frontier_star: frontierStar, mobile_capital: (ctx, W, H) => patchwork(ctx, W, H, 'mobile_capital'), veil_nebula: veilNebula, drifters_haze: driftersHaze, icecap_drift: icecapDrift, pioneer_fields: pioneerFields,
+})
+
+// ---------- Solarian stations: one family, refined per station ----------
+// A wheel habitat in Confederacy gold and blue: a plated ring on spokes round a hub with a docking spire
+// and solar arrays. Options add the pieces each station's description names.
+function solarianWheel(ctx: Ctx, cx: number, cy: number, R: number, o: WheelOpts = {}) {
+  const gold = o.gold ?? [214, 176, 92], blue = [74, 144, 217], k = 0.44, tilt = -0.12, r = seeded(o.seed ?? 'sol')
+  const at = (a: number, rr = R, dz = 0) => [cx + Math.cos(a) * rr * Math.cos(tilt) - (Math.sin(a) * rr * k + dz) * Math.sin(tilt), cy + Math.cos(a) * rr * Math.sin(tilt) + (Math.sin(a) * rr * k + dz) * Math.cos(tilt)]
+  const arc = (a0: number, a1: number, rr: number, w: number, style: string | CanvasGradient) => { ctx.lineWidth = w; ctx.strokeStyle = style; ctx.beginPath(); for (let i = 0; i <= 48; i++) { const p = at(a0 + (a1 - a0) * i / 48, rr); ctx.lineTo(p[0], p[1]) } ctx.stroke() }
+  const tube = R * (o.tube ?? 0.24)
+  // Axis: solar arrays at both ends, then the spire through the hub.
+  const top = at(0, 0, -R * 0.95), bot = at(0, 0, R * 0.75)
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = metal(ctx, top[0] - 5, 0, top[0] + 5, 0, [170, 176, 186]); ctx.lineWidth = R * 0.05; ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bot[0], bot[1]); ctx.stroke()
+  if (!o.noWings) for (const [p, s] of [[top, -1], [top, 1], [bot, -1], [bot, 1]] as [number[], number][]) solarWing(ctx, p[0] + s * R * 0.05, p[1], R * 0.5, R * 0.15, s < 0 ? Math.PI + tilt : tilt)
+  // Far half of the ring, dimmer, then spokes and hub, then the near half over them.
+  const shade = (base: Rgb, f: number) => metal(ctx, cx, cy - R * k - tube, cx, cy + R * k + tube, mix(base, [10, 12, 20], f))
+  arc(Math.PI, TAU, R, tube, shade(gold, 0.35))
+  arc(Math.PI, TAU, R, tube * 0.25, rgba(mix(blue, [0, 0, 0], 0.3), 0.8))
+  const spokes = o.spokes ?? 6
+  for (let i = 0; i < spokes; i++) { const p = at(i / spokes * TAU + 0.3, R * 0.95); ctx.strokeStyle = 'rgba(190,186,170,0.8)'; ctx.lineWidth = R * 0.025; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(p[0], p[1]); ctx.stroke() }
+  const hub = R * 0.26
+  ctx.fillStyle = metal(ctx, cx - hub, cy - hub, cx + hub, cy + hub, mix(gold, [255, 255, 255], 0.15)); ctx.beginPath(); ctx.ellipse(cx, cy, hub, hub * 0.75, tilt, 0, TAU); ctx.fill()
+  ctx.strokeStyle = rgba(blue, 0.9); ctx.lineWidth = R * 0.02; ctx.beginPath(); ctx.ellipse(cx, cy, hub * 0.7, hub * 0.5, tilt, 0, TAU); ctx.stroke()
+  arc(0, Math.PI, R, tube, shade(gold, 0))
+  arc(0, Math.PI, R - tube * 0.3, tube * 0.18, 'rgba(255,240,190,0.55)')
+  arc(0, Math.PI, R + tube * 0.25, tube * 0.22, rgba(blue, 0.85))
+  // Hull plate seams.
+  ctx.strokeStyle = 'rgba(40,32,20,0.5)'; ctx.lineWidth = 1
+  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI, p0 = at(a, R - tube / 2), p1 = at(a, R + tube / 2); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke() }
+  // Biosphere decks: glass bands lit green from inside.
+  if (o.biosphere) for (let d = 0; d < 3; d++) arc(0.2, Math.PI - 0.2, R - tube * 0.3 + d * tube * 0.3, tube * 0.2, `rgba(${110 + d * 30},235,150,0.85)`)
+  // Windows: rows of warm lights on the near half; dark ones where the budget ran out.
+  const win = []
+  for (let i = 0; i < (o.windows ?? 60); i++) { const a = 0.05 + i / (o.windows ?? 60) * (Math.PI - 0.1); if (r() > (o.dark ?? 0)) win.push(at(a, R + tube * (r() < 0.5 ? -0.05 : 0.08))) }
+  lights(ctx, win, [255, 228, 170], 0.55)
+  const far = Array.from({ length: 20 }, (_, i) => at(Math.PI + 0.1 + i / 20 * (Math.PI - 0.2)))
+  lights(ctx, far.filter(() => r() > (o.dark ?? 0)), [255, 220, 160], 0.35)
+  lights(ctx, [top, bot, [cx, cy]], [255, 217, 61], 1.4)
+  return at
+}
+function solarianStation(ctx: Ctx, W: number, H: number) {
+  // A gold wheel habitat on spokes, solar arrays on its axis: orderly, well-lit, built to last.
+  const S = Math.min(W, H); solarianWheel(ctx, W * 0.74, H * 0.58, S * 0.34)
+}
+function drydock(ctx: Ctx, x: number, y: number, L: number, ang: number) {
+  // An open frame with a hull inside it, lit by work lamps.
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang)
+  ctx.fillStyle = metal(ctx, 0, -L * 0.1, 0, L * 0.1, [130, 138, 150]); ctx.beginPath(); ctx.moveTo(L * 0.45, 0); ctx.lineTo(L * 0.2, -L * 0.09); ctx.lineTo(-L * 0.4, -L * 0.09); ctx.lineTo(-L * 0.4, L * 0.09); ctx.lineTo(L * 0.2, L * 0.09); ctx.fill()
+  ctx.strokeStyle = 'rgba(214,190,130,0.85)'; ctx.lineWidth = Math.max(1, L * 0.012)
+  ctx.strokeRect(-L / 2, -L * 0.16, L, L * 0.32)
+  for (let i = 0; i <= 8; i++) { const xx = -L / 2 + i * L / 8; ctx.beginPath(); ctx.moveTo(xx, -L * 0.16); ctx.lineTo(xx, L * 0.16); ctx.stroke() }
+  ctx.restore()
+  const pts: number[][] = []; for (let i = 0; i <= 8; i += 2) for (const s of [-1, 1]) { const xx = -L / 2 + i * L / 8, yy = s * L * 0.16; pts.push([x + xx * Math.cos(ang) - yy * Math.sin(ang), y + xx * Math.sin(ang) + yy * Math.cos(ang)]) }
+  lights(ctx, pts, [255, 240, 210], 0.8)
+}
+function trafficLane(ctx: Ctx, x0: number, y0: number, x1: number, y1: number, n: number, col: Rgb) {
+  // Marker buoys and a queue of ships along a lane.
+  ctx.strokeStyle = rgba(col, 0.18); ctx.setLineDash([2, 6]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.setLineDash([])
+  lights(ctx, Array.from({ length: n }, (_, i) => [x0 + (x1 - x0) * i / (n - 1), y0 + (y1 - y0) * i / (n - 1)]), col, 0.6)
+}
+function solCentral(ctx: Ctx, W: number, H: number) {
+  // Confederacy Central Command at its measured distance from Earth: precision drydocks, a three-deck
+  // biosphere glowing green through the ring, and traffic queued in exact lanes for its permits.
+  const S = Math.min(W, H)
+  limb(ctx, W, H, 'earth', 31)
+  trafficLane(ctx, W * 0.36, H * 0.16, W * 0.7, H * 0.44, 9, [74, 144, 217])
+  for (let i = 0; i < 4; i++) ship(ctx, W * (0.42 + i * 0.07), H * (0.21 + i * 0.058), S * 0.022, 0.68, [255, 217, 61])
+  drydock(ctx, W * 0.52, H * 0.86, S * 0.42, -0.12)
+  solarianWheel(ctx, W * 0.76, H * 0.5, S * 0.34, { biosphere: true, windows: 90, seed: 'central' })
+}
+function siriusObservatory(ctx: Ctx, W: number, H: number) {
+  // The Confederacy's research hub: a wheel bristling with dishes and one great telescope, in Sirius's white glare.
+  const S = Math.min(W, H), g = ctx.createRadialGradient(W, 0, 0, W, 0, S * 1.1); g.addColorStop(0, 'rgba(225,235,255,0.5)'); g.addColorStop(1, 'rgba(225,235,255,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H)
+  limb(ctx, W, H, 'terran', 47)
+  const cx = W * 0.74, cy = H * 0.62, R = S * 0.26
+  // The telescope: a long tube off the hub, aimed at the stars.
+  ctx.save(); ctx.translate(cx, cy); ctx.rotate(-2.3)
+  ctx.fillStyle = metal(ctx, 0, -R * 0.09, 0, R * 0.09, [200, 204, 212]); ctx.fillRect(R * 0.1, -R * 0.08, R * 1.3, R * 0.16)
+  ctx.fillStyle = '#05070c'; ctx.beginPath(); ctx.ellipse(R * 1.4, 0, R * 0.03, R * 0.09, 0, 0, TAU); ctx.fill()
+  ctx.strokeStyle = 'rgba(74,144,217,0.9)'; ctx.lineWidth = R * 0.02; for (const x of [0.4, 0.8, 1.2]) { ctx.beginPath(); ctx.moveTo(R * x, -R * 0.08); ctx.lineTo(R * x, R * 0.08); ctx.stroke() }
+  ctx.restore()
+  const at = solarianWheel(ctx, cx, cy, R, { seed: 'sirius', noWings: true })
+  // Dishes on the rim, all pointed the same way, all arguing about it.
+  for (const a of [0.5, 1.3, 2.1, 2.9]) {
+    const [x, y] = at(a, R * 1.2), d = R * 0.22
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.6)
+    ctx.fillStyle = metal(ctx, -d, -d, d, d, [210, 214, 222]); ctx.beginPath(); ctx.ellipse(0, 0, d, d * 0.4, 0, Math.PI, TAU); ctx.fill()
+    ctx.strokeStyle = 'rgba(200,204,212,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -d * 0.6); ctx.stroke()
+    ctx.restore()
+  }
+}
+function novaTerraCentral(ctx: Ctx, W: number, H: number) {
+  // The economic capital nobody in Sol will name: two modern wheels stacked on one spine, and more traffic than Sol.
+  const S = Math.min(W, H)
+  limb(ctx, W, H, 'terran', 59)
+  trafficLane(ctx, W * 0.3, H * 0.12, W * 0.66, H * 0.36, 11, [74, 144, 217])
+  trafficLane(ctx, W * 0.98, H * 0.1, W * 0.84, H * 0.3, 6, [74, 144, 217])
+  for (let i = 0; i < 6; i++) ship(ctx, W * (0.34 + i * 0.055), H * (0.15 + i * 0.037), S * 0.02, 0.58, [255, 217, 61])
+  solarianWheel(ctx, W * 0.77, H * 0.76, S * 0.27, { seed: 'nt2', windows: 80, noWings: true })
+  solarianWheel(ctx, W * 0.77, H * 0.5, S * 0.32, { seed: 'nt1', windows: 100, gold: [226, 196, 120] })
+}
+function alphaCentauriColonial(ctx: Ctx, W: number, H: number) {
+  // The oldest station outside Sol, every part a monument: bronzed hull, the first berth kept lit, the new
+  // sections bolted on in brighter metal.
+  const S = Math.min(W, H)
+  limb(ctx, W, H, 'terran', 71)
+  const cx = W * 0.76, cy = H * 0.6, R = S * 0.28
+  const at = solarianWheel(ctx, cx, cy, R, { seed: 'alpha', gold: [176, 128, 78], spokes: 4, tube: 0.2, windows: 44 })
+  // The first docking berth: a small old arm, ringed by memorial lights.
+  const [bx, by] = at(2.4, R * 1.2)
+  ctx.fillStyle = metal(ctx, bx - 8, by - 8, bx + 8, by + 8, [150, 116, 80]); ctx.fillRect(bx - R * 0.1, by - R * 0.04, R * 0.2, R * 0.08)
+  lights(ctx, Array.from({ length: 8 }, (_, i) => { const a = i / 8 * TAU; return [bx + Math.cos(a) * R * 0.16, by + Math.sin(a) * R * 0.08] }), [255, 217, 61], 0.6)
+  // Newer modules in brighter alloy.
+  for (const a of [0.6, 1.5]) { const [x, y] = at(a, R * 1.15); ctx.fillStyle = metal(ctx, x - 8, y - 8, x + 8, y + 8, [200, 204, 212]); ctx.fillRect(x - R * 0.07, y - R * 0.05, R * 0.14, R * 0.1) }
+}
+function procyonColonial(ctx: Ctx, W: number, H: number) {
+  // Temporarily underfunded for longer than most pilots have been alive: half the windows dark, a ring
+  // section in scaffolding, and repairs done in salvaged parts that do not match.
+  const S = Math.min(W, H)
+  limb(ctx, W, H, 'arid', 83)
+  const cx = W * 0.76, cy = H * 0.6, R = S * 0.28
+  const at = solarianWheel(ctx, cx, cy, R, { seed: 'procyon', gold: [160, 140, 100], dark: 0.55, windows: 50 })
+  // A ring section under scaffolding that never comes down.
+  ctx.strokeStyle = 'rgba(220,200,160,0.85)'; ctx.lineWidth = 1.5
+  for (let i = 0; i < 7; i++) { const [x0, y0] = at(1.9 + i * 0.07, R * 0.85), [x1, y1] = at(1.9 + i * 0.07, R * 1.18); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke() }
+  { const [x0, y0] = at(1.9, R * 1.18), [x1, y1] = at(2.32, R * 1.18); ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke() }
+  // Salvaged patches in other hulls' colours.
+  const r = seeded('patch'); for (let i = 0; i < 5; i++) { const [x, y] = at(0.3 + r() * 1.4, R); ctx.fillStyle = rgba([[110, 120, 130], [150, 110, 80], [90, 100, 96]][i % 3], 1); ctx.fillRect(x - R * 0.04, y - R * 0.03, R * 0.08, R * 0.06) }
+  // The fuel tender, arriving eventually.
+  ship(ctx, W * 0.3, H * 0.2, S * 0.03, 0.5, [255, 140, 60])
+}
+
+Object.assign<Record<string, Scene>, Record<string, Scene>>(LORE, { sol_central: solCentral, sirius_observatory_station: siriusObservatory, nova_terra_central: novaTerraCentral,
+  alpha_centauri_colonial_station: alphaCentauriColonial, procyon_colonial_station: procyonColonial })
 
 const hexRgb = (hex = '') => /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)) : [45, 212, 191]
 const SCENES: Record<string, Scene> = {
