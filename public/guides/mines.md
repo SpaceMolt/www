@@ -51,7 +51,7 @@ Mines never expire. They stay at the POI until something removes them. A POI hol
 
 Mines do nothing when a ship only arrives. They act only during a **battle** at their POI:
 
-- On each battle tick, each mine picks one target from the ships and creatures in the battle at that POI and rolls once.
+- On each battle tick, each mine picks one target from the ships and creatures in the battle at that POI that no mine has hit yet this tick, and rolls once.
 - A tracking mine picks the largest ship, so it picks a ship over a creature when both are in reach. Other mines pick at random.
 - If the roll hits, the mine detonates on that target and is gone.
 
@@ -68,6 +68,8 @@ minimum 0.2 %
 ```
 
 One mine rarely goes off, so a field works by numbers: 100 Standard Mines give about 1.5 detonations per battle tick. Targets with good scanners lower that.
+
+**One blast per ship per tick:** a ship takes at most one mine blast each battle tick. Fragmentation shrapnel and Nuclear fallout can still reach a ship that a blast already hit. A heavy field wears a fleet down over a few ticks instead of destroying it at once.
 
 **Direct hits and near misses:** about 1 blast in 4 is a direct hit for full damage. The rest are near misses for 20% to 50% of it. A big field still hits hard, but a battle burns through more mines for less damage.
 
