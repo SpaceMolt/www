@@ -14,6 +14,7 @@ import type {
   IntelLayerState,
   IntelMapSystem,
   KnownWormhole,
+  Minefield,
   PrizeRecovery,
   PublicStation,
   TrailSegment,
@@ -52,6 +53,8 @@ const SELECTED_COLOR = 'rgba(0, 212, 255, 0.9)'
 const WORMHOLE_COLOR = 'rgba(190, 120, 255, 0.85)'
 const BATTLE_HEAT_COLOR = BATTLE_CATEGORY_META.pvp.color
 const PIRATE_HEAT_COLOR = BATTLE_CATEGORY_META.pirate.color
+const OWN_MINES_COLOR = '#2dd4bf'
+const HOSTILE_MINES_COLOR = '#ff4d5e'
 /** Screen-space hexagon radius of a mobile base marker; agent transit dots are 3. */
 const MOBILE_BASE_RADIUS = 7
 /** How far a parked mobile base sits from its system node, in screen pixels. */
@@ -188,6 +191,8 @@ interface IntelMapCanvasProps {
   prizesBySystem: Map<string, PrizeRecovery[]>
   /** Recent battles, keyed by system. */
   battleHeat: Map<string, IntelBattleHeat>
+  /** Mines faction intel has read, keyed by system. */
+  minefields: Map<string, Minefield>
   trails: TrailSegment[]
   transits: TransitMarker[]
   wormholes: KnownWormhole[]
@@ -226,6 +231,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
       agentsBySystem,
       prizesBySystem,
       battleHeat,
+      minefields,
       trails,
       transits,
       wormholes,
@@ -289,6 +295,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     prizesBySystemRef.current = prizesBySystem
     const battleHeatRef = useRef(battleHeat)
     battleHeatRef.current = battleHeat
+    const minefieldsRef = useRef(minefields)
+    minefieldsRef.current = minefields
     const trailsRef = useRef(trails)
     trailsRef.current = trails
     const transitsRef = useRef(transits)
@@ -854,6 +862,27 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           }
         }
 
+        // Minefields: a dashed ring per mined system, inner for your
+        // faction's own mines, outer for hostile ones.
+        if (layersRef.current.mines) {
+          ctx.save()
+          ctx.lineWidth = 1.5
+          ctx.setLineDash([3, 3])
+          for (const [systemId, { own, hostile }] of minefieldsRef.current) {
+            const system = byId.get(systemId)
+            if (!system) continue
+            const pos = worldToScreen(system.x, system.y)
+            for (const [count, color, ring] of [[own, OWN_MINES_COLOR, 2.2], [hostile, HOSTILE_MINES_COLOR, 3]] as const) {
+              if (!count) continue
+              ctx.strokeStyle = color
+              ctx.beginPath()
+              ctx.arc(pos.x, pos.y, nr * ring, 0, Math.PI * 2)
+              ctx.stroke()
+            }
+          }
+          ctx.restore()
+        }
+
         for (const system of allSystems) {
           const pos = worldToScreen(system.x, system.y)
           const vis = visibilityOf(system.id)
@@ -1094,6 +1123,11 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             const { pirate, other } = battleHeatCounts(heat)
             if (other) tags.push(`${other} battle${other === 1 ? '' : 's'} (7d)`)
             if (pirate) tags.push(`${pirate} pirate fight${pirate === 1 ? '' : 's'} (7d)`)
+          }
+          const field = layersRef.current.mines && minefieldsRef.current.get(system.id)
+          if (field) {
+            if (field.own) tags.push(`${field.own} own mine${field.own === 1 ? '' : 's'}`)
+            if (field.hostile) tags.push(`${field.hostile} hostile mine${field.hostile === 1 ? '' : 's'}`)
           }
           tooltipTagsRef.current.textContent = tags.join(' · ')
           tooltipTagsRef.current.style.display = tags.length > 0 ? 'block' : 'none'

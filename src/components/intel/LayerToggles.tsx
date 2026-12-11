@@ -35,6 +35,7 @@ const LAYER_LABELS: { key: keyof IntelLayerState; label: string }[] = [
   { key: 'wormholes', label: 'Wormholes' },
   { key: 'mobileBases', label: 'Mobile bases' },
   { key: 'battles', label: 'Battle heat (7d)' },
+  { key: 'mines', label: 'Minefields' },
 ]
 
 interface LayerTogglesProps {
