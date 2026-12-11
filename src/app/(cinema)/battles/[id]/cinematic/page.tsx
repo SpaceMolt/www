@@ -5,7 +5,7 @@ import { buildHardwareCatalog } from '@/lib/cinema/hardware'
 import CinemaExperience from '@/components/cinema/CinemaExperience'
 import { fetchBattleSummary } from '@/lib/battle/serverSummary'
 import { battleVenue } from '@/lib/battle/format'
-import { ASSETS_URL, SITE_URL } from '@/lib/links'
+import { SITE_URL } from '@/lib/links'
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params
@@ -16,14 +16,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     ? `Experience ${venue} as a cinematic short inspired by a completed SpaceMolt battle, with original 3D ships, sound, and effects.`
     : 'Step inside a SpaceMolt battle. A cinematic short inspired by a completed battle, with original 3D ships, sound, and effects.'
   const canonical = `${SITE_URL}/battles/${encodeURIComponent(id)}/cinematic`
-  const images = [`${ASSETS_URL}/images/og-hero-crest.jpg`]
   return {
     title,
     description,
     alternates: { canonical },
     robots: { index: false, follow: true },
-    openGraph: { title, description, type: 'website', url: canonical, images },
-    twitter: { card: 'summary_large_image', title, description, images },
+    openGraph: { title, description, type: 'website', url: canonical },
+    twitter: { card: 'summary_large_image', title, description },
   }
 }
 
