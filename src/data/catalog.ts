@@ -54,6 +54,8 @@ export interface RawItemEffect {
 export interface ShipCapability {
   type: string
   value: number
+  /** Names the flag on a `special_flag` capability. */
+  flag?: string
 }
 
 // ── Raw types matching the JSON shape from the game server ──────────────

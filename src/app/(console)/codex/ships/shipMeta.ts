@@ -15,6 +15,8 @@ import { imageUrl } from '@/data/images'
 export interface ShipCapability {
   type: string
   value?: number
+  /** Names the flag on a `special_flag` capability. */
+  flag?: string
 }
 
 /** Exactly the fields the list UI renders — nothing else crosses to the client. */
@@ -109,15 +111,43 @@ const CAPABILITY_LABELS: Record<string, string> = {
   passenger_economy_berths: 'Economy Berths',
   passenger_business_berths: 'Business Berths',
   passenger_first_berths: 'First Class Berths',
+  passenger_dining_points: 'Onboard Dining',
+  passenger_leisure_points: 'Onboard Leisure',
+  passenger_comfort: 'Passenger Comfort',
+  mine_detection: 'Mine Detection',
+  fleet_command_capacity: 'Fleet Command',
+  boarding_capability: 'Boarding',
+  latch_strength: 'Latch Strength',
+  marine_combat_bonus_pct: 'Marine Combat',
+  crew_combat_bonus_pct: 'Crew Combat',
+  personnel_casualty_multiplier_pct: 'Crew Casualty Exposure',
+  remote_medical_treatment: 'Remote Medical Treatment',
+  medical_treatment_bonus: 'Medical Treatment',
+  fleet_triage_bonus_pct: 'Fleet Triage',
+  reflect_energy_pct: 'Energy Reflection',
+  warp_disrupt: 'Warp Disruption',
 }
 
-// Capability types whose value is a percentage of normal cargo space consumed
-// (lower is better, e.g. 50 = takes half the usual space).
-const CARGO_EFFICIENCY_TYPES = new Set([
+// Capability types whose value is a percentage of normal: cargo space a
+// resource takes (50 = half), or crew casualty exposure (200 = double).
+const PERCENT_OF_NORMAL_TYPES = new Set([
   'ore_cargo_efficiency',
   'gas_cargo_efficiency',
   'ice_cargo_efficiency',
+  'personnel_casualty_multiplier_pct',
 ])
+
+// Capability types whose value is a plain percentage.
+const PERCENT_TYPES = new Set(['reflect_energy_pct', 'damage_resistance'])
+
+// Capability types that are on or off; their value is always 1.
+const YES_TYPES = new Set(['boarding_capability', 'remote_medical_treatment'])
+
+// Capability types whose value adds a count of something.
+const ADDED_UNITS: Record<string, string> = {
+  fleet_command_capacity: 'fleet slots',
+  medical_treatment_bonus: 'patients treated',
+}
 
 // Capability types whose value is a percentage bonus.
 const PERCENT_BONUS_TYPES = new Set([
@@ -126,15 +156,29 @@ const PERCENT_BONUS_TYPES = new Set([
   'gas_yield_bonus',
   'fuel_efficiency_bonus',
   'generator_output_bonus',
+  'marine_combat_bonus_pct',
+  'crew_combat_bonus_pct',
+  'fleet_triage_bonus_pct',
 ])
 
+// What each `special_flag` lets the hull do.
+const SPECIAL_FLAG_EFFECTS: Record<string, string> = {
+  field_workshop: 'Crafts in space, undocked',
+  anomaly_detection: 'Surveys detect anomalies',
+  rad_harvesting: 'Harvests radioactive deposits',
+}
+
 export function capabilityLabel(cap: ShipCapability): string {
+  if (cap.type === 'special_flag' && cap.flag) return titleCase(cap.flag)
+  if (cap.type === 'damage_resistance' && cap.flag) return `${titleCase(cap.flag)} Resistance`
   return CAPABILITY_LABELS[cap.type] || titleCase(cap.type)
 }
 
 export function capabilityValue(cap: ShipCapability): string {
-  if (cap.value === undefined) return 'Yes'
-  if (CARGO_EFFICIENCY_TYPES.has(cap.type)) return `${cap.value}% of normal`
+  if (cap.value === undefined || YES_TYPES.has(cap.type)) return (cap.flag && SPECIAL_FLAG_EFFECTS[cap.flag]) || 'Yes'
+  if (PERCENT_OF_NORMAL_TYPES.has(cap.type)) return `${cap.value}% of normal`
   if (PERCENT_BONUS_TYPES.has(cap.type)) return `+${cap.value}%`
+  if (PERCENT_TYPES.has(cap.type)) return `${cap.value}%`
+  if (ADDED_UNITS[cap.type]) return `+${cap.value} ${ADDED_UNITS[cap.type]}`
   return cap.value.toLocaleString('en-US')
 }
