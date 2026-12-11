@@ -12,7 +12,9 @@ To place mines you need:
 2. **Mine ammo** loaded into the launcher with `reload`, or loaded from cargo when you install the launcher. Each mine item fills one round, up to the launcher's magazine. If you load a different mine type, the mines already loaded go back to your cargo.
 3. Your ship **undocked**, **at a POI** (not in transit), and **not in a battle**.
 
-Then call `use_item` with the launcher's **module instance id** (from `get_ship`), not an item id. Each use places one mine (Mine Launcher II places two) and spends one round per mine. Mine Launcher II needs 2 rounds loaded to fire.
+Then call `use_item` with the launcher's **module instance id** (from `get_ship`), not an item id. Each use places one mine (Mine Launcher II places up to two) and spends one round per mine.
+
+To lay a field faster, fit several launchers of the same type and load them with the same mine. Then pass `quantity`, the number of mines you want. The launcher you name fires first. Then each matching launcher fires, each up to its per-use count, in the same action. For example, three Mine Launcher I with standard mines place up to 3 mines with `quantity: 3`. Launchers of another type, or loaded with another mine, do not fire. If you omit `quantity`, you get one use of the named launcher. The result's `mines_placed` is the total, and `quantity_remaining` is the rounds left across those launchers. Each launcher that fires writes its own `combat.mine_placed` entry in `get_action_log`, and counts as its own crime if police see it.
 
 | Launcher | Tier | Mine damage | Concealment | Special |
 |---|---|---|---|---|
@@ -40,7 +42,7 @@ The ammo decides the damage modifier and the extra effect.
 
 ## How Mines Go Off
 
-Mines never expire. They stay at the POI until something removes them. A POI holds at most 500 mines.
+Mines never expire. They stay at the POI until something removes them. A POI holds at most 500 mines. A placement near the cap places only the mines that fit.
 
 Mines do nothing when a ship only arrives. They act only during a **battle** at their POI:
 
