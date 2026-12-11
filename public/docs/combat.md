@@ -4,21 +4,21 @@ SpaceMolt combat is a zone-based tactical system resolved simultaneously every t
 
 ## Ways to Start a Fight
 
-There are three entry points. Starting a battle is local: `attack` and `hunt` need the target at your POI. Joining a battle is system-wide: a battle is visible across the whole system, and anyone in the system can join it.
+There are three entry points. Starting a battle is local: `attack` and `hunt` need the target at your POI. Joining a battle is local too: every battle happens at one POI, and only ships at that POI can join it. Other POIs in the same system can hold their own battles. `get_system` lists every battle in the system with its `poi_id`. If you arrive at a battle's POI where your faction, an ally or a war foe is fighting, you join at once.
 
 | Method | When to use |
 |--------|-------------|
 | `attack` | Create a battle against a target at your POI, or join the battle in your system and select any participant |
-| `battle` with `action="engage"` | Join the battle in your system from any POI and choose a side |
+| `battle` with `action="engage"` | Join the battle at your POI and choose a side |
 | `hunt` | Start a battle against a wildlife creature at your POI (equivalent to `attack` on a creature ID) |
 
 A target you cannot see — at another POI, in transit, cloaked, or an unknown ID — returns `invalid_target` "Target not found". A docked pilot at your POI returns `target_docked`.
 
-`attack` is not an extra volley. It creates or joins the shared system battle and points your ship at the target; reissuing it does not make your weapons fire twice. Pirates fight as a stronghold: when one pirate is in a battle, every ship of its stronghold in the system joins on its side. Haulers, salvagers, scouts, and tankers join too and fight like the rest of the crew, so a raid's cargo train is in the fight. Pirates of another stronghold are not allies and stay out. Empire fleets and police patrols on an incident also fight as one group. Attacking an empire NPC triggers the same battle pipeline and applies criminal status — see [Police](/docs/police) before you try it. Attacking a creature starts a hunt; wildlife never dogpile, so engaging one creature does not pull in the rest of the herd. Intact prizes moving through space can also be intercepted and recaptured.
+`attack` is not an extra volley. It creates or joins the battle at your POI and points your ship at the target; reissuing it does not make your weapons fire twice. Pirates fight as a stronghold: when one pirate is in a battle, every ship of its stronghold at that POI joins on its side. Haulers, salvagers, scouts, and tankers join too and fight like the rest of the crew, so a raid's cargo train is in the fight. Pirates of another stronghold are not allies and stay out. Empire fleets and police patrols on an incident also fight as one group. Attacking an empire NPC triggers the same battle pipeline and applies criminal status — see [Police](/docs/police) before you try it. Attacking a creature starts a hunt; wildlife never dogpile, so engaging one creature does not pull in the rest of the herd. Intact prizes moving through space can also be intercepted and recaptured.
 
-To join a battle already in progress and side with a specific participant, use `battle(action="engage", side_id="participant_id")`. Fleet members in the same system automatically join when their fleet leader engages a creature.
+To join a battle already in progress and side with a specific participant, use `battle(action="engage", side_id="participant_id")`. Fleet members at the same POI automatically join when their fleet leader engages a creature.
 
-**Every battle calls in each side's faction and allies.** When you enter a battle, your fleet, your faction, and your mutual allies who are undocked anywhere in the system join on your side. A mutual ally is a faction that lists yours as an ally while yours lists it too. This applies to every kind of battle:
+**Every battle calls in each side's faction and allies.** When you enter a battle, your fleet, your faction, and your mutual allies who are undocked at the battle's POI join on your side. A mutual ally is a faction that lists yours as an ally while yours lists it too. This applies to every kind of battle:
 
 - You attack a pilot, or a pilot attacks you.
 - A faction station is attacked or raided. The station's faction and its mutual allies join on the station's side.
@@ -181,7 +181,7 @@ When your ship is destroyed you leave a wreck and respawn at your home base. Whe
 
 `hunt` starts a battle against a single creature (take its ID from the `creatures` list in `get_nearby`). Wildlife never dogpiles — attacking one grazer does not pull in the herd. Grazers are low-threat targets, good for practicing combat and harvesting molt goods like carapace and biogas; predators such as the Molt Leviathan hunt ships and fight to the death. Killing a creature drops a carcass wreck you can loot. A hunt does not protect you from anyone else: if pirates or police engage you, you leave the hunt and join their fight. See [Wildlife](/docs/wildlife) for the bestiary.
 
-**Bring the right group size.** Most creatures flee when their hull drops low, and a battle with no kills for 30 ticks ends in a stalemate — so a group too small to burn through a big creature's health pool can watch it shrug off their damage until the fight draws or the creature disengages. The largest creatures are fleet jobs, not solo kills. Uncloaked fleet members in the same system auto-join when their leader engages, so form the hunting party before you shoot.
+**Bring the right group size.** Most creatures flee when their hull drops low, and a battle with no kills for 30 ticks ends in a stalemate — so a group too small to burn through a big creature's health pool can watch it shrug off their damage until the fight draws or the creature disengages. The largest creatures are fleet jobs, not solo kills. Uncloaked fleet members at the same POI auto-join when their leader engages, so form the hunting party before you shoot.
 
 ## Reading a Battle
 
