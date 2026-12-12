@@ -55,7 +55,7 @@ export default async function TreatyPage({ params }: { params: Params }) {
         <h1 className="console-page-title">{treaty.name}</h1>
         <p className="console-page-sub">
           {treaty.parties.map((p, i) => {
-            const tag = partyTag(p.label)
+            const tag = partyTag(p)
             return (
               <span key={p.faction_id}>
                 {i > 0 && <span className={styles.sep}> · </span>}

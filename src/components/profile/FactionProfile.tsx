@@ -12,7 +12,7 @@ import {
 } from 'lucide-react'
 import { formatCompact, formatDate, formatNumber, timeAgo } from '@/lib/format'
 import { type PublicFactionProfile, safeAccent } from '@/lib/publicProfile'
-import { kindLabel, type PublicTreaty, treatyStatus } from '@/lib/treaties'
+import { kindLabel, partyTag, type PublicTreaty, treatyStatus } from '@/lib/treaties'
 import { type factionWars, warStatus } from '@/lib/wars'
 import { FactionLink, PlayerLink } from './ProfileLink'
 import styles from './FactionProfile.module.css'
@@ -227,12 +227,32 @@ export function FactionProfile({
                 <ul className={styles.warList}>
                   {treaties.map((t) => (
                     <li key={t.id}>
-                      <Link href={`/treaties/${encodeURIComponent(t.id)}`} className={styles.warRow}>
-                        <span className={styles.inlineLink}>{t.name}</span>
+                      <div className={styles.warRow}>
+                        <Link href={`/treaties/${encodeURIComponent(t.id)}`} className={styles.inlineLink}>
+                          {t.name}
+                        </Link>
                         <span className={styles.warMeta}>
-                          {kindLabel(t)} · {t.parties.map((p) => p.label).join(', ')} · {treatyStatus(t)}
+                          {kindLabel(t)} ·{' '}
+                          {t.parties
+                            .filter((p) => partyTag(p) !== profile.tag)
+                            .map((p) => {
+                              const tag = partyTag(p)
+                              return (
+                                <span key={p.faction_id}>
+                                  {tag ? (
+                                    <FactionLink tag={tag} className={styles.inlineLink}>
+                                      {p.label}
+                                    </FactionLink>
+                                  ) : (
+                                    p.label
+                                  )}{' '}
+                                  ·{' '}
+                                </span>
+                              )
+                            })}
+                          {treatyStatus(t)}
                         </span>
-                      </Link>
+                      </div>
                     </li>
                   ))}
                 </ul>

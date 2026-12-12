@@ -6,10 +6,9 @@ const treaty = (over: Partial<PublicTreaty> = {}): PublicTreaty => ({
   kind: 'treaty',
   name: 'Accord of Sol',
   parties: [
-    { faction_id: 'f1', label: '[RED] Red Fleet' },
+    { faction_id: 'f1', tag: 'RED', label: '[RED] Red Fleet' },
     { faction_id: 'f2', label: '[BLU] Blue Line' },
   ],
-  public: true,
   clauses: [],
   status: 'active',
   created_at: '2026-12-01T12:00:00Z',
@@ -19,9 +18,13 @@ const treaty = (over: Partial<PublicTreaty> = {}): PublicTreaty => ({
 })
 
 describe('partyTag', () => {
-  it('reads the tag from a "[TAG] Name" label', () => {
-    expect(partyTag('[RED] Red Fleet')).toBe('RED')
-    expect(partyTag('Red Fleet')).toBeNull()
+  it('uses the tag field first', () => {
+    expect(partyTag({ faction_id: 'f1', tag: 'RED', label: 'Red Fleet' })).toBe('RED')
+  })
+
+  it('falls back to the tag in a "[TAG] Name" label', () => {
+    expect(partyTag({ faction_id: 'f2', label: '[BLU] Blue Line' })).toBe('BLU')
+    expect(partyTag({ faction_id: 'f3', label: 'Gone Faction' })).toBeNull()
   })
 })
 
@@ -65,6 +68,7 @@ describe('clauseTerms', () => {
     expect(clauseTerms({ type: 'docking', base_id: 'sol_base', services: ['repair', 'refuel'], fee_bps: 250, price: 0 })).toBe(
       'base sol_base · services: repair, refuel · price 0 cr · fee 2.5%',
     )
+    expect(clauseTerms({ type: 'intel_sharing', intel: 'resources' })).toBe('intel: resources')
   })
 })
 

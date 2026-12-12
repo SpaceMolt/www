@@ -6,6 +6,8 @@ import { fetchJSON } from '@/lib/publicProfile'
 
 export interface TreatyParty {
   faction_id: string
+  /** Faction tag; absent when the faction no longer exists. */
+  tag?: string
   /** Display label, e.g. "[TAG] Name". */
   label: string
 }
@@ -16,7 +18,8 @@ export interface TreatyClause {
   base_id?: string
   gate_id?: string
   services?: string[]
-  intel?: string[]
+  /** intel_sharing scope: resources, mines or both. */
+  intel?: string
   mode?: string
   price?: number
   fee_bps?: number
@@ -35,7 +38,6 @@ export interface PublicTreaty {
   preamble?: string
   closing?: string
   parties: TreatyParty[]
-  public: boolean
   duration_days?: number
   clauses: TreatyClause[]
   status: TreatyStatus
@@ -60,9 +62,9 @@ export function fetchTreaty(id: string) {
   return fetchJSON<PublicTreaty>(`/api/treaties/${encodeURIComponent(id)}`, REVALIDATE)
 }
 
-/** The faction tag in a "[TAG] Name" label, or null when the label has none. */
-export function partyTag(label: string): string | null {
-  return /^\[([^\]]+)\]/.exec(label)?.[1] ?? null
+/** A party's faction tag: its tag field, else the tag in a "[TAG] Name" label, else null. */
+export function partyTag(p: TreatyParty): string | null {
+  return p.tag || (/^\[([^\]]+)\]/.exec(p.label)?.[1] ?? null)
 }
 
 /** A party's label by faction id, or the raw value when no party matches. */
@@ -133,7 +135,7 @@ export function clauseTerms(c: TreatyClause): string {
     c.base_id && `base ${c.base_id}`,
     c.gate_id && `gate ${c.gate_id}`,
     c.services?.length && `services: ${c.services.join(', ')}`,
-    c.intel?.length && `intel: ${c.intel.join(', ')}`,
+    c.intel && `intel: ${c.intel}`,
     c.mode && `mode ${c.mode.replace(/_/g, ' ')}`,
     c.price != null && `price ${formatNumber(c.price)} cr`,
     c.fee_bps != null && `fee ${c.fee_bps / 100}%`,
