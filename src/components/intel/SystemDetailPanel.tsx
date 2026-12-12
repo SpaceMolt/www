@@ -289,9 +289,9 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
       {minePois.map((poi) => (
         <div key={`mines-${poi.id}`} className={styles.intelResourceRow}>
           <span className={styles.intelPoiName}>{poi.name}</span>
-          <span className={styles.intelMines}>
+          <span className={(poi.mines ?? []).every((m) => m.ours === m.count) ? styles.intelMinesOwn : styles.intelMines}>
             {(poi.mines ?? [])
-              .map((m) => `${m.count} ${titleCase(m.mine_type)}${m.ours ? ` (${m.ours} ours)` : ''}`)
+              .map((m) => `${m.count} ${titleCase(m.mine_type)} (${m.ours === m.count ? 'ours' : m.ours ? `${m.ours} ours, ${m.count - m.ours} hostile` : 'hostile'})`)
               .join(', ')}
             {!poi.mines_read_at_tick && ' · unverified'}
           </span>

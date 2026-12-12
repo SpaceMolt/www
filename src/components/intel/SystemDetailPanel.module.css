@@ -617,9 +617,14 @@
   text-align: right;
 }
 
-/* Matches the hostile minefield ring on the Recon map. */
+/* Match the hostile and own minefield rings on the Recon map. */
 .intelMines {
   color: #ff4d5e;
+  text-align: right;
+}
+
+.intelMinesOwn {
+  color: #2dd4bf;
   text-align: right;
 }
 
