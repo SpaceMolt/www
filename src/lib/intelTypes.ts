@@ -161,6 +161,7 @@ export interface FactionIntelSource {
   faction_id: string
   tag: string
   name: string
+  color?: string
   intel_level: number
   system_count: number
   via_ally_of?: string
@@ -171,17 +172,20 @@ export interface FactionIntelSystemSummary {
   latest_tick: number
   poi_count: number
   has_resources: boolean
-  /** Mines your own faction placed here, from the latest intel readings. Absent when none. */
+  /** Total mines placed by your factions. Absent when none. */
   own_mines?: number
+  /** Breakdown of own_mines by faction ID. Older snapshots omit this. */
+  mines_by_faction?: Record<string, number>
   /** Every other mine here, ally mines included. Absent when none. */
   hostile_mines?: number
 }
 
-/** Mines faction intel has read in one system. */
-export interface Minefield {
-  own: number
-  hostile: number
-}
+/** One row per owner in a multi-faction view, plus any hostile mines. */
+export type Minefield = {
+  count: number
+  kind: 'own' | 'hostile'
+  faction?: FactionIntelSource
+}[]
 
 export interface FactionIntel {
   sources: FactionIntelSource[]

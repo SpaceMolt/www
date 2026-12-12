@@ -225,6 +225,31 @@ export function groupPrizesBySystem(agents: IntelAgent[]): Map<string, PrizeReco
   return map
 }
 
+export function buildMinefields(
+  snapshot: Pick<IntelMapResponse, 'agents' | 'faction_intel'> | null,
+): Map<string, Minefield> {
+  const fields = new Map<string, Minefield>()
+  if (!snapshot?.faction_intel) return fields
+
+  // Intel pools can include allies and omit member factions without a facility.
+  const factions = new Set(snapshot.agents.map((a) => a.faction_id).filter(Boolean))
+  const { sources, systems } = snapshot.faction_intel
+  for (const [id, { own_mines, hostile_mines, mines_by_faction }] of Object.entries(systems)) {
+    const rows: Minefield = []
+    if (factions.size > 1 && mines_by_faction) {
+      for (const faction of sources) {
+        const count = mines_by_faction[faction.faction_id]
+        if (count && !faction.via_ally_of) rows.push({ kind: 'own', count, faction })
+      }
+    } else if (own_mines) {
+      rows.push({ kind: 'own', count: own_mines })
+    }
+    if (hostile_mines) rows.push({ kind: 'hostile', count: hostile_mines })
+    if (rows.length) fields.set(id, rows)
+  }
+  return fields
+}
+
 export function useIntelData({
   authHeaders,
   enabled,
@@ -649,15 +674,7 @@ export function useIntelData({
     [scoped],
   )
 
-  const minefields = useMemo(
-    () =>
-      new Map<string, Minefield>(
-        Object.entries(scoped?.faction_intel?.systems ?? {})
-          .filter(([, { own_mines = 0, hostile_mines = 0 }]) => own_mines + hostile_mines > 0)
-          .map(([id, { own_mines = 0, hostile_mines = 0 }]) => [id, { own: own_mines, hostile: hostile_mines }]),
-      ),
-    [scoped],
-  )
+  const minefields = useMemo(() => buildMinefields(scoped), [scoped])
 
   const agentsBySystem = useMemo(() => {
     const map = new Map<string, IntelAgent[]>()

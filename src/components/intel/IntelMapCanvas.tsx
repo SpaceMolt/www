@@ -5,7 +5,7 @@
 // props-driven: no game-state coupling, no fetching — the page supplies
 // topology, fog-of-war sets, agent positions, and trails.
 
-import { useEffect, useRef, useCallback, useImperativeHandle, useMemo, forwardRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useImperativeHandle, useMemo, forwardRef } from 'react'
 import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { visibleOnDarkMap } from '@/lib/stationPresentation'
 import type {
@@ -146,6 +146,37 @@ function fallbackFactionColor(factionId: string) {
   return `hsl(${hue} ${saturation}% ${lightness}%)`
 }
 
+/** Split the inner ring between owners. Keep a separate red ring for hostile mines. */
+export function minefieldRings(field: Minefield, isHome = false) {
+  // Leave room for the system outline even at maximum hover size.
+  const innerRadius = isHome ? 3.7 : 2.5
+  const owners = field.filter((row) => row.kind === 'own').length
+  const turn = 2 * Math.PI
+  return field.map(({ count, kind, faction }, i) => {
+    if (kind === 'hostile') {
+      return { count, label: 'Hostile', color: HOSTILE_MINES_COLOR, radius: innerRadius + 0.8, start: 0, end: turn }
+    }
+    return {
+      count,
+      label: faction ? faction.name || faction.tag || faction.faction_id : 'Own',
+      color: faction ? visibleOnDarkMap(faction.color || fallbackFactionColor(faction.faction_id)) : OWN_MINES_COLOR,
+      radius: innerRadius,
+      start: turn * i / owners,
+      end: turn * (i + 1) / owners,
+    }
+  })
+}
+
+export function MinefieldSummary({ rings }: { rings: ReturnType<typeof minefieldRings> }) {
+  return rings.map(({ color, label, count, radius, start }) => (
+    <div className={styles.mineRow} key={`${radius}-${start}`}>
+      <i aria-hidden="true" style={{ borderColor: color }} />
+      {label}
+      <span>{count} {count === 1 ? 'mine' : 'mines'}</span>
+    </div>
+  ))
+}
+
 /** Mobile base colour: owner colour, hashed faction colour, capital empire colour, else cyan. */
 function markerColor(base: PublicMobileBase, systems: Map<string, IntelMapSystem>): string {
   if (base.faction_id && !base.faction_color && !base.wrecked) return fallbackFactionColor(base.faction_id)
@@ -221,6 +252,16 @@ interface Star {
 
 type Visibility = 'explored' | 'intel' | 'unknown'
 
+function showTooltip(tooltip: HTMLDivElement, x: number, y: number) {
+  const map = tooltip.parentElement!
+  const { offsetWidth: width, offsetHeight: height } = tooltip
+  const left = x + 15 + width > map.clientWidth ? x - width - 15 : x + 15
+  const top = y + 15 + height > map.clientHeight ? y - height - 15 : y + 15
+  tooltip.style.left = Math.max(0, left) + 'px'
+  tooltip.style.top = Math.max(0, top) + 'px'
+  tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+}
+
 export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasProps>(
   function IntelMapCanvas(
     {
@@ -251,6 +292,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     const tooltipNameRef = useRef<HTMLDivElement>(null)
     const tooltipEmpireRef = useRef<HTMLDivElement>(null)
     const tooltipTagsRef = useRef<HTMLDivElement>(null)
+    const tooltipPoint = useRef({ x: 0, y: 0 })
+    const [tooltipSystem, setTooltipSystem] = useState<string>()
 
     // Mutable canvas state — the RAF loop reads these refs, not React state
     const stateRef = useRef({
@@ -281,8 +324,9 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     // Props mirrored into refs so the render loop always sees current data
     const systemsProp = useRef(systems)
     systemsProp.current = systems
-    const systemsByIdRef = useRef(new Map<string, IntelMapSystem>())
-    systemsByIdRef.current = new Map(systems.map((s) => [s.id, s]))
+    const systemsById = useMemo(() => new Map(systems.map((s) => [s.id, s])), [systems])
+    const systemsByIdRef = useRef(systemsById)
+    systemsByIdRef.current = systemsById
     const exploredRef = useRef(exploredSystems)
     exploredRef.current = exploredSystems
     const intelRef = useRef(intelSystems)
@@ -295,8 +339,15 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     prizesBySystemRef.current = prizesBySystem
     const battleHeatRef = useRef(battleHeat)
     battleHeatRef.current = battleHeat
-    const minefieldsRef = useRef(minefields)
-    minefieldsRef.current = minefields
+    const rings = useMemo(
+      () => new Map(Array.from(minefields, ([id, field]) => [
+        id, minefieldRings(field, systemsById.get(id)?.is_home),
+      ])),
+      [minefields, systemsById],
+    )
+    const minefieldsRef = useRef(rings)
+    minefieldsRef.current = rings
+    const tooltipRings = layers.mines && tooltipSystem ? rings.get(tooltipSystem) : undefined
     const trailsRef = useRef(trails)
     trailsRef.current = trails
     const transitsRef = useRef(transits)
@@ -862,21 +913,19 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           }
         }
 
-        // Minefields: a dashed ring per mined system, inner for your
-        // faction's own mines, outer for hostile ones.
+        // Minefields use the same colors as the hover tooltip.
         if (layersRef.current.mines) {
           ctx.save()
           ctx.lineWidth = 1.5
           ctx.setLineDash([3, 3])
-          for (const [systemId, { own, hostile }] of minefieldsRef.current) {
+          for (const [systemId, field] of minefieldsRef.current) {
             const system = byId.get(systemId)
             if (!system) continue
             const pos = worldToScreen(system.x, system.y)
-            for (const [count, color, ring] of [[own, OWN_MINES_COLOR, 2.2], [hostile, HOSTILE_MINES_COLOR, 3]] as const) {
-              if (!count) continue
+            for (const { color, radius, start, end } of field) {
               ctx.strokeStyle = color
               ctx.beginPath()
-              ctx.arc(pos.x, pos.y, nr * ring, 0, Math.PI * 2)
+              ctx.arc(pos.x, pos.y, nr * radius, start, end)
               ctx.stroke()
             }
           }
@@ -917,6 +966,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
 
           const systemColor = vis === 'unknown' ? UNKNOWN_COLOR : system.empire_color || DEFAULT_COLOR
           const color = systemColor
+          const outerRing = layersRef.current.mines && minefieldsRef.current.get(system.id)?.at(-1)
+          const mineRadius = outerRing ? nr * outerRing.radius : 0
 
           // Selection ring + glow
           if (isSelected) {
@@ -930,7 +981,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             ctx.strokeStyle = SELECTED_COLOR
             ctx.lineWidth = 2.5
             ctx.beginPath()
-            ctx.arc(pos.x, pos.y, nr * 2.4 + 4 * nodeScale, 0, Math.PI * 2)
+            const radius = mineRadius ? mineRadius + 4 : nr * 2.4 + 4 * nodeScale
+            ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2)
             ctx.stroke()
           }
 
@@ -1064,7 +1116,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             ctx.textBaseline = 'top'
             ctx.fillStyle =
               vis === 'intel' ? 'rgba(168, 197, 214, 0.55)' : 'rgba(168, 197, 214, 0.9)'
-            ctx.fillText(system.name, pos.x, pos.y + nr + 8)
+            const labelOffset = mineRadius ? mineRadius + (isSelected ? 8 : 4) : nr + 8
+            ctx.fillText(system.name, pos.x, pos.y + labelOffset)
           }
         }
 
@@ -1096,20 +1149,23 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
         const vis = visibilityOf(system.id)
         const agentsHere = agentsBySystemRef.current.get(system.id)
 
+        // Avoid replacing text and forcing a new layout on every pixel of movement.
         if (tooltipNameRef.current) {
-          tooltipNameRef.current.textContent = system.name
+          if (tooltipNameRef.current.textContent !== system.name) tooltipNameRef.current.textContent = system.name
           tooltipNameRef.current.style.color =
             vis === 'unknown' ? '#6b8fa3' : system.empire_color || '#e8f4f8'
         }
         if (tooltipEmpireRef.current) {
           if (system.empire && vis !== 'unknown') {
-            tooltipEmpireRef.current.textContent = EMPIRE_NAMES[system.empire] || system.empire
+            const empire = EMPIRE_NAMES[system.empire] || system.empire
+            if (tooltipEmpireRef.current.textContent !== empire) tooltipEmpireRef.current.textContent = empire
             tooltipEmpireRef.current.style.display = 'block'
           } else {
             tooltipEmpireRef.current.style.display = 'none'
           }
         }
-        if (tooltipTagsRef.current) {
+        const tooltipTags = tooltipTagsRef.current
+        if (tooltipTags) {
           const tags: string[] = []
           if (vis === 'explored' && layersRef.current.fog) tags.push('Explored')
           if (vis === 'intel') tags.push('Faction intel')
@@ -1124,17 +1180,11 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             if (other) tags.push(`${other} battle${other === 1 ? '' : 's'} (7d)`)
             if (pirate) tags.push(`${pirate} pirate fight${pirate === 1 ? '' : 's'} (7d)`)
           }
-          const field = layersRef.current.mines && minefieldsRef.current.get(system.id)
-          if (field) {
-            if (field.own) tags.push(`${field.own} own mine${field.own === 1 ? '' : 's'}`)
-            if (field.hostile) tags.push(`${field.hostile} hostile mine${field.hostile === 1 ? '' : 's'}`)
-          }
-          tooltipTagsRef.current.textContent = tags.join(' · ')
-          tooltipTagsRef.current.style.display = tags.length > 0 ? 'block' : 'none'
+          const text = tags.join(' · ')
+          if (tooltipTags.textContent !== text) tooltipTags.textContent = text
+          tooltipTags.style.display = tags.length ? 'block' : 'none'
         }
-        tooltip.style.left = mx + 15 + 'px'
-        tooltip.style.top = my + 15 + 'px'
-        tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+        showTooltip(tooltip, mx, my)
       },
       [visibilityOf],
     )
@@ -1160,10 +1210,17 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           : status
         tooltipTagsRef.current.style.display = 'block'
       }
-      tooltip.style.left = mx + 15 + 'px'
-      tooltip.style.top = my + 15 + 'px'
-      tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+      showTooltip(tooltip, mx, my)
     }, [])
+
+    // Recheck the map edges after React adds or removes faction rows.
+    useLayoutEffect(() => {
+      const { hoveredSystem, hoveredMobileBase } = stateRef.current
+      if (tooltipRef.current && (hoveredSystem || hoveredMobileBase)) {
+        const { x, y } = tooltipPoint.current
+        showTooltip(tooltipRef.current, x, y)
+      }
+    }, [tooltipRings])
 
     // ── View controls ──────────────────────────────────────────────────
 
@@ -1268,6 +1325,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           const pos = canvasCoords(e.clientX, e.clientY)
           const base = mobileBaseMarkerAt(s.mobileBaseMarkers, pos.x, pos.y, MOBILE_BASE_HIT_RADIUS)?.base ?? null
           const system = base ? null : findSystemAt(pos.x, pos.y)
+          tooltipPoint.current = pos
+          if (s.hoveredSystem?.id !== system?.id) setTooltipSystem(system?.id)
           s.hoveredMobileBase = base
           s.hoveredSystem = system
           if (base) updateMobileBaseTooltip(base, pos.x, pos.y)
@@ -1289,6 +1348,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
 
       function onMouseLeave() {
         s.isDragging = false
+        setTooltipSystem(undefined)
         s.hoveredSystem = null
         s.hoveredMobileBase = null
         if (tooltipRef.current) tooltipRef.current.className = styles.tooltip
@@ -1452,6 +1512,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           <div ref={tooltipNameRef} className={styles.tooltipName} />
           <div ref={tooltipEmpireRef} className={styles.tooltipEmpire} />
           <div ref={tooltipTagsRef} className={styles.tooltipTags} />
+          {tooltipRings && <MinefieldSummary rings={tooltipRings} />}
         </div>
 
         <div className={styles.zoomControls}>

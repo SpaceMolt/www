@@ -6,6 +6,7 @@ import {
   getStationRingStyle,
   isConnectionTrailFocused,
   isWormholeActive,
+  minefieldRings,
   shouldDimSystemForTrailFocus,
   shouldShowSystemLabel,
 } from './IntelMapCanvas'
@@ -81,6 +82,35 @@ describe('IntelMapCanvas trail focus', () => {
     const focus = buildTrailFocus([], [])
     expect(shouldDimSystemForTrailFocus(true, focus.systems, 'a', false, false)).toBe(true)
     expect(isConnectionTrailFocused(focus.connections, 'a', 'b')).toBe(false)
+  })
+})
+
+describe('IntelMapCanvas minefields', () => {
+  it('keeps both rings outside the outline of a hovered home system', () => {
+    const [own, hostile] = minefieldRings([
+      { kind: 'own', count: 4 },
+      { kind: 'hostile', count: 7 },
+    ], true)
+    const homeOutline = 6 * 1.6 * 1.5 + 4
+    expect(own.radius * 6).toBeGreaterThan(homeOutline + 2)
+    expect(hostile.radius * 6).toBeGreaterThan(own.radius * 6 + 2)
+  })
+
+  it('shares the inner ring between named factions and reserves the outer ring for hostiles', () => {
+    const amber = { faction_id: 'a', tag: 'AMBR', name: 'Amber Fleet', color: '#ffaa00', intel_level: 1, system_count: 1 }
+    const blue = { ...amber, faction_id: 'b', tag: 'BLUE', name: 'Blue Fleet', color: '#0099ff' }
+    const [a, b, hostile] = minefieldRings([
+      { kind: 'own', count: 484, faction: amber },
+      { kind: 'own', count: 1, faction: blue },
+      { kind: 'hostile', count: 7 },
+    ])
+    expect(a).toMatchObject({ label: 'Amber Fleet', color: '#ffaa00', count: 484 })
+    expect(b).toMatchObject({ label: 'Blue Fleet', color: '#0099ff', count: 1 })
+    expect(b.radius).toBe(a.radius)
+    expect(b.start).toBe(a.end)
+    expect(b.end - a.start).toBeCloseTo(2 * Math.PI)
+    expect(hostile).toMatchObject({ label: 'Hostile', color: '#ff4d5e', count: 7 })
+    expect(hostile.radius).toBeGreaterThan(a.radius)
   })
 })
 

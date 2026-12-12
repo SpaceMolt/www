@@ -20,6 +20,7 @@ import type {
   IntelEntryResource,
   IntelSystemDetailResponse,
   IntelSystemPoi,
+  Minefield,
   NearbyByPoi,
   SystemIntelEntry,
 } from '@/lib/intelTypes'
@@ -27,6 +28,7 @@ import { titleCase } from '@/lib/format'
 import { mobileBaseLabel, mobileBaseStatus, type PublicMobileBase } from '@/lib/mobileBases'
 import { factionHref, playerHref } from '@/components/profile/ProfileLink'
 import { useTranslation } from '@/i18n'
+import { minefieldRings, MinefieldSummary } from './IntelMapCanvas'
 import styles from './SystemDetailPanel.module.css'
 
 const GAME_SERVER = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'
@@ -35,6 +37,7 @@ const MARKET_ROW_LIMIT = 15
 interface SystemDetailPanelProps {
   systemId: string
   systemName?: string
+  minefield?: Minefield
   authHeaders: () => Promise<Record<string, string>>
   /** Owned agents currently in this system (from the fleet snapshot) */
   agentsInSystem: IntelAgent[]
@@ -254,11 +257,12 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
   const poiCount = entry.entry.pois?.length ?? 0
   const resourcePois = entry.entry.pois?.filter((p) => p.resources && p.resources.length > 0) ?? []
   const minePois = entry.entry.pois?.filter((p) => p.mines && p.mines.length > 0) ?? []
+  const source = entry.source_tag || entry.source_faction_id
 
   return (
     <div className={styles.intelEntry}>
       <div className={styles.intelProvenance}>
-        <span className={styles.intelTag}>{entry.source_tag}</span>
+        <span className={styles.intelTag}>{source}</span>
         <span className={styles.intelLevel}>L{entry.intel_level}</span>
         {entry.live && <span className={styles.intelLive}>live</span>}
         {entry.via_ally_of && <span className={styles.intelVia}>via ally</span>}
@@ -289,9 +293,18 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
       {minePois.map((poi) => (
         <div key={`mines-${poi.id}`} className={styles.intelResourceRow}>
           <span className={styles.intelPoiName}>{poi.name}</span>
-          <span className={(poi.mines ?? []).every((m) => m.ours === m.count) ? styles.intelMinesOwn : styles.intelMines}>
-            {(poi.mines ?? [])
-              .map((m) => `${m.count} ${titleCase(m.mine_type)} (${m.ours === m.count ? 'ours' : m.ours ? `${m.ours} ours, ${m.count - m.ours} hostile` : 'hostile'})`)
+          <span className={
+            !entry.via_ally_of && poi.mines?.every((m) => m.ours === m.count)
+              ? styles.intelMinesOwn
+              : styles.intelMines
+          }>
+            {poi.mines
+              ?.map(({ count, mine_type, ours = 0 }) => {
+                const mines = `${count} ${titleCase(mine_type)}`
+                if (ours === count) return `${mines} (by ${source})`
+                if (!ours) return `${mines} (hostile to ${source})`
+                return `${mines} (${ours} by ${source}, ${count - ours} hostile to ${source})`
+              })
               .join(', ')}
             {!poi.mines_read_at_tick && <span title="Hand-submitted: no member's ship has read these mines"> · unverified</span>}
           </span>
@@ -304,6 +317,7 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
 export function SystemDetailPanel({
   systemId,
   systemName,
+  minefield,
   authHeaders,
   agentsInSystem,
   mobileBases,
@@ -406,6 +420,16 @@ export function SystemDetailPanel({
                   see deposits, contacts and station holdings.
                 </span>
               </div>
+            )}
+
+            {minefield && (
+              <section className={styles.section}>
+                <h3 className={styles.sectionTitle}>
+                  <Hexagon size={13} />
+                  Minefields
+                </h3>
+                <MinefieldSummary rings={minefieldRings(minefield)} />
+              </section>
             )}
 
             {/* Agents here */}
