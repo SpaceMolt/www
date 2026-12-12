@@ -498,7 +498,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, input: RenderInput): 
 
   drawArena(ctx, tf, timeline, timeMs, width, height, reducedMotion)
   drawReachRings(ctx, tf, input.reachRings ?? [])
-  drawWrecks(ctx, tf, timeline, playhead, battleId, ships)
+  drawWrecks(ctx, tf, timeline, playhead, battleId)
 
   // Target line for the selected ship.
   const focusId = selectedId || hoveredId
@@ -520,17 +520,16 @@ export function renderFrame(ctx: CanvasRenderingContext2D, input: RenderInput): 
     }
   }
 
-  // Ships under effects, effects on top.
   for (const s of ships.values()) {
     if (!s.alive) continue
-    const sideSize = timeline.sides[s.meta.sideIndex]?.participantIds.length ?? 1
-    drawShip(ctx, tf, s, timeMs, hoveredId === s.meta.id, selectedId === s.meta.id, battleId, entry.tick, p, reducedMotion, sideSize)
+    drawShip(ctx, tf, s, timeMs, hoveredId === s.meta.id, selectedId === s.meta.id, reducedMotion)
   }
 
   drawAttacks(ctx, tf, ships, entry, battleId, p)
   drawKills(ctx, tf, ships, entry, battleId, p, timeline.isArena)
   drawEscapes(ctx, tf, ships, entry, p)
   drawJoins(ctx, tf, timeline, ships, entry, p)
+  drawShipLabels(ctx, tf, ships, input)
   drawFloaters(ctx, tf, ships, entry, battleId, p)
 }
 
@@ -579,13 +578,17 @@ function drawArena(
     const lx = c.x + Math.cos(la) * (r - 4)
     const ly = c.y + Math.sin(la) * (r - 4)
     ctx.font = '9px "JetBrains Mono", monospace'
-    ctx.fillStyle = 'rgba(107,143,163,0.55)'
     ctx.textAlign = 'left'
     ctx.textBaseline = 'bottom'
+    ctx.lineWidth = 2
+    ctx.strokeStyle = 'rgba(4,7,15,0.8)'
+    ctx.strokeText(RING_LABELS[z], lx + 4, ly)
+    ctx.fillStyle = '#7594a6'
     ctx.fillText(RING_LABELS[z], lx + 4, ly)
   }
 
   // Rotating dashes on the engaged ring + centre crosshair.
+  ctx.lineWidth = 1
   ctx.save()
   ctx.translate(c.x, c.y)
   ctx.rotate(timeMs * 0.00012)
@@ -597,7 +600,6 @@ function drawArena(
   ctx.restore()
 
   ctx.strokeStyle = `${accent}0.35)`
-  ctx.lineWidth = 1
   const ch = 5
   ctx.beginPath()
   ctx.moveTo(c.x - ch, c.y)
@@ -742,11 +744,7 @@ function drawShip(
   timeMs: number,
   hovered: boolean,
   selected: boolean,
-  battleId: string,
-  tick: number,
-  p: number,
   reducedMotion: boolean,
-  sideSize: number,
 ): void {
   const pos = tf.toScreen(s.pos)
   const size = shipRadius(s.meta, tf.scale)
@@ -865,7 +863,7 @@ function drawShip(
     }
   }
 
-  // --- Fixed-size HUD: bars + labels ---
+  // Fixed-size shield and hull bars.
   const barW = Math.max(26, size * 2.4)
   const barY = pos.y + size * 1.9 + 4
   if (s.snap.max_shield > 0) {
@@ -875,17 +873,40 @@ function drawShip(
   const hullColor = hullFrac > 0.55 ? '#2dd4bf' : hullFrac > 0.25 ? '#ffd93d' : '#e63946'
   drawBar(ctx, pos.x - barW / 2, barY + (s.snap.max_shield > 0 ? 5 : 0), barW, 3, hullFrac, hullColor)
 
-  // Name + class labels.
+  ctx.restore()
+}
+
+function shipNamePosition(tf: ScreenTransform, ship: SampledShip): Vec {
+  const pos = tf.toScreen(ship.pos)
+  pos.y -= shipRadius(ship.meta, tf.scale) * 1.9 + 4
+  return pos
+}
+
+// Draw labels above the effects so a paused beam cannot hide a name.
+function drawShipLabels(ctx: CanvasRenderingContext2D, tf: ScreenTransform, ships: Map<string, SampledShip>, input: RenderInput) {
+  ctx.save()
   ctx.textAlign = 'center'
   ctx.textBaseline = 'bottom'
-  ctx.font = `${hovered || selected ? '600 ' : ''}11px "JetBrains Mono", monospace`
-  ctx.fillStyle = hovered || selected ? '#e8f4f8' : 'rgba(232,244,248,0.82)'
-  ctx.fillText(s.meta.name, pos.x, pos.y - size * 1.9 - 4)
-  // Class sublabels crowd large formations; show them on focus only.
-  if (sideSize <= 4 || hovered || selected) {
-    ctx.font = '9px "JetBrains Mono", monospace'
-    ctx.fillStyle = 'rgba(107,143,163,0.75)'
-    ctx.fillText(s.meta.shipClassName, pos.x, pos.y - size * 1.9 + 7)
+  ctx.lineWidth = 3
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = '#0d1321'
+  for (const ship of ships.values()) {
+    if (!ship.alive) continue
+    const { meta } = ship
+    const { x, y: nameY } = shipNamePosition(tf, ship)
+    const focused = input.hoveredId === meta.id || input.selectedId === meta.id
+    ctx.font = focused ? '600 11px "JetBrains Mono", monospace' : '11px "JetBrains Mono", monospace'
+    ctx.strokeText(meta.name, x, nameY)
+    ctx.fillStyle = focused ? '#fff' : '#e8f4f8'
+    ctx.fillText(meta.name, x, nameY)
+
+    // Class sublabels crowd large formations. Show them on focus only.
+    const sideSize = input.timeline.sides[meta.sideIndex]?.participantIds.length ?? 1
+    if (sideSize > 4 && !focused) continue
+    ctx.font = '10px "JetBrains Mono", monospace'
+    ctx.strokeText(meta.shipClassName, x, nameY + 11)
+    ctx.fillStyle = '#a8c5d6'
+    ctx.fillText(meta.shipClassName, x, nameY + 11)
   }
 
   ctx.restore()
@@ -910,8 +931,13 @@ function drawShipBody(
     ctx.fillStyle = color
     ctx.fill()
   } else {
+    // Keep a thin dark edge outside the bright hull, even over a star.
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = 3.2
+    ctx.strokeStyle = 'rgba(4,7,15,0.9)'
+    ctx.stroke()
     const g = ctx.createLinearGradient(-size, 0, size, 0)
-    g.addColorStop(0, hexWithAlpha(color, 0.55))
+    g.addColorStop(0, hexWithAlpha(color, 0.8))
     g.addColorStop(1, color)
     ctx.fillStyle = g
     ctx.fill()
@@ -1397,7 +1423,6 @@ function drawWrecks(
   timeline: BattleTimeline,
   playhead: number,
   battleId: string,
-  ships: Map<string, SampledShip>,
 ): void {
   for (const meta of timeline.participants.values()) {
     if ((meta.fate !== 'destroyed' && meta.fate !== 'knocked_out') || meta.fateTickIndex === undefined) continue
@@ -1514,6 +1539,8 @@ function drawJoins(
 
 // --- Damage floaters ---
 
+const FLOATER_GAP = 15
+
 function drawFloaters(
   ctx: CanvasRenderingContext2D,
   tf: ScreenTransform,
@@ -1535,9 +1562,8 @@ function drawFloaters(
     const t = visualTiming.timings[idx]
     const life = (p - t.impact) / 0.4
     if (life < 0 || life > 1) return
-    const pos = tf.toScreen(to.pos)
-    const size = shipRadius(to.meta, tf.scale)
-    const rise = life * 26
+    const pos = shipNamePosition(tf, to)
+    let y = pos.y - FLOATER_GAP - life * 26
     const alpha = life < 0.7 ? 1 : (1 - life) / 0.3
     const crit = a.weapons?.some(w => w.crit_fired) ?? false
     const jx = (rand01(battleId, entry.tick, 'fjx', idx) - 0.5) * 18
@@ -1545,10 +1571,9 @@ function drawFloaters(
     if (!a.hit_success) {
       ctx.font = '10px "JetBrains Mono", monospace'
       ctx.fillStyle = `rgba(107,143,163,${(alpha * 0.9).toFixed(2)})`
-      ctx.fillText('miss', pos.x + jx, pos.y - size * 2 - rise)
+      ctx.fillText('miss', pos.x + jx, y)
       return
     }
-    let y = pos.y - size * 2 - rise
     const shieldHit = shieldRemoved(a)
     if (shieldHit > 0) {
       ctx.font = `${crit ? '700 13px' : '600 11px'} "JetBrains Mono", monospace`
@@ -1580,17 +1605,20 @@ function drawFloaters(
     const impact = visualTiming.timings[group.secondaryIndices[0]].impact
     const life = (p - impact) / 0.52
     if (life < 0 || life > 1) continue
-    const pos = tf.toScreen(anchor.pos)
+    const pos = shipNamePosition(tf, anchor)
+    // Rise with the primary hit, leaving room for shield, hull and CRIT.
+    const primaryLife = (p - visualTiming.timings[group.primaryIndex].impact) / 0.4
+    const y = pos.y - FLOATER_GAP - primaryLife * 26 - 3 * 12
     const alpha = life < 0.65 ? 1 : (1 - life) / 0.35
     const primaryCount = primary.hit_success ? 1 : 0
     const totalDamage = group.secondaryIndices.reduce((sum, index) => sum + attacks[index].final_damage, primary.final_damage)
     const label = group.kind === 'chain' ? 'CHAIN CASCADE' : group.kind === 'ammo_splash' ? 'SPLASH' : 'AREA DETONATION'
     ctx.font = '700 10px "JetBrains Mono", monospace'
     ctx.fillStyle = `rgba(255,245,220,${alpha.toFixed(2)})`
-    ctx.fillText(`${label} ×${group.secondaryIndices.length + primaryCount}`, pos.x, pos.y - 32 - life * 22)
+    ctx.fillText(`${label} ×${group.secondaryIndices.length + primaryCount}`, pos.x, y - 12)
     ctx.font = '600 9px "JetBrains Mono", monospace'
     ctx.fillStyle = hexWithAlpha(damageTypeColor(primary.damage_type), alpha * 0.9)
-    ctx.fillText(`${totalDamage.toLocaleString()} TOTAL`, pos.x, pos.y - 20 - life * 22)
+    ctx.fillText(`${totalDamage.toLocaleString()} TOTAL`, pos.x, y)
   }
 
   // Regen floaters.
@@ -1601,11 +1629,10 @@ function drawFloaters(
     if (life < 0 || life > 1) continue
     const total = r.shield_regen + r.armor_repair + (r.remote_repair ?? 0) + (r.passive_repair ?? 0)
     if (total <= 0) continue
-    const pos = tf.toScreen(s.pos)
-    const size = shipRadius(s.meta, tf.scale)
+    const pos = shipNamePosition(tf, s)
     ctx.font = '600 11px "JetBrains Mono", monospace'
     ctx.fillStyle = `rgba(94,230,168,${(1 - life).toFixed(2)})`
-    ctx.fillText(`+${total}`, pos.x, pos.y - size * 2 - life * 22)
+    ctx.fillText(`+${total}`, pos.x, pos.y - FLOATER_GAP - life * 22)
   }
 
   // Burn floaters.
@@ -1614,11 +1641,10 @@ function drawFloaters(
     if (!s) continue
     const life = (p - 0.35) / 0.4
     if (life < 0 || life > 1) continue
-    const pos = tf.toScreen(s.pos)
-    const size = shipRadius(s.meta, tf.scale)
+    const pos = shipNamePosition(tf, s)
     ctx.font = '600 10px "JetBrains Mono", monospace'
     ctx.fillStyle = `rgba(255,149,81,${(1 - life).toFixed(2)})`
-    ctx.fillText(`-${b.damage} 🔥`, pos.x + 14, pos.y - size * 1.6 - life * 20)
+    ctx.fillText(`-${b.damage} BURN`, pos.x + 14, pos.y - FLOATER_GAP - life * 20)
   }
   ctx.restore()
 }

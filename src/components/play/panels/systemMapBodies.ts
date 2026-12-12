@@ -5,7 +5,7 @@
 import type { Point } from './systemMapMath'
 
 export interface Poi {
-  id: string; name: string; type: string; class?: string
+  id: string; name: string; type: string; class?: string; description?: string
   base_id?: string; base_name?: string; base_type?: string; has_base?: boolean; ship_count?: number
   /** The base here belongs to a pirate stronghold crew. */
   stronghold?: boolean
