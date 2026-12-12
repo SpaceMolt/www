@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { ScrollText, Swords } from 'lucide-react'
+import { Megaphone, ScrollText, Swords } from 'lucide-react'
 import { formatDate } from '@/lib/format'
 import { isOpen, kindLabel, treatyStatus, type PublicTreaty } from '@/lib/treaties'
 import styles from './page.module.css'
@@ -38,7 +38,7 @@ export function TreatyList({ treaties }: { treaties: PublicTreaty[] }) {
       ) : (
         <ul className={styles.list}>
           {shown.map(t => {
-            const Icon = t.declaration_type === 'war' ? Swords : ScrollText
+            const Icon = t.declaration_type === 'war' ? Swords : t.declaration_type === 'proclamation' ? Megaphone : ScrollText
             return (
               <li key={t.id}>
                 <Link

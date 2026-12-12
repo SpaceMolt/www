@@ -32,6 +32,7 @@ describe('kindLabel', () => {
   it('names treaties and each declaration type', () => {
     expect(kindLabel(treaty())).toBe('Treaty')
     expect(kindLabel(treaty({ kind: 'declaration', declaration_type: 'war' }))).toBe('Declaration of War')
+    expect(kindLabel(treaty({ kind: 'declaration', declaration_type: 'proclamation' }))).toBe('Proclamation')
   })
 })
 

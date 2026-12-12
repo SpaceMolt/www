@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type ReactNode } from 'react'
-import { Ban, Check, ChevronDown, ChevronRight, FilePen, Flag, Gift, Reply, ScrollText, Undo2, Wallet, X, XCircle } from 'lucide-react'
+import { Ban, Check, ChevronDown, ChevronRight, FilePen, Flag, Gift, Megaphone, Reply, ScrollText, Undo2, Wallet, X, XCircle } from 'lucide-react'
 import { SpacemoltError, type FactionInfoResponse, type FactionListItem, type TreatyInfo } from '@spacemolt/lib'
 import { useAccountStore, usePlayer } from '@/lib/spacemolt'
 import { clauseTerms, treatyBlocks } from '@/lib/treaties'
@@ -11,7 +11,7 @@ import { ConfirmAction, Loading, errorMessage, shared, useAction } from '../../s
 import fp from '../FactionPanel.module.css'
 import styles from './TreatiesSection.module.css'
 import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
-import { draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, otherParty, resolveFaction, type TreatyDraft } from './treaties'
+import { draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, newClause, otherParty, resolveFaction, type TreatyDraft } from './treaties'
 
 /** Declaring war costs this much from the declaring player's wallet (gameserver WarDeclarationCost). */
 const WAR_COST = 50_000
@@ -82,6 +82,10 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       const treaty_id = builder.treaty.id
       return act('builder', () => faction.treaty_counter({ treaty_id, ...terms }), close)
     }
+    if (builder.mode === 'proclamation') {
+      const { clauses, name, preamble, closing, duration_days } = terms
+      return act('builder', () => faction.treaty_declare({ declaration_type: 'proclamation', clauses, name, preamble, closing, duration_days }), close)
+    }
     if (builder.mode === 'grant') {
       const { clauses, public: isPublic } = terms
       return act('builder', () => faction.treaty_declare({ target_faction_id: targetId, declaration_type: 'grant', clauses, public: isPublic }), close)
@@ -91,7 +95,8 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
 
   const openBuilder = (mode: BuilderMode, treaty?: TreatyInfo) => {
     if (treaty) onTarget(otherParty(treaty, info.id).label)
-    setBuilder({ mode, treaty, draft: treaty ? draftFromTreaty(treaty, info.id) : emptyDraft() })
+    const draft = treaty ? draftFromTreaty(treaty, info.id) : emptyDraft()
+    setBuilder({ mode, treaty, draft: mode === 'proclamation' ? { ...draft, clauses: [newClause('free_text')] } : draft })
   }
 
   const declare = (declaration_type: 'war' | 'embargo') => act(`declare:${declaration_type}`, () => faction.treaty_declare({
@@ -106,7 +111,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
         <ScrollText size={12} /> {t.name}
       </button>
       <span className={styles.meta}>
-        {otherParty(t, info.id).label} · {t.kind === 'declaration' ? titleCase(t.declaration_type ?? 'declaration') : `v${t.version}`} · {t.clauses.length} clause{t.clauses.length === 1 ? '' : 's'}
+        {t.declaration_type === 'proclamation' ? 'To all' : otherParty(t, info.id).label} · {t.kind === 'declaration' ? titleCase(t.declaration_type ?? 'declaration') : `v${t.version}`} · {t.clauses.length} clause{t.clauses.length === 1 ? '' : 's'}
         {t.kind === 'treaty' && ` · ${t.public ? 'public' : 'private'}`}
         {t.ends_at ? ` · ends ${formatDateTime(t.ends_at)}` : t.status === 'active' && t.kind === 'treaty' ? ' · indefinite' : ''}
       </span>
@@ -148,7 +153,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
     return (
       <>
         {factionOptions}
-        <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} target={target} onTarget={onTarget}
+        <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} usName={info.name} target={target} onTarget={onTarget}
           wars={info.wars ?? []} busy={busy === 'builder'} onSubmit={submitBuilder} onCancel={() => setBuilder(null)} />
       </>
     )
@@ -189,6 +194,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
           <div className={styles.actions}>
             <ActionButton label="Propose Treaty" icon={<FilePen size={12} />} onClick={() => openBuilder('propose')} size="sm" />
             <ActionButton label="Declare Grant" icon={<Gift size={12} />} onClick={() => openBuilder('grant')} disabled={!target.trim()} variant="secondary" size="sm" />
+            <ActionButton label="Proclaim" icon={<Megaphone size={12} />} onClick={() => openBuilder('proclamation')} variant="secondary" size="sm" />
           </div>
           <input className={fp.input} placeholder="Reason (optional, for war or embargo)" aria-label="Declaration reason" maxLength={2000}
             value={reason} onChange={(e) => setReason(e.target.value)} />
