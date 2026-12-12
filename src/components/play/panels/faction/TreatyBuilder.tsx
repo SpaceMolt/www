@@ -1,0 +1,250 @@
+'use client'
+
+import { useState } from 'react'
+import { Plus, Send, Trash2, X } from 'lucide-react'
+import type { FactionWarInfo } from '@spacemolt/lib'
+import { useStations } from '@/lib/spacemolt'
+import { ActionButton } from '../../ActionButton'
+import { shared } from '../../shared'
+import fp from '../FactionPanel.module.css'
+import styles from './TreatiesSection.module.css'
+import {
+  CLAUSES, CLAUSE_TYPES, INTEL_SCOPES, SAMPLES, SERVICES,
+  newClause, showsField, validateDraft, warId,
+  type ClauseDraft, type ClauseType, type Grantor, type TreatyDraft,
+} from './treaties'
+
+export type BuilderMode = 'propose' | 'counter' | 'grant'
+
+const GRANTOR_LABELS: Record<Grantor, string> = { us: 'We give', them: 'They give', both: 'Both give' }
+
+const PRICE_LABELS: Partial<Record<ClauseType, string>> = {
+  facility_building: 'Rent per cycle',
+  facility_use: 'Price per run',
+  fuel: 'Max price per fuel unit',
+  repair_price: 'Max price per hull point',
+  gate_access: 'Toll per ship (0 = free)',
+}
+
+const MODE_LABELS: Record<string, string> = {
+  free: 'free', rate: 'rate (set rent)', normal: 'normal rent', price: 'at a price', bunker: 'free from bunker',
+}
+
+interface BuilderProps {
+  mode: BuilderMode
+  initial: TreatyDraft
+  us: { id: string; tag: string }
+  /** Target as typed; fixed for a counter. */
+  target: string
+  onTarget: (target: string) => void
+  wars: FactionWarInfo[]
+  busy: boolean
+  onSubmit: (draft: TreatyDraft) => void
+  onCancel: () => void
+}
+
+/** The clause builder for propose, counter and grant. It checks the server's rules before sending. */
+export function TreatyBuilder({ mode, initial, us, target, onTarget, wars, busy, onSubmit, onCancel }: BuilderProps) {
+  const [draft, setDraft] = useState(initial)
+  const [adding, setAdding] = useState<ClauseType>('docking')
+  const [errors, setErrors] = useState<string[]>([])
+  const stations = useStations().data ?? []
+  const want = target.trim().toLowerCase()
+  const ourStations = stations.filter((s) => s.faction_id === us.id)
+  const theirStations = stations.filter((s) => want && (s.faction_id?.toLowerCase() === want || s.faction_tag?.toLowerCase() === want))
+  const grantOnly = mode === 'grant'
+  const types = CLAUSE_TYPES.filter((t) => !grantOnly || CLAUSES[t].grantable)
+  const set = (fields: Partial<TreatyDraft>) => setDraft({ ...draft, ...fields })
+  const setClause = (i: number, fields: Partial<ClauseDraft>) =>
+    set({ clauses: draft.clauses.map((c, j) => (j === i ? { ...c, ...fields } : c)) })
+
+  const submit = () => {
+    const found = [...(target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(draft, { grantOnly })]
+    setErrors(found)
+    if (found.length === 0) onSubmit(draft)
+  }
+
+  const sample = (key: string) => {
+    const war = wars.find((w) => [w.target_faction_id, w.target_faction_tag].some((v) => v.toLowerCase() === want)) ?? wars[0]
+    const next = SAMPLES.find((s) => s.key === key)?.draft({ ourStation: ourStations[0]?.base_id ?? '', war })
+    if (next) setDraft(next)
+    if (key === 'peace' && war && !target.trim()) onTarget(war.target_faction_tag)
+  }
+
+  return (
+    <div className={fp.form}>
+      <div className={fp.field}>
+        <label className={fp.label} htmlFor="treaty-target">Target faction</label>
+        <input id="treaty-target" className={fp.input} list="treaty-factions" placeholder="Tag, name or ID" value={target}
+          disabled={mode === 'counter'} onChange={(e) => onTarget(e.target.value)} />
+      </div>
+
+      {mode === 'propose' && (
+        <div className={styles.inline}>
+          <span className={styles.meta}>Start from a sample:</span>
+          {SAMPLES.map((s) => (
+            <button key={s.key} className={shared.subtleBtn} onClick={() => sample(s.key)} type="button">{s.label}</button>
+          ))}
+        </div>
+      )}
+
+      {!grantOnly && (
+        <>
+          <div className={fp.field}>
+            <label className={fp.label} htmlFor="treaty-name">Name</label>
+            <input id="treaty-name" className={fp.input} maxLength={100} placeholder="Blank: Treaty of A and B" value={draft.name} onChange={(e) => set({ name: e.target.value })} />
+          </div>
+          <div className={fp.field}>
+            <label className={fp.label} htmlFor="treaty-preamble">Preamble (optional)</label>
+            <textarea id="treaty-preamble" className={fp.textarea} rows={2} value={draft.preamble} onChange={(e) => set({ preamble: e.target.value })} />
+          </div>
+          <div className={fp.field}>
+            <label className={fp.label} htmlFor="treaty-closing">Closing (optional)</label>
+            <textarea id="treaty-closing" className={fp.textarea} rows={2} value={draft.closing} onChange={(e) => set({ closing: e.target.value })} />
+          </div>
+          <div className={styles.inline}>
+            <label className={fp.checkLabel}>
+              <input type="checkbox" checked={draft.public} onChange={(e) => set({ public: e.target.checked })} /> Public once signed
+            </label>
+            <input className={fp.input} type="number" min={0} max={3650} placeholder="Days (blank = indefinite)" aria-label="Duration in days"
+              value={draft.duration} onChange={(e) => set({ duration: e.target.value })} />
+          </div>
+        </>
+      )}
+      {grantOnly && (
+        <label className={fp.checkLabel}>
+          <input type="checkbox" checked={draft.public} onChange={(e) => set({ public: e.target.checked })} /> Public
+        </label>
+      )}
+
+      <div className={fp.label}>Clauses ({draft.clauses.length}/30)</div>
+      {draft.clauses.map((c, i) => (
+        <ClauseEditor key={i} index={i} clause={c} grantOnly={grantOnly} ourStations={ourStations} theirStations={theirStations}
+          wars={wars} onChange={(fields) => setClause(i, fields)} onRemove={() => set({ clauses: draft.clauses.filter((_, j) => j !== i) })} />
+      ))}
+      <div className={styles.inline}>
+        <select className={fp.select} aria-label="Clause type" value={adding} onChange={(e) => setAdding(e.target.value as ClauseType)}>
+          {types.map((t) => <option key={t} value={t}>{CLAUSES[t].label}</option>)}
+        </select>
+        <ActionButton label="Add Clause" icon={<Plus size={12} />} variant="secondary" size="sm"
+          onClick={() => set({ clauses: [...draft.clauses, newClause(adding, grantOnly ? { grantor: 'us' } : {})] })} />
+      </div>
+
+      {errors.length > 0 && <ul className={styles.errors} role="alert">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
+      <div className={fp.formActions}>
+        <ActionButton label={{ propose: 'Propose Treaty', counter: 'Send Counter', grant: 'Declare Grant' }[mode]} icon={<Send size={12} />}
+          onClick={submit} loading={busy} size="sm" />
+        <ActionButton label="Cancel" icon={<X size={12} />} onClick={onCancel} variant="secondary" size="sm" />
+      </div>
+    </div>
+  )
+}
+
+interface StationOption { base_id: string; name: string; system_name: string }
+
+interface ClauseEditorProps {
+  index: number
+  clause: ClauseDraft
+  grantOnly: boolean
+  ourStations: StationOption[]
+  theirStations: StationOption[]
+  wars: FactionWarInfo[]
+  onChange: (fields: Partial<ClauseDraft>) => void
+  onRemove: () => void
+}
+
+/** One clause: exactly the fields its type takes. */
+function ClauseEditor({ index, clause: c, grantOnly, ourStations, theirStations, wars, onChange, onRemove }: ClauseEditorProps) {
+  const spec = CLAUSES[c.type]
+  const grantors: Grantor[] = spec.grantor === 'required' ? ['us', 'them'] : ['us', 'them', 'both']
+  const show = (field: Parameters<typeof showsField>[1]) => showsField(c, field)
+  const listId = `treaty-their-stations-${index}`
+
+  return (
+    <div className={styles.clause}>
+      <div className={styles.clauseHead}>
+        <span>{index + 1}. {spec.label}</span>
+        {!grantOnly && spec.grantor !== 'none' && (
+          <select className={fp.roleSelect} aria-label="Grantor" value={c.grantor} onChange={(e) => onChange({ grantor: e.target.value as Grantor })}>
+            {grantors.map((g) => <option key={g} value={g}>{GRANTOR_LABELS[g]}</option>)}
+          </select>
+        )}
+        <button className={shared.iconBtn} onClick={onRemove} title="Remove clause" aria-label={`Remove clause ${index + 1}`} type="button">
+          <Trash2 size={11} />
+        </button>
+      </div>
+
+      {show('base') && (c.grantor === 'us' ? (
+        <select className={fp.select} aria-label="Station" value={c.base_id} onChange={(e) => onChange({ base_id: e.target.value })}>
+          <option value="">All our stations</option>
+          {ourStations.map((s) => <option key={s.base_id} value={s.base_id}>{s.name} ({s.system_name})</option>)}
+        </select>
+      ) : (
+        <>
+          <input className={fp.input} list={listId} placeholder="Base ID (blank = all their stations)" aria-label="Station base ID"
+            value={c.base_id} onChange={(e) => onChange({ base_id: e.target.value })} />
+          <datalist id={listId}>
+            {theirStations.map((s) => <option key={s.base_id} value={s.base_id}>{s.name}</option>)}
+          </datalist>
+        </>
+      ))}
+
+      {show('gate') && (
+        <input className={fp.input} placeholder="Gate base ID (blank = all gates)" aria-label="Gate base ID"
+          value={c.gate_id} onChange={(e) => onChange({ gate_id: e.target.value })} />
+      )}
+
+      {show('services') && (
+        <div className={fp.permissionGrid}>
+          {SERVICES.map((svc) => (
+            <label key={svc} className={fp.checkLabel}>
+              <input type="checkbox" checked={c.services.includes(svc)}
+                onChange={(e) => onChange({ services: e.target.checked ? [...c.services, svc] : c.services.filter((x) => x !== svc) })} />
+              {svc.replace(/_/g, ' ')}
+            </label>
+          ))}
+        </div>
+      )}
+
+      {show('intel') && (
+        <select className={fp.select} aria-label="Intel scope" value={c.intel} onChange={(e) => onChange({ intel: e.target.value as ClauseDraft['intel'] })}>
+          {INTEL_SCOPES.map((s) => <option key={s} value={s}>{s === 'both' ? 'resources and mines' : s}</option>)}
+        </select>
+      )}
+
+      {(show('mode') || show('price') || show('fee') || show('credits')) && (
+        <div className={styles.inline}>
+          {show('mode') && (
+            <select className={fp.select} aria-label="Mode" value={c.mode} onChange={(e) => onChange({ mode: e.target.value as ClauseDraft['mode'] })}>
+              {spec.modes?.map((m) => <option key={m} value={m}>{MODE_LABELS[m]}</option>)}
+            </select>
+          )}
+          {show('price') && (
+            <input className={fp.input} type="number" min={spec.modes ? 1 : 0} placeholder={PRICE_LABELS[c.type]} aria-label={PRICE_LABELS[c.type]}
+              value={c.price} onChange={(e) => onChange({ price: e.target.value })} />
+          )}
+          {show('fee') && (
+            <input className={fp.input} type="number" min={0} max={10} step={0.01} placeholder="Max market fee % (0-10)" aria-label="Max market fee percent"
+              value={c.fee_percent} onChange={(e) => onChange({ fee_percent: e.target.value })} />
+          )}
+          {show('credits') && (
+            <input className={fp.input} type="number" min={1} placeholder={c.type === 'tribute' ? 'Credits per game day' : 'Credits at signing'} aria-label="Credits"
+              value={c.credits} onChange={(e) => onChange({ credits: e.target.value })} />
+          )}
+        </div>
+      )}
+
+      {show('war') && (
+        <select className={fp.select} aria-label="War to end" value={c.war_id} onChange={(e) => onChange({ war_id: e.target.value })}>
+          <option value="">Pick one of our wars</option>
+          {wars.map((w) => <option key={w.target_faction_id} value={warId(w)}>vs [{w.target_faction_tag}] {w.target_faction_name}</option>)}
+        </select>
+      )}
+
+      {show('text') && (
+        <textarea className={fp.textarea} rows={2} maxLength={2000} aria-label="Clause text"
+          placeholder={c.type === 'free_text' ? 'The term, in your words' : 'Optional wording'} value={c.text} onChange={(e) => onChange({ text: e.target.value })} />
+      )}
+    </div>
+  )
+}

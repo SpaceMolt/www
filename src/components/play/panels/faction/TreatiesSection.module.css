@@ -1,0 +1,159 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.groupTitle {
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--chrome-silver);
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.45rem 0.55rem;
+  background: rgba(0, 212, 255, 0.04);
+  border: 1px solid rgba(0, 212, 255, 0.14);
+  border-radius: 4px;
+}
+
+.rowHostile {
+  border-color: rgba(230, 57, 70, 0.3);
+  background: rgba(230, 57, 70, 0.05);
+}
+
+.rowHead {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--star-white);
+  font-family: var(--font-space-grotesk), 'Space Grotesk', sans-serif;
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rowHead:focus-visible {
+  outline: 1px solid var(--plasma-cyan);
+}
+
+.meta {
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--chrome-silver);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* Formal text, after the /treaties/[id] page document. */
+.document {
+  padding: 0.75rem 0.85rem;
+  background: linear-gradient(180deg, rgba(0, 212, 255, 0.05), transparent 40%), rgba(10, 14, 23, 0.6);
+  border: 1px solid rgba(0, 212, 255, 0.18);
+  border-radius: 4px;
+  font-size: 0.78rem;
+  line-height: 1.6;
+  color: var(--chrome-silver);
+}
+
+.document p {
+  margin: 0 0 0.6rem;
+  white-space: pre-line;
+}
+
+.docTitle {
+  margin: 0 0 0.5rem;
+  text-align: center;
+  font-family: var(--font-orbitron), 'Orbitron', sans-serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  color: var(--star-white);
+}
+
+.docSubtitle {
+  text-align: center;
+  font-style: italic;
+}
+
+.docArticle {
+  font-family: var(--font-orbitron), 'Orbitron', sans-serif;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--plasma-cyan);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+}
+
+.table th,
+.table td {
+  padding: 0.2rem 0.35rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.clause {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--hull-grey);
+  border-radius: 4px;
+}
+
+.clauseHead {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--plasma-cyan);
+}
+
+.clauseHead > :last-child {
+  margin-left: auto;
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.inline > input,
+.inline > select {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+
+.errors {
+  margin: 0;
+  padding-left: 1rem;
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.68rem;
+  color: var(--claw-red);
+}

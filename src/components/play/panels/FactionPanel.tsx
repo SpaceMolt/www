@@ -1,13 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useReducer } from 'react'
-import { Users, Flag, Shield, UserPlus, UserMinus, Swords, RefreshCw, Radar, DoorOpen, Trash2, Plus, Eye, Crown, X, LogIn, Satellite, Undo2, KeyRound, Settings2, Warehouse, Target, Landmark } from 'lucide-react'
+import { Users, Flag, Shield, UserPlus, UserMinus, Swords, RefreshCw, Radar, DoorOpen, Trash2, Plus, Eye, Crown, X, LogIn, Satellite, Undo2, KeyRound, Settings2, Warehouse, Target, Landmark, ScrollText } from 'lucide-react'
 import type {
   FactionGetInvitesResponse,
   FactionInfoResponse,
   FactionListResponse,
   FactionRoomsResponse,
   FactionVisitRoomResponse,
+  TreatyInfo,
 } from '@spacemolt/lib'
 import { useAccountStore, useCommandMutation, useLocationState, usePlayer } from '@/lib/spacemolt'
 import { usePlay } from '../PlayProvider'
@@ -22,6 +23,8 @@ import { EditFactionSection } from './faction/EditFactionSection'
 import { GaragesSection } from './faction/GaragesSection'
 import { MissionsSection } from './faction/MissionsSection'
 import { TreasurySection } from './faction/TreasurySection'
+import { TreatiesSection } from './faction/TreatiesSection'
+import { intelSources } from './faction/treaties'
 import { FACTION_PAGE_SIZE } from './faction/factionAdmin'
 import { useFactionService } from './faction/useFactionService'
 import { roleCan, type FactionPermission } from '../hooks/useGates'
@@ -37,6 +40,8 @@ type FactionRelation = NonNullable<FactionInfoResponse['allies']>[number]
 // Panel state — single reducer instead of 27 useState hooks
 interface PanelState {
   factionInfo: FactionInfoResponse | null
+  /** treaty_list; null until loaded. */
+  treaties: TreatyInfo[] | null
   loadingInfo: boolean
   factionList: FactionListEntry[]
   listOffset: number
@@ -71,7 +76,7 @@ interface PanelState {
 }
 
 const INITIAL_STATE: PanelState = {
-  factionInfo: null, loadingInfo: false,
+  factionInfo: null, treaties: null, loadingInfo: false,
   factionList: [], listOffset: 0, listTotal: 0, membersOffset: 0, confirming: null, listLoaded: false, loadingList: false,
   createName: '', createTag: '', creating: false,
   inviteTarget: '', inviting: false,
@@ -135,27 +140,41 @@ export function FactionPanel() {
     }
   }, [store, reportError, hasFaction, s.membersOffset])
 
+  const loadTreaties = useCallback(async () => {
+    if (!hasFaction) return
+    try {
+      const res = await store.account.commands.spacemolt_faction.treaty_list()
+      set({ treaties: res.structuredContent?.treaties ?? [] })
+    } catch (err) {
+      reportError(err)
+    }
+  }, [store, reportError, hasFaction])
+
   useEffect(() => {
     if (hasFaction) {
       loadFactionInfo()
     } else {
-      set({ factionInfo: null })
+      set({ factionInfo: null, treaties: null })
     }
   }, [loadFactionInfo, hasFaction])
+
+  useEffect(() => { void loadTreaties() }, [loadTreaties])
+
+  const reloadAll = useCallback(() => Promise.all([loadFactionInfo(), loadTreaties()]), [loadFactionInfo, loadTreaties])
 
   // Other players' diplomacy and mobile-base moves change faction_info. The server sends no push
   // when a member joins or leaves, so the roster also reloads when the panel opens (mount) and
   // when the browser tab becomes visible again.
   useEffect(() => {
     if (!hasFaction) return
-    const offs = FACTION_PUSHES.map((push) => store.account.on(push, () => { void loadFactionInfo() }))
-    const onVisible = () => { if (document.visibilityState === 'visible') void loadFactionInfo() }
+    const offs = FACTION_PUSHES.map((push) => store.account.on(push, () => { void reloadAll() }))
+    const onVisible = () => { if (document.visibilityState === 'visible') void reloadAll() }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       offs.forEach((off) => off())
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [store, loadFactionInfo, hasFaction])
+  }, [store, reloadAll, hasFaction])
 
   const handleCreateFaction = useCallback(async () => {
     if (!s.createName.trim() || !s.createTag.trim()) return
@@ -343,7 +362,7 @@ export function FactionPanel() {
         hasFaction ? (
           <button
             className={shared.refreshBtn}
-            onClick={loadFactionInfo}
+            onClick={reloadAll}
             title="Refresh faction info"
             disabled={s.loadingInfo}
           >
@@ -510,8 +529,21 @@ export function FactionPanel() {
             </>
           )}
 
+          {s.factionInfo && (
+            <>
+              <Section title="Treaties" icon={<ScrollText size={12} />} defaultOpen={false}>
+                <TreatiesSection info={s.factionInfo} treaties={s.treaties} canDiplomacy={canDiplomacy} target={s.diplomacyTarget}
+                  onTarget={(diplomacyTarget) => set({ diplomacyTarget })} factions={s.factionList} onChanged={reloadAll} />
+              </Section>
+              <div className={styles.divider} />
+            </>
+          )}
+
           <Section title="Intel" icon={<Radar size={12} />} defaultOpen={false}>
-            <IntelSection allies={s.factionInfo?.allies ?? []} />
+            <IntelSection sources={{
+              system: intelSources(s.treaties ?? [], player?.faction_id ?? '', 'intel_sharing'),
+              trade: intelSources(s.treaties ?? [], player?.faction_id ?? '', 'trade_intel_sharing'),
+            }} />
           </Section>
 
           <div className={styles.divider} />
