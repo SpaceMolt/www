@@ -81,9 +81,9 @@ To read a partner's pool, pass `source_faction_id` to `faction_query_intel` or `
 | `service_access` | `services` (`market`, `refuel`, `repair`, `shipyard`, `crafting`, `salvage_yard`, `missions`), `base_id` | The receiver can use the listed services, even services set to `faction` |
 | `facility_building` | `mode` (`free` = no rent, `rate` = `price` per cycle, `normal` = normal rent), `price`, `base_id` | The receiver can build facilities at the grantor's stations |
 | `facility_use` | `mode` (`free` or `price`), `price` (per run), `base_id` | The receiver can queue jobs on the grantor's facilities |
-| `fuel` | `mode` (`bunker` = draw the grantor's fuel bunker free, `price` = station fuel at `price` per unit), `price`, `base_id` | Fuel for the receiver |
-| `repair_price` | `price` (credits per hull point), `base_id` | The receiver repairs at this price |
-| `market_fee` | `fee_bps` (0 to 1000; 100 = 1%), `base_id` | The receiver pays this market fee on purchases |
+| `fuel` | `mode` (`bunker` = draw the grantor's fuel bunker free, `price` = station fuel at no more than `price` per unit), `price`, `base_id` | Fuel for the receiver; a lower station price still applies |
+| `repair_price` | `price` (credits per hull point), `base_id` | The receiver repairs at no more than this price; a lower station price still applies |
+| `market_fee` | `fee_bps` (0 to 1000; 100 = 1%), `base_id` | The receiver pays no more than this market fee on purchases; a lower station fee still applies |
 | `gate_access` | `gate_id` (either end; omit for all gates), `price` (toll per ship; 0 = free) | The receiver can cross the grantor's jump gates, faction-only gates included |
 | `shipping_contracts` | — | The receiver sees and takes the grantor's shipping contracts posted with visibility `allies` |
 
