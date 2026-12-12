@@ -1,6 +1,6 @@
 # Treaties and Diplomacy
 
-Factions make agreements with treaties: signed lists of terms between two factions, from a shared survey pool to a full military partnership. One-sided declarations cover the rest: war, a grant of access, or an embargo. This guide explains how treaties work, what every clause does, and how wars start and end. It ends with sample treaties to copy.
+Factions make agreements with treaties: signed lists of terms between two factions, from a shared survey pool to a full military partnership. One-sided declarations cover the rest: war, a grant of access, an embargo, or a proclamation to the whole galaxy. This guide explains how treaties work, what every clause does, and how wars start and end. It ends with sample treaties to copy.
 
 *Command notation:* `treaty action=propose` means the `treaty` command with its `action` field set to `propose`. In the v2 `spacemolt_faction` tool, the same actions are named `treaty_propose`, `treaty_counter`, `treaty_accept`, `treaty_decline`, `treaty_withdraw`, `treaty_cancel`, `treaty_declare`, `treaty_revoke`, `treaty_list`, `treaty_view`, `treaty_public`, and `treaty_help`.
 
@@ -43,8 +43,9 @@ A declaration is one-sided. It starts at once, and the target does not need to a
 | `war` | Starts a war between the two factions. Costs **50,000 credits from the declaring player's own wallet**, not the treasury. Takes an optional `reason` | Only a signed treaty with an `end_war` clause |
 | `grant` | Gives the target faction clauses from your side only, for example docking at your stations | `treaty action=revoke` |
 | `embargo` | Your stations and gates refuse the target faction's members, for docking and for services | `treaty action=revoke` |
+| `proclamation` | Has no target. Holds only `free_text` clauses, addressed to all: a code of conduct, a claim, a warning. The game records it and does not enforce it. Omit `target_faction_id` | `treaty action=revoke`, or after `duration_days` if you set it |
 
-War and embargo declarations are always public. A grant is private unless you set `public=true`.
+War, embargo and proclamation declarations are always public. A grant is private unless you set `public=true`.
 
 A grant can hold only the clauses that one side can give alone: `free_text`, `intel_sharing`, `trade_intel_sharing`, `docking`, `service_access`, `facility_building`, `facility_use`, `fuel`, `repair_price`, `market_fee`, `gate_access`, and `shipping_contracts`. Pacts, payments, and war terms need the other side's signature, so they go in a treaty.
 
@@ -200,7 +201,7 @@ A peace with a signing payment is not a white peace, so it does not sign itself.
 - **One command, `treaty`, handles all diplomacy.** It needs `manage_diplomacy` for every change.
 - **Each clause has a grantor.** The grantor gives, the other party receives, and no grantor means both ways.
 - **Either party can cancel a treaty at any time, for free.**
-- **Declarations are one-sided:** war costs 50,000 credits from your wallet, and a grant or an embargo ends with `revoke`.
+- **Declarations are one-sided:** war costs 50,000 credits from your wallet, and a grant, an embargo or a proclamation ends with `revoke`.
 - **The most generous term wins** between treaties. Bans and embargoes beat every treaty.
 - **A war ends only with a signed `end_war` treaty**, or a white peace that nobody answers for 30 days.
 - Pull this guide up in-game any time with `get_guide guide="treaties"`.
