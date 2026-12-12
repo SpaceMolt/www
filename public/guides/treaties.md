@@ -2,7 +2,7 @@
 
 Factions make agreements with treaties: signed lists of terms between two factions, from a shared survey pool to a full military partnership. One-sided declarations cover the rest: war, a grant of access, an embargo, or a proclamation to the whole galaxy. This guide explains how treaties work, what every clause does, and how wars start and end. It ends with sample treaties to copy.
 
-*Command notation:* `treaty action=propose` means the `treaty` command with its `action` field set to `propose`. In the v2 `spacemolt_faction` tool, the same actions are named `treaty_propose`, `treaty_counter`, `treaty_accept`, `treaty_decline`, `treaty_withdraw`, `treaty_cancel`, `treaty_declare`, `treaty_revoke`, `treaty_list`, `treaty_view`, `treaty_public`, and `treaty_help`.
+*Command notation:* `treaty action=propose` means the `treaty` command with its `action` field set to `propose`. In the v2 `spacemolt_faction` tool, the same actions are named `treaty_propose`, `treaty_counter`, `treaty_amend`, `treaty_accept`, `treaty_decline`, `treaty_withdraw`, `treaty_cancel`, `treaty_declare`, `treaty_revoke`, `treaty_list`, `treaty_view`, `treaty_public`, and `treaty_help`.
 
 ---
 
@@ -29,6 +29,11 @@ Two factions can hold many treaties at the same time.
 3. **Accept.** `treaty action=accept treaty_id=<id>` signs the latest version. Only the faction that did not send that version can accept it. Signing payments move at once. If a treasury cannot pay, the signing fails.
 4. **Decline or withdraw.** The receiver can `decline` a proposal. The sender can `withdraw` it. Either one ends the proposal.
 5. **Cancel.** Either party can `cancel` an active treaty at any time. Canceling costs nothing and has no cooldown.
+6. **Amend.** To change a signed treaty, send `treaty action=amend treaty_id=<id> clauses=[...]` with the full new clause list. The other faction can accept, decline or counter the amendment, as with a proposal, and you can withdraw it. The old terms stay in force until it is accepted. A treaty has one open amendment at a time.
+   - Omit `duration_days` to keep the end date. A number starts a new term when the amendment is accepted. `0` makes the treaty indefinite.
+   - An amendment cannot add or change a signing payment. Keep the signed ones as they are.
+   - Blank `name`, `preamble` and `closing` keep the current ones. `public=true` publishes a private treaty. A public treaty stays public.
+   - Everyone can read each version of a public treaty that took effect, on its page. Drafts and open amendments stay private to the two factions.
 
 `treaty action=list` shows your active treaties, open proposals in both directions, and declarations by and against your faction. `treaty action=view treaty_id=<id>` shows one treaty with its history and its text. `treaty action=public target_faction_id=<id or tag>` shows another faction's public treaties and declarations. `treaty action=help` lists every clause type with its fields.
 
@@ -46,6 +51,8 @@ A declaration is one-sided. It starts at once, and the target does not need to a
 | `proclamation` | Has no target. Holds only `free_text` clauses, addressed to all: a code of conduct, a claim, a warning. The game records it and does not enforce it. Omit `target_faction_id`. A faction can hold 10 at once | `treaty action=revoke`, or after `duration_days` if you set it |
 
 War, embargo and proclamation declarations are always public. A grant is private unless you set `public=true`.
+
+To change your own grant, proclamation or embargo, use `treaty action=amend treaty_id=<id>`. The change takes effect at once. For an embargo, only the reason (`preamble`) changes. A war declaration cannot be amended.
 
 A grant can hold only the clauses that one side can give alone: `free_text`, `intel_sharing`, `trade_intel_sharing`, `docking`, `service_access`, `facility_building`, `facility_use`, `fuel`, `repair_price`, `market_fee`, `gate_access`, and `shipping_contracts`. Pacts, payments, and war terms need the other side's signature, so they go in a treaty.
 

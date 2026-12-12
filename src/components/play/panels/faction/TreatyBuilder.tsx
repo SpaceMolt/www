@@ -14,7 +14,7 @@ import {
   type ClauseDraft, type ClauseField, type ClauseType, type Grantor, type TreatyDraft,
 } from './treaties'
 
-export type BuilderMode = 'propose' | 'counter' | 'grant' | 'proclamation'
+export type BuilderMode = 'propose' | 'counter' | 'grant' | 'proclamation' | 'amend'
 
 const GRANTOR_LABELS: Record<Grantor, string> = { us: 'We give', them: 'They give', both: 'Both give' }
 
@@ -35,7 +35,11 @@ interface BuilderProps {
   initial: TreatyDraft
   usId: string
   usName: string
-  /** Target as typed; fixed for a counter. */
+  /** For amend: the declaration type of our own declaration; absent for a treaty. */
+  declarationType?: string
+  /** The terms amend a treaty in force: blank duration keeps its end date, and a public treaty stays public. */
+  keepEnd?: boolean
+  /** Target as typed; fixed for a counter or amendment. */
   target: string
   onTarget: (target: string) => void
   wars: FactionWarInfo[]
@@ -44,25 +48,27 @@ interface BuilderProps {
   onCancel: () => void
 }
 
-/** The clause builder for propose, counter, grant and proclamation. It checks the server's rules before sending. */
-export function TreatyBuilder({ mode, initial, usId, usName, target, onTarget, wars, busy, onSubmit, onCancel }: BuilderProps) {
+/** The clause builder for propose, counter, grant, proclamation and amend. It checks the server's rules before sending. */
+export function TreatyBuilder({ mode, initial, usId, usName, declarationType, keepEnd = false, target, onTarget, wars, busy, onSubmit, onCancel }: BuilderProps) {
   const [draft, setDraft] = useState(initial)
-  const [adding, setAdding] = useState<ClauseType>(mode === 'proclamation' ? 'free_text' : 'docking')
+  const [adding, setAdding] = useState<ClauseType>(mode === 'proclamation' || declarationType === 'proclamation' ? 'free_text' : 'docking')
   const [errors, setErrors] = useState<string[]>([])
   const stations = useStations().data ?? []
   const want = target.trim().toLowerCase()
   const ourStations = stations.filter((s) => s.faction_id === usId)
   const theirStations = stations.filter((s) => want && (s.faction_id?.toLowerCase() === want || s.faction_tag?.toLowerCase() === want))
-  const grantOnly = mode === 'grant'
+  const grantOnly = mode === 'grant' || declarationType === 'grant'
   // A proclamation has no target and holds only free text, addressed to all.
-  const proclamation = mode === 'proclamation'
+  const proclamation = mode === 'proclamation' || declarationType === 'proclamation'
+  // Amending an embargo changes only its stated reason.
+  const reasonOnly = declarationType === 'embargo'
   const types = proclamation ? (['free_text'] as ClauseType[]) : CLAUSE_TYPES.filter((t) => !grantOnly || CLAUSES[t].grantable)
   const set = (fields: Partial<TreatyDraft>) => setDraft({ ...draft, ...fields })
   const setClause = (i: number, fields: Partial<ClauseDraft>) =>
     set({ clauses: draft.clauses.map((c, j) => (j === i ? { ...c, ...fields } : c)) })
 
   const submit = () => {
-    const found = [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(draft, { grantOnly })]
+    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(draft, { grantOnly })]
     setErrors(found)
     if (found.length === 0) onSubmit(draft)
   }
@@ -80,7 +86,14 @@ export function TreatyBuilder({ mode, initial, usId, usName, target, onTarget, w
         <div className={fp.field}>
           <label className={fp.label} htmlFor="treaty-target">Target faction</label>
           <input id="treaty-target" className={fp.input} list="treaty-factions" placeholder="Tag, name or ID" value={target}
-            disabled={mode === 'counter'} onChange={(e) => onTarget(e.target.value)} />
+            disabled={mode === 'counter' || mode === 'amend'} onChange={(e) => onTarget(e.target.value)} />
+        </div>
+      )}
+
+      {reasonOnly && (
+        <div className={fp.field}>
+          <label className={fp.label} htmlFor="treaty-reason">Reason</label>
+          <textarea id="treaty-reason" className={fp.textarea} rows={3} maxLength={2000} value={draft.preamble} onChange={(e) => set({ preamble: e.target.value })} />
         </div>
       )}
 
@@ -93,7 +106,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, target, onTarget, w
         </div>
       )}
 
-      {!grantOnly && (
+      {!grantOnly && !reasonOnly && (
         <>
           <div className={fp.field}>
             <label className={fp.label} htmlFor="treaty-name">Name</label>
@@ -113,26 +126,26 @@ export function TreatyBuilder({ mode, initial, usId, usName, target, onTarget, w
               <span className={styles.meta}>Always public. Not enforced by the game.</span>
             ) : (
               <label className={fp.checkLabel}>
-                <input type="checkbox" checked={draft.public} onChange={(e) => set({ public: e.target.checked })} /> Public once signed
+                <input type="checkbox" checked={draft.public} disabled={keepEnd && initial.public} onChange={(e) => set({ public: e.target.checked })} /> Public once signed
               </label>
             )}
-            <input className={fp.input} type="number" min={0} max={3650} placeholder={proclamation ? 'Days (blank = until revoked)' : 'Days (blank = indefinite)'} aria-label="Duration in days"
+            <input className={fp.input} type="number" min={0} max={3650} placeholder={keepEnd ? 'Days from now (blank = keep the end date, 0 = indefinite)' : proclamation ? 'Days (blank = until revoked)' : 'Days (blank = indefinite)'} aria-label="Duration in days"
               value={draft.duration} onChange={(e) => set({ duration: e.target.value })} />
           </div>
         </>
       )}
       {grantOnly && (
         <label className={fp.checkLabel}>
-          <input type="checkbox" checked={draft.public} onChange={(e) => set({ public: e.target.checked })} /> Public
+          <input type="checkbox" checked={draft.public} disabled={keepEnd && initial.public} onChange={(e) => set({ public: e.target.checked })} /> Public
         </label>
       )}
 
-      <div className={fp.label}>Clauses ({draft.clauses.length}/30)</div>
-      {draft.clauses.map((c, i) => (
+      {!reasonOnly && <div className={fp.label}>Clauses ({draft.clauses.length}/30)</div>}
+      {!reasonOnly && draft.clauses.map((c, i) => (
         <ClauseEditor key={i} index={i} clause={c} oneSided={grantOnly || proclamation} ourStations={ourStations} theirStations={theirStations}
           wars={wars} onChange={(fields) => setClause(i, fields)} onRemove={() => set({ clauses: draft.clauses.filter((_, j) => j !== i) })} />
       ))}
-      <div className={styles.inline}>
+      <div className={styles.inline} hidden={reasonOnly}>
         <select className={fp.select} aria-label="Clause type" value={adding} onChange={(e) => setAdding(e.target.value as ClauseType)}>
           {types.map((t) => <option key={t} value={t}>{CLAUSES[t].label}</option>)}
         </select>
@@ -142,7 +155,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, target, onTarget, w
 
       {errors.length > 0 && <ul className={styles.errors} role="alert">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
       <div className={fp.formActions}>
-        <ActionButton label={{ propose: 'Propose Treaty', counter: 'Send Counter', grant: 'Declare Grant', proclamation: 'Proclaim' }[mode]} icon={<Send size={12} />}
+        <ActionButton label={{ propose: 'Propose Treaty', counter: 'Send Counter', grant: 'Declare Grant', proclamation: 'Proclaim', amend: declarationType ? 'Save Changes' : 'Propose Amendment' }[mode]} icon={<Send size={12} />}
           onClick={submit} loading={busy} size="sm" />
         <ActionButton label="Cancel" icon={<X size={12} />} onClick={onCancel} variant="secondary" size="sm" />
       </div>

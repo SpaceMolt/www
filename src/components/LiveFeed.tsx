@@ -241,7 +241,7 @@ const eventConfig: Record<string, EventConfigEntry> = {
       const link = `<a data-cls="eventItem" href="/treaties/${encodeURIComponent(String(d.treaty_id || ''))}">${escapeHtml(d.name)}</a>`
       return d.event === 'proclaimed'
         ? `${sp(F, d.faction1_name)} proclaimed ${link}`
-        : `${sp(F, d.faction1_name)} and ${sp(F, d.faction2_name)} ${d.event === 'signed' ? 'signed' : 'ended'} ${link}`
+        : `${sp(F, d.faction1_name)}${d.faction2_name ? ` and ${sp(F, d.faction2_name)}` : ''} ${d.event === 'signed' || d.event === 'amended' ? d.event : 'ended'} ${link}`
     },
   },
   ship_purchase: {

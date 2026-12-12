@@ -47,6 +47,18 @@ export interface PublicTreaty {
   ends_at?: string
   ended_at?: string
   rendered_text: string
+  /** Detail endpoint only: each version that took effect, oldest first. Later ones are amendments. */
+  versions?: TreatyVersion[]
+}
+
+export interface TreatyVersion {
+  version: number
+  signed_at: string
+  name: string
+  preamble?: string
+  closing?: string
+  duration_days?: number
+  clauses: TreatyClause[]
 }
 
 // Five minutes, like the war pages.
@@ -107,7 +119,7 @@ export interface TimelineEntry {
   detail?: string
 }
 
-/** Proposed, signed, and ends (scheduled) or ended (with reason and by whom). */
+/** Proposed, signed, each amendment, and ends (scheduled) or ended (with reason and by whom). */
 export function treatyTimeline(t: PublicTreaty): TimelineEntry[] {
   const out: TimelineEntry[] = [{ label: 'Proposed', date: t.created_at }]
   if (t.signed_at) {
@@ -116,6 +128,9 @@ export function treatyTimeline(t: PublicTreaty): TimelineEntry[] {
       date: t.signed_at,
       detail: t.duration_days ? `for ${t.duration_days} day${t.duration_days === 1 ? '' : 's'}` : 'indefinite',
     })
+  }
+  for (const v of t.versions?.slice(1) ?? []) {
+    out.push({ label: `Amended (v${v.version})`, date: v.signed_at, detail: `${v.clauses.length} clause${v.clauses.length === 1 ? '' : 's'}` })
   }
   if (t.ended_at) {
     const parts = [

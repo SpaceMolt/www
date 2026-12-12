@@ -49,6 +49,16 @@ describe('treatyStatus', () => {
   })
 })
 
+describe('treatyTimeline amendments', () => {
+  it('lists each version after the first as an amendment', () => {
+    const t = treaty({ versions: [
+      { version: 1, signed_at: '2026-12-01T00:00:00Z', name: 'A', clauses: [] },
+      { version: 3, signed_at: '2026-12-05T00:00:00Z', name: 'A', clauses: [{ type: 'docking' }] },
+    ] })
+    expect(treatyTimeline(t)).toContainEqual({ label: 'Amended (v3)', date: '2026-12-05T00:00:00Z', detail: '1 clause' })
+  })
+})
+
 describe('treatyTimeline', () => {
   it('lists signing, then the end with reason and the ending party', () => {
     const t = treaty({ status: 'ended', duration_days: 30, ended_at: '2026-12-09T12:00:00Z', end_reason: 'cancelled', ended_by: 'f2' })

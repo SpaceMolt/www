@@ -79,7 +79,7 @@ export interface TreatyDraft {
   preamble: string
   closing: string
   public: boolean
-  /** Days in force; blank is indefinite. */
+  /** Days in force; blank is indefinite, or keeps the end date of an amended treaty. */
   duration: string
   clauses: ClauseDraft[]
 }
@@ -173,7 +173,7 @@ export function draftTerms(d: TreatyDraft, ids: { us: string; them: string }): T
   return {
     clauses: d.clauses.map((c) => clauseParams(c, ids)),
     public: d.public,
-    duration_days: Number(d.duration || 0),
+    ...(d.duration.trim() !== '' && { duration_days: Number(d.duration) }),
     ...(d.name.trim() && { name: d.name.trim() }),
     ...(d.preamble.trim() && { preamble: d.preamble.trim() }),
     ...(d.closing.trim() && { closing: d.closing.trim() }),
@@ -195,15 +195,24 @@ const clauseDraft = (c: TreatyClauseInfo, us: string): ClauseDraft =>
     text: c.text ?? '',
   })
 
-/** A draft holding a treaty's current terms, for a counter-offer. */
-export function draftFromTreaty(t: TreatyInfo, us: string): TreatyDraft {
+/** A draft holding a treaty's current terms, for a counter-offer, or for an amendment that keeps the end date (`keepEnd`). */
+export function draftFromTreaty(t: TreatyInfo, us: string, { keepEnd = false } = {}): TreatyDraft {
   return {
     name: t.name,
     preamble: t.preamble ?? '',
     closing: t.closing ?? '',
     public: t.public,
-    duration: t.duration_days ? String(t.duration_days) : '',
+    duration: !keepEnd && t.duration_days ? String(t.duration_days) : '',
     clauses: t.clauses.map((c) => clauseDraft(c, us)),
+  }
+}
+
+/** A draft holding a treaty's open amendment, for a counter. Blank duration keeps the end date, so "indefinite" is 0. */
+export function draftFromAmendment(t: TreatyInfo, us: string): TreatyDraft {
+  const a = t.amendment ?? { ...t, keep_ends_at: true }
+  return {
+    ...draftFromTreaty({ ...t, ...a }, us),
+    duration: a.keep_ends_at ? '' : String(a.duration_days ?? 0),
   }
 }
 
