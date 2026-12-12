@@ -11,7 +11,7 @@ import styles from './TreatiesSection.module.css'
 import {
   CLAUSES, CLAUSE_TYPES, INTEL_SCOPES, SAMPLES, SERVICES,
   newClause, showsField, validateDraft, warId,
-  type ClauseDraft, type ClauseType, type Grantor, type TreatyDraft,
+  type ClauseDraft, type ClauseField, type ClauseType, type Grantor, type TreatyDraft,
 } from './treaties'
 
 export type BuilderMode = 'propose' | 'counter' | 'grant'
@@ -33,7 +33,7 @@ const MODE_LABELS: Record<string, string> = {
 interface BuilderProps {
   mode: BuilderMode
   initial: TreatyDraft
-  us: { id: string; tag: string }
+  usId: string
   /** Target as typed; fixed for a counter. */
   target: string
   onTarget: (target: string) => void
@@ -44,13 +44,13 @@ interface BuilderProps {
 }
 
 /** The clause builder for propose, counter and grant. It checks the server's rules before sending. */
-export function TreatyBuilder({ mode, initial, us, target, onTarget, wars, busy, onSubmit, onCancel }: BuilderProps) {
+export function TreatyBuilder({ mode, initial, usId, target, onTarget, wars, busy, onSubmit, onCancel }: BuilderProps) {
   const [draft, setDraft] = useState(initial)
   const [adding, setAdding] = useState<ClauseType>('docking')
   const [errors, setErrors] = useState<string[]>([])
   const stations = useStations().data ?? []
   const want = target.trim().toLowerCase()
-  const ourStations = stations.filter((s) => s.faction_id === us.id)
+  const ourStations = stations.filter((s) => s.faction_id === usId)
   const theirStations = stations.filter((s) => want && (s.faction_id?.toLowerCase() === want || s.faction_tag?.toLowerCase() === want))
   const grantOnly = mode === 'grant'
   const types = CLAUSE_TYPES.filter((t) => !grantOnly || CLAUSES[t].grantable)
@@ -157,7 +157,7 @@ interface ClauseEditorProps {
 function ClauseEditor({ index, clause: c, grantOnly, ourStations, theirStations, wars, onChange, onRemove }: ClauseEditorProps) {
   const spec = CLAUSES[c.type]
   const grantors: Grantor[] = spec.grantor === 'required' ? ['us', 'them'] : ['us', 'them', 'both']
-  const show = (field: Parameters<typeof showsField>[1]) => showsField(c, field)
+  const show = (field: ClauseField) => showsField(c, field)
   const listId = `treaty-their-stations-${index}`
 
   return (

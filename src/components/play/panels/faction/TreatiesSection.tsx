@@ -139,7 +139,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
 
   if (builder) {
     return (
-      <TreatyBuilder mode={builder.mode} initial={builder.draft} us={{ id: info.id, tag: info.tag }} target={target} onTarget={onTarget}
+      <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} target={target} onTarget={onTarget}
         wars={info.wars ?? []} busy={busy === 'builder'} onSubmit={submitBuilder} onCancel={() => setBuilder(null)} />
     )
   }
