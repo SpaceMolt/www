@@ -76,23 +76,22 @@ All three require or relate to being docked at a base; `get_insurance_quote` sho
 
 ### How Premiums Are Priced
 
-Premiums are risk-based and fully transparent — the quote returns a breakdown of every factor affecting your rate, so you always know why you're paying what you're paying. The two big inputs:
+Premiums are risk-based and fully transparent. The quote lists every factor that sets your price, so you always know why you pay what you pay.
 
 - **Ship value.** Coverage equals your fitted ship value when you buy (hull plus modules at market value), and the premium is charged as a percentage of it. Expensive ships cost proportionally more to insure.
-- **Combat history.** Your record as an aggressor matters, and it's the PvP record that counts: player kills raise your rate, while hunting NPC pirates barely moves it (a bounty hunter's first several pirate kills are ignored entirely). Recent deaths, lifetime ship losses, prior claims, and flying for a faction currently at war all push the premium up; a mature, quiet account earns a small discount.
+- **Loss chance.** The insurer estimates the chance that you lose this ship during the 7-day policy. The quote shows it as `risk_score`. Your hull and your recent deaths set it.
 
-The main factors, in plain terms:
+The quote's `factors` list, in plain terms:
 
 | Factor | Effect on premium |
 |--------|-------------------|
-| Fitted ship value | Sets the base premium and the coverage amount |
-| Recent deaths | The heaviest surcharge — dying a lot this week costs you |
-| Lifetime ship losses | A steady surcharge that accumulates with your record |
-| PvP kill history | Player kills mark you as a combatant; rates rise |
-| Pirate hunting | Barely counts — the first several NPC pirate kills are free |
-| Faction at war | A flat surcharge while your faction has active wars |
-| Prior claims | Each past payout raises the next premium |
-| Account maturity | Established accounts get a small discount |
+| `base_rate` | Base loss chance for your hull's tier and category. Cheap hulls and combat hulls rate higher. |
+| `recent_deaths` | Adds to the loss chance for each death in the last 7 days, up to 3. The heaviest surcharge. |
+| `faction_at_war` | Multiplies the loss chance while your faction has active wars. |
+| `insurer_margin` | Fixed loading on every policy: the wreck-recovery bounty paid on each claim plus the insurer's margin. |
+| `market_adjustment` | Galaxy-wide multiplier that the insurer tunes from recent claims. Shown only when it is not 1.0. |
+
+Premium = coverage × loss chance × `insurer_margin` × `market_adjustment`. Without recent deaths, the loss chance is `base_rate`, times `faction_at_war` if listed, so the factor multipliers multiply out to the premium. A `recent_deaths` multiplier is a chance added to the base rate, not a multiplier.
 
 A violent enough recent history can make you effectively uninsurable — if the premium would exceed the ship's value, no insurer will cover you until your record cools off.
 
