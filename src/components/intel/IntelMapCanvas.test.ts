@@ -86,6 +86,16 @@ describe('IntelMapCanvas trail focus', () => {
 })
 
 describe('IntelMapCanvas minefields', () => {
+  it('keeps both rings outside the outline of a hovered home system', () => {
+    const [own, hostile] = minefieldRings([
+      { kind: 'own', count: 4 },
+      { kind: 'hostile', count: 7 },
+    ], true)
+    const homeOutline = 6 * 1.6 * 1.5 + 4
+    expect(own.radius * 6).toBeGreaterThan(homeOutline + 2)
+    expect(hostile.radius * 6).toBeGreaterThan(own.radius * 6 + 2)
+  })
+
   it('shares the inner ring between named factions and reserves the outer ring for hostiles', () => {
     const amber = { faction_id: 'a', tag: 'AMBR', name: 'Amber Fleet', color: '#ffaa00', intel_level: 1, system_count: 1 }
     const blue = { ...amber, faction_id: 'b', tag: 'BLUE', name: 'Blue Fleet', color: '#0099ff' }

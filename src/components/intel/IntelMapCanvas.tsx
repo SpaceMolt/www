@@ -55,7 +55,6 @@ const BATTLE_HEAT_COLOR = BATTLE_CATEGORY_META.pvp.color
 const PIRATE_HEAT_COLOR = BATTLE_CATEGORY_META.pirate.color
 const OWN_MINES_COLOR = '#2dd4bf'
 const HOSTILE_MINES_COLOR = '#ff4d5e'
-const HOSTILE_MINES_RADIUS = 3
 /** Screen-space hexagon radius of a mobile base marker; agent transit dots are 3. */
 const MOBILE_BASE_RADIUS = 7
 /** How far a parked mobile base sits from its system node, in screen pixels. */
@@ -148,18 +147,20 @@ function fallbackFactionColor(factionId: string) {
 }
 
 /** Split the inner ring between owners. Keep a separate red ring for hostile mines. */
-export function minefieldRings(field: Minefield) {
+export function minefieldRings(field: Minefield, isHome = false) {
+  // Leave room for the system outline even at maximum hover size.
+  const innerRadius = isHome ? 3.7 : 2.5
   const owners = field.filter((row) => row.kind === 'own').length
   const turn = 2 * Math.PI
   return field.map(({ count, kind, faction }, i) => {
     if (kind === 'hostile') {
-      return { count, label: 'Hostile', color: HOSTILE_MINES_COLOR, radius: HOSTILE_MINES_RADIUS, start: 0, end: turn }
+      return { count, label: 'Hostile', color: HOSTILE_MINES_COLOR, radius: innerRadius + 0.8, start: 0, end: turn }
     }
     return {
       count,
       label: faction ? faction.name || faction.tag || faction.faction_id : 'Own',
       color: faction ? visibleOnDarkMap(faction.color || fallbackFactionColor(faction.faction_id)) : OWN_MINES_COLOR,
-      radius: 2.2,
+      radius: innerRadius,
       start: turn * i / owners,
       end: turn * (i + 1) / owners,
     }
@@ -339,8 +340,10 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     const battleHeatRef = useRef(battleHeat)
     battleHeatRef.current = battleHeat
     const rings = useMemo(
-      () => new Map(Array.from(minefields, ([id, field]) => [id, minefieldRings(field)])),
-      [minefields],
+      () => new Map(Array.from(minefields, ([id, field]) => [
+        id, minefieldRings(field, systemsById.get(id)?.is_home),
+      ])),
+      [minefields, systemsById],
     )
     const minefieldsRef = useRef(rings)
     minefieldsRef.current = rings
@@ -963,6 +966,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
 
           const systemColor = vis === 'unknown' ? UNKNOWN_COLOR : system.empire_color || DEFAULT_COLOR
           const color = systemColor
+          const outerRing = layersRef.current.mines && minefieldsRef.current.get(system.id)?.at(-1)
+          const mineRadius = outerRing ? nr * outerRing.radius : 0
 
           // Selection ring + glow
           if (isSelected) {
@@ -976,8 +981,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             ctx.strokeStyle = SELECTED_COLOR
             ctx.lineWidth = 2.5
             ctx.beginPath()
-            const hasMines = layersRef.current.mines && minefieldsRef.current.has(system.id)
-            const radius = hasMines ? nr * HOSTILE_MINES_RADIUS + 4 : nr * 2.4 + 4 * nodeScale
+            const radius = mineRadius ? mineRadius + 4 : nr * 2.4 + 4 * nodeScale
             ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2)
             ctx.stroke()
           }
@@ -1112,7 +1116,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             ctx.textBaseline = 'top'
             ctx.fillStyle =
               vis === 'intel' ? 'rgba(168, 197, 214, 0.55)' : 'rgba(168, 197, 214, 0.9)'
-            ctx.fillText(system.name, pos.x, pos.y + nr + 8)
+            const labelOffset = mineRadius ? mineRadius + (isSelected ? 8 : 4) : nr + 8
+            ctx.fillText(system.name, pos.x, pos.y + labelOffset)
           }
         }
 
