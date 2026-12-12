@@ -13,7 +13,7 @@ import styles from './TreatiesSection.module.css'
 import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
 import {
   draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, invited, joinedWars, newClause, otherParties, otherParty,
-  partyTag, recipientsOf, resolveFaction, signedBy, splitList, type TreatyDraft,
+  partyTag, recipientsOf, resolveFaction, signedBy, splitList, versionParties, type TreatyDraft,
 } from './treaties'
 
 /** Declaring war costs this much from the declaring player's wallet (gameserver WarDeclarationCost). */
@@ -207,11 +207,9 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
             <ActionButton label="Withdraw Amendment" icon={<Undo2 size={12} />} onClick={() => act(`withdraw:${t.id}`, () => faction.treaty_withdraw({ treaty_id: t.id }))}
               loading={busy === `withdraw:${t.id}`} variant="secondary" size="sm" />
           )}
-          {t.parties.length > 2
-            ? confirmButton(`cancel:${t.id}`, 'Leave Treaty', <XCircle size={12} />, `Leave "${t.name}"? It goes on among the others, without anything your faction gives or receives.`,
-              () => act(`cancel:${t.id}`, () => faction.treaty_cancel({ treaty_id: t.id })))
-            : confirmButton(`cancel:${t.id}`, 'Cancel Treaty', <XCircle size={12} />, `Cancel "${t.name}"? It ends at once for both sides.`,
-              () => act(`cancel:${t.id}`, () => faction.treaty_cancel({ treaty_id: t.id })))}
+          {confirmButton(`cancel:${t.id}`, t.parties.length > 2 ? 'Leave Treaty' : 'Cancel Treaty', <XCircle size={12} />,
+            t.parties.length > 2 ? `Leave "${t.name}"? It goes on among the others, without anything your faction gives or receives.` : `Cancel "${t.name}"? It ends at once for both sides.`,
+            () => act(`cancel:${t.id}`, () => faction.treaty_cancel({ treaty_id: t.id })))}
         </>
       )))}
       {list('Offers received', groups.received, (t) => row(t, (
@@ -283,9 +281,6 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
     </div>
   )
 }
-
-/** A version's added or departed parties; @spacemolt/lib 23 does not type them yet. */
-const versionParties = (h: object, key: 'add_parties' | 'left_parties'): string[] => (h as Record<typeof key, string[] | undefined>)[key] ?? []
 
 /** treaty_view: the formal text as plain paragraphs, the clause table, and every version for the parties. */
 function TreatyView({ treaty }: { treaty: TreatyInfo }) {

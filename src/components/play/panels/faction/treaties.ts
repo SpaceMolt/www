@@ -112,6 +112,8 @@ export const signedBy = (t: TreatyInfo): string[] =>
 export const invited = (t: TreatyInfo): TreatyPartyInfo[] => (t as TreatyInfo & MultiParty).invited ?? []
 /** The parties that receive a granted clause; empty is every party but the grantor. */
 export const recipientsOf = (c: TreatyClauseInfo): string[] => (c as TreatyClauseInfo & { recipients?: string[] }).recipients ?? []
+/** A version's added or departed parties. */
+export const versionParties = (h: object, key: 'add_parties' | 'left_parties'): string[] => (h as Record<typeof key, string[] | undefined>)[key] ?? []
 
 /** Whether the clause shows this field. Price shows only for priced modes; station and gate ids need one grantor. */
 export function showsField(c: ClauseDraft, field: ClauseField): boolean {

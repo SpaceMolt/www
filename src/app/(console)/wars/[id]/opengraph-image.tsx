@@ -25,10 +25,11 @@ export default async function Image({ params }: { params: Params }) {
   }
 
   const { attacker, defender, losses } = war
+  const title = warTitle(war)
   return renderProfileOg({
     kicker: 'FACTION WAR',
     // The card holds about two lines at its smaller size; the war page shows the full name.
-    name: warTitle(war).length > 48 ? `${warTitle(war).slice(0, 47).trimEnd()}…` : warTitle(war),
+    name: title.length > 48 ? `${title.slice(0, 47).trimEnd()}…` : title,
     meta: `[${attacker.tag}] vs [${defender.tag}] · ${warStatus(war)}`,
     // The OG renderer needs a literal color, not a CSS variable.
     accent: warColor(attacker, '#00d4ff'),
