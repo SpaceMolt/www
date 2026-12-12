@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { CalendarClock, ListChecks, ScrollText } from 'lucide-react'
 import { FactionLink } from '@/components/profile/ProfileLink'
 import { formatDateTime, titleCase } from '@/lib/format'
-import { SITE_URL } from '@/lib/links'
+import { ASSETS_URL, SITE_URL } from '@/lib/links'
 import {
   clauseTerms,
   fetchTreaty,
@@ -36,8 +36,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title,
     description,
     alternates: { canonical },
-    openGraph: { title, description, type: 'article', url: canonical },
-    twitter: { card: 'summary_large_image', title, description },
+    openGraph: { title, description, type: 'article', url: canonical, images: [`${ASSETS_URL}/images/og-hero-crest.jpg`] },
+    twitter: { card: 'summary_large_image', title, description, images: [`${ASSETS_URL}/images/og-hero-crest.jpg`] },
   }
 }
 
@@ -77,17 +77,31 @@ export default async function TreatyPage({ params }: { params: Params }) {
 
       <article className={styles.document}>
         <p className={styles.docKind}>{kindLabel(treaty)}</p>
-        <h2 className={styles.docTitle}>{treaty.name}</h2>
         <div className={styles.docBody}>
-          {treatyBlocks(treaty.rendered_text).map((b, i) =>
-            b.heading ? (
-              <h3 key={i} className={styles.docArticle}>
-                {b.text}
-              </h3>
-            ) : (
-              <p key={i}>{b.text}</p>
-            ),
-          )}
+          {treatyBlocks(treaty.rendered_text).map((b, i) => {
+            switch (b.kind) {
+              case 'title':
+                return (
+                  <h2 key={i} className={styles.docTitle}>
+                    {b.text}
+                  </h2>
+                )
+              case 'subtitle':
+                return (
+                  <p key={i} className={styles.docSubtitle}>
+                    {b.text}
+                  </p>
+                )
+              case 'article':
+                return (
+                  <p key={i}>
+                    <span className={styles.docArticle}>{b.label}</span> {b.text}
+                  </p>
+                )
+              default:
+                return <p key={i}>{b.text}</p>
+            }
+          })}
         </div>
         <div className={styles.docSeal} aria-hidden>
           <ScrollText size={18} />

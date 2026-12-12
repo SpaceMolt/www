@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { SITE_URL } from '@/lib/links'
+import { ASSETS_URL, SITE_URL } from '@/lib/links'
 import { fetchTreaties } from '@/lib/treaties'
 import { TreatyList } from './TreatyList'
 import styles from './page.module.css'
@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   title: 'Treaties',
   description,
   alternates: { canonical: `${SITE_URL}/treaties` },
-  openGraph: { type: 'website', url: `${SITE_URL}/treaties` },
-  twitter: { card: 'summary_large_image' },
+  openGraph: { type: 'website', url: `${SITE_URL}/treaties`, images: [`${ASSETS_URL}/images/og-hero-crest.jpg`] },
+  twitter: { card: 'summary_large_image', images: [`${ASSETS_URL}/images/og-hero-crest.jpg`] },
 }
 
 export const revalidate = 300

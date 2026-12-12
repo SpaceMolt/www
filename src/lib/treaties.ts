@@ -138,27 +138,35 @@ export function clauseTerms(c: TreatyClause): string {
     c.price != null && `price ${formatNumber(c.price)} cr`,
     c.fee_bps != null && `fee ${c.fee_bps / 100}%`,
     c.credits != null && `${formatNumber(c.credits)} cr`,
-    c.war_id && `war ${c.war_id}`,
     c.text,
   ]
     .filter(Boolean)
     .join(' · ')
 }
 
-export type TreatyBlock = { heading: boolean; text: string }
+export type TreatyBlock =
+  | { kind: 'title' | 'subtitle' | 'text'; text: string }
+  | { kind: 'article'; label: string; text: string }
 
-/** Splits the rendered prose on blank lines; "Article ..." lines become headings. */
+/**
+ * Splits the rendered prose on blank lines. The game writes the title in
+ * capitals and the line naming the parties under it; each article opens with
+ * "Article N.", which becomes the article's label.
+ */
 export function treatyBlocks(text: string): TreatyBlock[] {
   const out: TreatyBlock[] = []
   for (const para of text.replace(/\r\n/g, '\n').split(/\n\s*\n/)) {
     const trimmed = para.trim()
     if (!trimmed) continue
-    const [first, ...rest] = trimmed.split('\n')
-    if (/^article\b/i.test(first) && first.length <= 80) {
-      out.push({ heading: true, text: first })
-      if (rest.length) out.push({ heading: false, text: rest.join('\n') })
+    const article = /^(Article \d+\.)\s+([\s\S]*)$/.exec(trimmed)
+    if (article) {
+      out.push({ kind: 'article', label: article[1], text: article[2] })
+    } else if (out.length === 0 && trimmed === trimmed.toUpperCase()) {
+      out.push({ kind: 'title', text: trimmed })
+    } else if (out.length === 1 && out[0].kind === 'title') {
+      out.push({ kind: 'subtitle', text: trimmed })
     } else {
-      out.push({ heading: false, text: trimmed })
+      out.push({ kind: 'text', text: trimmed })
     }
   }
   return out

@@ -73,12 +73,14 @@ describe('clauseTerms', () => {
 })
 
 describe('treatyBlocks', () => {
-  it('splits paragraphs and lifts article headings', () => {
-    expect(treatyBlocks('We the parties.\n\nArticle I\nPeace holds.\n\n\nSigned.')).toEqual([
-      { heading: false, text: 'We the parties.' },
-      { heading: true, text: 'Article I' },
-      { heading: false, text: 'Peace holds.' },
-      { heading: false, text: 'Signed.' },
+  it('lifts the title and parties line and labels each article', () => {
+    expect(
+      treatyBlocks('PEACE OF KRYNN\n\nA Treaty of Peace between Beta and Gamma.\n\nArticle 1. The war ends.\nIt ends at once.\n\n\nSigned for Beta.'),
+    ).toEqual([
+      { kind: 'title', text: 'PEACE OF KRYNN' },
+      { kind: 'subtitle', text: 'A Treaty of Peace between Beta and Gamma.' },
+      { kind: 'article', label: 'Article 1.', text: 'The war ends.\nIt ends at once.' },
+      { kind: 'text', text: 'Signed for Beta.' },
     ])
   })
 })
