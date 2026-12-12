@@ -293,7 +293,7 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
             {(poi.mines ?? [])
               .map((m) => `${m.count} ${titleCase(m.mine_type)} (${m.ours === m.count ? 'ours' : m.ours ? `${m.ours} ours, ${m.count - m.ours} hostile` : 'hostile'})`)
               .join(', ')}
-            {!poi.mines_read_at_tick && ' · unverified'}
+            {!poi.mines_read_at_tick && <span title="Hand-submitted: no member's ship has read these mines"> · unverified</span>}
           </span>
         </div>
       ))}
