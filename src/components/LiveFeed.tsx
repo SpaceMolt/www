@@ -239,9 +239,13 @@ const eventConfig: Record<string, EventConfigEntry> = {
     icon: <Handshake size={SZ} />,
     format: (d) => {
       const link = `<a data-cls="eventItem" href="/treaties/${encodeURIComponent(String(d.treaty_id || ''))}">${escapeHtml(d.name)}</a>`
-      return d.event === 'proclaimed'
-        ? `${sp(F, d.faction1_name)} proclaimed ${link}`
-        : `${sp(F, d.faction1_name)}${d.faction2_name ? ` and ${sp(F, d.faction2_name)}` : ''} ${d.event === 'signed' || d.event === 'amended' ? d.event : 'ended'} ${link}`
+      // party_names lists every party of a treaty of three or more, or every author of a shared proclamation.
+      const names = (Array.isArray(d.party_names) && d.party_names.length ? d.party_names : [d.faction1_name, d.faction2_name]).filter(Boolean).map(String)
+      const parties = names.map((n) => sp(F, n)).reduce((acc, n, i, all) => (i === 0 ? n : `${acc}${i === all.length - 1 ? ' and ' : ', '}${n}`), '')
+      if (d.event === 'proclaimed') return `${parties} proclaimed ${link}`
+      if (d.event === 'joined') return `${link} gained a party; now ${parties}`
+      if (d.event === 'party_left') return `A party left ${link}; now ${parties}`
+      return `${parties} ${d.event === 'signed' || d.event === 'amended' ? d.event : 'ended'} ${link}`
     },
   },
   ship_purchase: {

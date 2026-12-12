@@ -11,7 +11,10 @@ import { ConfirmAction, Loading, errorMessage, shared, useAction } from '../../s
 import fp from '../FactionPanel.module.css'
 import styles from './TreatiesSection.module.css'
 import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
-import { draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, newClause, otherParty, resolveFaction, type TreatyDraft } from './treaties'
+import {
+  draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, invited, joinedWars, newClause, otherParties, otherParty,
+  partyTag, recipientsOf, resolveFaction, signedBy, splitList, versionParties, type TreatyDraft,
+} from './treaties'
 
 /** Declaring war costs this much from the declaring player's wallet (gameserver WarDeclarationCost). */
 const WAR_COST = 50_000
@@ -39,9 +42,13 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
   const [builder, setBuilder] = useState<{ mode: BuilderMode; draft: TreatyDraft; treaty?: TreatyInfo; keepEnd: boolean } | null>(null)
   const [warsToJoin, setWarsToJoin] = useState<{ id: string; message: string } | null>(null)
   const [reason, setReason] = useState('')
+  const [warName, setWarName] = useState('')
   const faction = store.account.commands.spacemolt_faction
   const groups = groupTreaties(treaties ?? [], info.id)
   const targetId = resolveFaction(target, factions)
+  const ids = (text: string) => splitList(text).map((f) => resolveFaction(f, factions))
+  // The target already declared war on us: declaring war on it answers that war, under our own name.
+  const declaringBack = (info.wars ?? []).some((w) => w.target_faction_id === targetId && w.declared_by === targetId)
 
   /** Runs one treaty command, toasts its message, then reloads. Server errors show as the panel's danger toast; null skips the rest. */
   // Treaty actions are tick mutations: the server's message comes back in the delta's details.
@@ -79,6 +86,8 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
     if (!builder) return
     const terms = draftTerms(draft, { us: info.id, them: builder.treaty ? otherParty(builder.treaty, info.id).faction_id : targetId })
     const close = () => setBuilder(null)
+    // The gameserver takes these lists; @spacemolt/lib 23 does not type them yet.
+    const others = ids(draft.others)
     if (builder.mode === 'counter' && builder.treaty) {
       const treaty_id = builder.treaty.id
       return act('builder', () => faction.treaty_counter({ treaty_id, ...terms }), close)
@@ -86,17 +95,20 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
     if (builder.mode === 'amend' && builder.treaty) {
       const treaty_id = builder.treaty.id
       if (builder.treaty.declaration_type === 'embargo') return act('builder', () => faction.treaty_amend({ treaty_id, preamble: draft.preamble.trim() }), close)
-      return act('builder', () => faction.treaty_amend({ treaty_id, ...terms }), close)
+      const invite = others.length ? { add_faction_ids: others } : {}
+      return act('builder', () => faction.treaty_amend({ treaty_id, ...terms, ...invite }), close)
     }
     if (builder.mode === 'proclamation') {
       const { clauses, name, preamble, closing, duration_days } = terms
-      return act('builder', () => faction.treaty_declare({ declaration_type: 'proclamation', clauses, name, preamble, closing, duration_days }), close)
+      const cosign = others.length ? { co_signer_ids: others } : {}
+      return act('builder', () => faction.treaty_declare({ declaration_type: 'proclamation', clauses, name, preamble, closing, duration_days, ...cosign }), close)
     }
     if (builder.mode === 'grant') {
       const { clauses, public: isPublic } = terms
       return act('builder', () => faction.treaty_declare({ target_faction_id: targetId, declaration_type: 'grant', clauses, public: isPublic }), close)
     }
-    return act('builder', () => faction.treaty_propose({ target_faction_id: targetId, ...terms }), close)
+    const more = others.length ? { target_faction_ids: others } : {}
+    return act('builder', () => faction.treaty_propose({ target_faction_id: targetId, ...terms, ...more }), close)
   }
 
   const openBuilder = (mode: BuilderMode, treaty?: TreatyInfo) => {
@@ -109,8 +121,9 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
 
   const declare = (declaration_type: 'war' | 'embargo') => act(`declare:${declaration_type}`, () => faction.treaty_declare({
     target_faction_id: targetId, declaration_type,
+    ...(declaration_type === 'war' && { name: warName.trim() }),
     ...(reason.trim() && (declaration_type === 'war' ? { reason: reason.trim() } : { preamble: reason.trim() })),
-  }), () => setReason(''))
+  }), () => { setReason(''); setWarName('') })
 
   const row = (t: TreatyInfo, buttons: ReactNode, hostile = false) => (
     <div key={t.id} className={`${styles.row} ${hostile ? styles.rowHostile : ''}`}>
@@ -119,7 +132,9 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
         <ScrollText size={12} /> {t.name}
       </button>
       <span className={styles.meta}>
-        {t.declaration_type === 'proclamation' ? 'To all' : otherParty(t, info.id).label} · {t.kind === 'declaration' ? titleCase(t.declaration_type ?? 'declaration') : `v${t.version}`} · {t.clauses.length} clause{t.clauses.length === 1 ? '' : 's'}
+        {t.declaration_type === 'proclamation' ? `To all${t.parties.length > 1 ? `, with ${otherParties(t, info.id) || 'others'}` : ''}` : otherParties(t, info.id)} · {t.kind === 'declaration' ? titleCase(t.declaration_type ?? 'declaration') : `v${t.version}`} · {t.clauses.length} clause{t.clauses.length === 1 ? '' : 's'}
+        {(t.status === 'proposed' || t.amendment) && ` · signed ${signedBy(t).length} of ${t.parties.length + invited(t).length}`}
+        {invited(t).length > 0 && ` · inviting ${invited(t).map((p) => p.label).join(', ')}`}
         {t.kind === 'treaty' && ` · ${t.public ? 'public' : 'private'}`}
         {t.amendment && ` · amendment v${t.amendment.version} from ${t.amendment.proposed_by === info.id ? 'us' : 'them'}`}
         {t.ends_at ? ` · ends ${formatDateTime(t.ends_at)}` : t.status === 'active' && t.kind === 'treaty' ? ' · indefinite' : ''}
@@ -163,6 +178,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       <>
         {factionOptions}
         <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} usName={info.name} target={target} onTarget={onTarget}
+          parties={builder.treaty ? [...builder.treaty.parties, ...invited(builder.treaty)].filter((p) => p.faction_id !== info.id).map((p) => partyTag(builder.treaty!, p.faction_id)) : []}
           declarationType={builder.mode === 'amend' ? builder.treaty?.declaration_type : undefined} keepEnd={builder.keepEnd}
           wars={info.wars ?? []} busy={busy === 'builder'} onSubmit={submitBuilder} onCancel={() => setBuilder(null)} />
       </>
@@ -179,7 +195,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       {list('In force', groups.inForce, (t) => row(t, (
         <>
           {!t.amendment && <ActionButton label="Amend" icon={<FilePen size={12} />} onClick={() => openBuilder('amend', t)} variant="secondary" size="sm" />}
-          {t.amendment && t.amendment.proposed_by !== info.id && (
+          {t.amendment && !signedBy(t).includes(info.id) && (
             <>
               <ActionButton label="Accept Amendment" icon={<Check size={12} />} onClick={() => accept(t)} loading={busy === `accept:${t.id}`} size="sm" />
               <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />
@@ -191,28 +207,35 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
             <ActionButton label="Withdraw Amendment" icon={<Undo2 size={12} />} onClick={() => act(`withdraw:${t.id}`, () => faction.treaty_withdraw({ treaty_id: t.id }))}
               loading={busy === `withdraw:${t.id}`} variant="secondary" size="sm" />
           )}
-          {confirmButton(`cancel:${t.id}`, 'Cancel Treaty', <XCircle size={12} />, `Cancel "${t.name}"? It ends at once for both sides.`,
+          {confirmButton(`cancel:${t.id}`, t.parties.length > 2 ? 'Leave Treaty' : 'Cancel Treaty', <XCircle size={12} />,
+            t.parties.length > 2 ? `Leave "${t.name}"? It goes on among the others, without anything your faction gives or receives.` : `Cancel "${t.name}"? It ends at once for both sides.`,
             () => act(`cancel:${t.id}`, () => faction.treaty_cancel({ treaty_id: t.id })))}
         </>
       )))}
       {list('Offers received', groups.received, (t) => row(t, (
         <>
-          <ActionButton label="Accept" icon={<Check size={12} />} onClick={() => accept(t)} loading={busy === `accept:${t.id}`} size="sm" />
+          <ActionButton label={t.status === 'active' ? 'Accept and Join' : 'Accept'} icon={<Check size={12} />} onClick={() => accept(t)} loading={busy === `accept:${t.id}`} size="sm" />
           <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />
           <ActionButton label="Decline" icon={<X size={12} />} onClick={() => act(`decline:${t.id}`, () => faction.treaty_decline({ treaty_id: t.id }))}
             loading={busy === `decline:${t.id}`} variant="danger" size="sm" />
         </>
       )))}
-      {list('Offers sent', groups.sent, (t) => row(t, (
+      {list('Offers sent or signed', groups.sent, (t) => row(t, t.proposed_by === info.id ? (
         <ActionButton label="Withdraw" icon={<Undo2 size={12} />} onClick={() => act(`withdraw:${t.id}`, () => faction.treaty_withdraw({ treaty_id: t.id }))}
           loading={busy === `withdraw:${t.id}`} variant="secondary" size="sm" />
+      ) : (
+        <ActionButton label="Decline" icon={<X size={12} />} onClick={() => act(`decline:${t.id}`, () => faction.treaty_decline({ treaty_id: t.id }))}
+          loading={busy === `decline:${t.id}`} variant="secondary" size="sm" />
       )))}
       {list('Declarations by us', groups.byUs, (t) => row(t, t.declaration_type === 'war'
         ? <span className={styles.meta}>A war ends only by a treaty with an End war clause.</span>
         : (
           <>
             <ActionButton label={t.declaration_type === 'embargo' ? 'Edit Reason' : 'Edit'} icon={<FilePen size={12} />} onClick={() => openBuilder('amend', t)} variant="secondary" size="sm" />
-            {confirmButton(`revoke:${t.id}`, 'Revoke', <Undo2 size={12} />, `Revoke "${t.name}"?`, () => act(`revoke:${t.id}`, () => faction.treaty_revoke({ treaty_id: t.id })))}
+            {t.parties.length > 1 && t.declaration_type === 'proclamation'
+              ? confirmButton(`revoke:${t.id}`, 'Remove Our Name', <Undo2 size={12} />, `Remove your faction's name from "${t.name}"? The other authors proclaim on.`,
+                () => act(`revoke:${t.id}`, () => faction.treaty_revoke({ treaty_id: t.id })))
+              : confirmButton(`revoke:${t.id}`, 'Revoke', <Undo2 size={12} />, `Revoke "${t.name}"?`, () => act(`revoke:${t.id}`, () => faction.treaty_revoke({ treaty_id: t.id })))}
           </>
         ),
       t.declaration_type !== 'grant'))}
@@ -228,6 +251,8 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
             <ActionButton label="Declare Grant" icon={<Gift size={12} />} onClick={() => openBuilder('grant')} disabled={!target.trim()} variant="secondary" size="sm" />
             <ActionButton label="Proclaim" icon={<Megaphone size={12} />} onClick={() => openBuilder('proclamation')} variant="secondary" size="sm" />
           </div>
+          <input className={fp.input} placeholder={declaringBack ? 'Your name for the war they declared (required)' : 'War name (required to declare war)'} aria-label="War name" maxLength={250}
+            value={warName} onChange={(e) => setWarName(e.target.value)} />
           <input className={fp.input} placeholder="Reason (optional, for war or embargo)" aria-label="Declaration reason" maxLength={2000}
             value={reason} onChange={(e) => setReason(e.target.value)} />
           <div className={styles.actions}>
@@ -239,10 +264,12 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
                 loading={busy === 'declare:embargo'} variant="danger" size="sm" />
             )}
             {confirming === 'war' ? (
-              <ConfirmAction message={`Declare war on ${target}? It costs ${WAR_COST.toLocaleString()} cr from your wallet and ends only by treaty.`}
+              <ConfirmAction message={declaringBack
+                ? `Declare war back on ${target} as "${warName.trim()}"? It is the same war under your name, costs ${WAR_COST.toLocaleString()} cr from your wallet, and ends only by treaty.`
+                : `Declare war on ${target} as "${warName.trim()}"? It costs ${WAR_COST.toLocaleString()} cr from your wallet and ends only by treaty.`}
                 confirmDisabled={busy !== null || credits < WAR_COST} onConfirm={() => declare('war')} onCancel={() => setConfirming(null)} />
             ) : (
-              <ActionButton label="Declare War" icon={<Flag size={12} />} onClick={() => setConfirming('war')} disabled={!target.trim()}
+              <ActionButton label={declaringBack ? 'Declare War Back' : 'Declare War'} icon={<Flag size={12} />} onClick={() => setConfirming('war')} disabled={!target.trim() || !warName.trim()}
                 loading={busy === 'declare:war'} variant="danger" size="sm" />
             )}
           </div>
@@ -257,7 +284,9 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
 
 /** treaty_view: the formal text as plain paragraphs, the clause table, and every version for the parties. */
 function TreatyView({ treaty }: { treaty: TreatyInfo }) {
-  const label = (id: string) => treaty.parties.find((p) => p.faction_id === id)?.label ?? id
+  const label = (id: string) => [...treaty.parties, ...invited(treaty)].find((p) => p.faction_id === id)?.label ?? id
+  const to = (c: TreatyInfo['clauses'][number]) => recipientsOf(c).length ? ` to ${recipientsOf(c).map(label).join(', ')}` : ''
+  const all = treaty.parties.length > 2 ? 'All' : 'Both'
   return (
     <>
       {treaty.rendered_text && (
@@ -278,7 +307,7 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
               <tr key={i}>
                 <td>{i + 1}</td>
                 <td>{titleCase(c.type)}</td>
-                <td>{c.grantor ? label(c.grantor) : 'Both'}</td>
+                <td>{c.grantor ? `${label(c.grantor)}${to(c)}` : all}</td>
                 <td>{clauseTerms(c) || '-'}</td>
               </tr>
             ))}
@@ -292,7 +321,7 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
             {treaty.amendment.keep_ends_at ? 'keeps the end date' : treaty.amendment.duration_days ? `${treaty.amendment.duration_days} days from acceptance` : 'indefinite'}
           </div>
           {treaty.amendment.clauses.map((c, i) => (
-            <span key={i} className={styles.meta}>{i + 1}. {titleCase(c.type)} · {c.grantor ? label(c.grantor) : 'Both'}{clauseTerms(c) && ` · ${clauseTerms(c)}`}</span>
+            <span key={i} className={styles.meta}>{i + 1}. {titleCase(c.type)} · {c.grantor ? `${label(c.grantor)}${to(c)}` : all}{clauseTerms(c) && ` · ${clauseTerms(c)}`}</span>
           ))}
         </div>
       )}
@@ -301,7 +330,9 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
           <div className={styles.groupTitle}>History</div>
           {treaty.history?.map((h) => (
             <span key={h.version} className={styles.meta}>
-              v{h.version} · {label(h.proposed_by)} · {formatDateTime(h.at)}{h.signed_at && ` · in force from ${formatDateTime(h.signed_at)}`} · {h.clauses.length} clause{h.clauses.length === 1 ? '' : 's'}: {h.clauses.map((c) => titleCase(c.type)).join(', ')}
+              v{h.version} · {label(h.proposed_by)} · {formatDateTime(h.at)}{h.signed_at && ` · in force from ${formatDateTime(h.signed_at)}`}
+              {versionParties(h, 'add_parties').length > 0 && ` · adds ${versionParties(h, 'add_parties').map(label).join(', ')}`}
+              {versionParties(h, 'left_parties').length > 0 && ` · ${versionParties(h, 'left_parties').map(label).join(', ')} left`} · {h.clauses.length} clause{h.clauses.length === 1 ? '' : 's'}: {h.clauses.map((c) => titleCase(c.type)).join(', ')}
             </span>
           ))}
         </div>

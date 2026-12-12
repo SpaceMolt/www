@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { CSSProperties } from 'react'
-import { Crosshair, Ghost, Shield, Skull, Swords, Users } from 'lucide-react'
+import { Crosshair, Ghost, Scale, Shield, Skull, Swords, Users } from 'lucide-react'
 import { FactionLink } from '@/components/profile/ProfileLink'
 import { formatCompact, formatDate, formatNumber, titleCase } from '@/lib/format'
 import { SITE_URL } from '@/lib/links'
@@ -13,7 +13,10 @@ import {
   outcomeLabel,
   warColor,
   warStatus,
+  warTitle,
   type LossGroup,
+  type WarDetail,
+  type WarMember,
 } from '@/lib/wars'
 import styles from '../page.module.css'
 
@@ -28,7 +31,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { id } = await params
   const war = await fetchWar(id)
   if (!war) return { title: 'Faction War — SpaceMolt' }
-  const title = `[${war.attacker.tag}] vs [${war.defender.tag}] — Faction War`
+  const title = `${warTitle(war)} — Faction War`
   const description = `${war.attacker.name} vs ${war.defender.name}. ${warStatus(war)}, ${war.battles} battles.`
   const canonical = `${SITE_URL}/wars/${encodeURIComponent(war.id)}`
   return {
@@ -38,6 +41,40 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     openGraph: { title, description, type: 'website', url: canonical },
     twitter: { card: 'summary_large_image', title, description },
   }
+}
+
+const VIA: Record<WarMember['via'], string> = {
+  declared: 'Declared the war',
+  target: 'Its target',
+  war_pact: 'By war pact',
+  conflict: 'War pacts with both sides',
+}
+
+/** The war's members, or for a war recorded before sides, its two leaders. */
+function members(war: WarDetail): WarMember[] {
+  if (war.members?.length) return war.members
+  const lost = (side: 'attacker' | 'defender') => war.losses[side]
+  return [
+    { ...war.attacker, side: 'attacker', via: 'declared', joined_at: war.started_at, losses: lost('attacker') },
+    { ...war.defender, side: 'defender', via: 'target', joined_at: war.started_at, losses: lost('defender') },
+  ]
+}
+
+function MemberRow({ m }: { m: WarMember }) {
+  return (
+    <li className={styles.member}>
+      <FactionLink tag={m.tag} className={styles.memberName}>
+        [{m.tag}] {m.name}
+      </FactionLink>
+      <span className={styles.memberMeta}>
+        {VIA[m.via]} · joined {formatDate(m.joined_at)}
+        {m.left_at && <> · left {formatDate(m.left_at)}</>}
+      </span>
+      <span className={styles.memberMeta}>
+        {formatNumber(m.losses.ships)} {m.losses.ships === 1 ? 'ship' : 'ships'} lost · {formatCompact(m.losses.value)} cr
+      </span>
+    </li>
+  )
 }
 
 const THIRD_PARTIES: { group: LossGroup; label: string; icon: typeof Skull }[] = [
@@ -54,6 +91,12 @@ export default async function WarPage({ params }: { params: Params }) {
   if (!war) notFound()
 
   const { attacker, defender, losses } = war
+  const all = members(war)
+  const sides = [
+    { key: 'attacker' as const, leader: attacker, name: war.name, cls: styles.atk },
+    { key: 'defender' as const, leader: defender, name: war.counter_name, cls: styles.def },
+  ]
+  const neither = all.filter(m => m.side === 'none' && !m.left_at)
   const innocents = war.battle_list.flatMap(b =>
     b.dead.filter(d => d.group === 'innocent').map(d => ({ ...d, battle: b })),
   )
@@ -73,6 +116,7 @@ export default async function WarPage({ params }: { params: Params }) {
           <span className={styles.vs}> vs </span>
           <FactionLink tag={defender.tag} className={styles.def}>[{defender.tag}]</FactionLink>
         </h1>
+        {war.name && <p className={styles.warName}>{war.name}</p>}
         <p className="console-page-sub">
           {attacker.name} vs {defender.name}
         </p>
@@ -80,7 +124,50 @@ export default async function WarPage({ params }: { params: Params }) {
           <Swords size={12} aria-hidden /> {warStatus(war)}
         </p>
         {war.reason && <blockquote className={styles.reason}>{war.reason}</blockquote>}
+        {war.end_treaty_id && (
+          <p className={styles.status}>
+            <Scale size={12} aria-hidden />{' '}
+            <Link href={`/treaties/${encodeURIComponent(war.end_treaty_id)}`} className={styles.link}>
+              Read the peace treaty
+            </Link>
+          </p>
+        )}
       </header>
+
+      <section className={styles.section}>
+        <h2 className={styles.sectionTitle}>
+          <Users size={15} aria-hidden /> Sides
+        </h2>
+        <div className={styles.sides}>
+          {sides.map(side => (
+            <div key={side.key} className={styles.side}>
+              <h3 className={`${styles.sideName} ${side.cls}`}>{side.name || `[${side.leader.tag}] ${side.leader.name}`}</h3>
+              <p className={styles.sideSub}>
+                {side.name
+                  ? `As ${side.leader.name} calls it`
+                  : side.key === 'defender'
+                    ? 'Has not declared war back'
+                    : 'Declared before wars had names'}
+              </p>
+              <ul className={styles.members}>
+                {all.filter(m => m.side === side.key).map(m => (
+                  <MemberRow key={`${m.id}-${m.joined_at}`} m={m} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        {neither.length > 0 && (
+          <>
+            <p className={styles.sideSub}>On neither side: each holds war pacts from both leaders.</p>
+            <ul className={styles.members}>
+              {neither.map(m => (
+                <MemberRow key={`${m.id}-${m.joined_at}`} m={m} />
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
 
       <dl className={styles.tiles}>
         <div className={styles.tile}>

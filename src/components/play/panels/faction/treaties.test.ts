@@ -159,3 +159,38 @@ describe('resolveFaction', () => {
     expect(resolveFaction(' GAMA ', factions)).toBe('GAMA')
   })
 })
+
+describe('multi-party treaties', () => {
+  const trio = (fields: Partial<TreatyInfo> & Record<string, unknown>) => treaty({
+    parties: [{ faction_id: 'f_us', label: 'Us [US]' }, { faction_id: 'f_b', label: 'Beta [BETA]' }, { faction_id: 'f_c', label: 'Gamma [GAMM]' }],
+    ...fields,
+  })
+
+  it('groups by signature: waiting for us, or signed by us and waiting for others; invitations count as received', () => {
+    const list = [
+      trio({ id: 'waits', status: 'proposed', proposed_by: 'f_b', signed_by: ['f_b'] }),
+      trio({ id: 'signed', status: 'proposed', proposed_by: 'f_b', signed_by: ['f_b', 'f_us'] }),
+      treaty({
+        id: 'invite', parties: [{ faction_id: 'f_b', label: 'Beta [BETA]' }, { faction_id: 'f_c', label: 'Gamma [GAMM]' }],
+        amendment: { version: 2, proposed_by: 'f_b', at: '', name: 'T', public: false, clauses: [] }, ...({ signed_by: ['f_b'] } as object),
+      }),
+    ]
+    const g = groupTreaties(list, 'f_us')
+    expect([g.received, g.sent, g.inForce].map((l) => l.map((t) => t.id))).toEqual([['waits', 'invite'], ['signed'], []])
+  })
+
+  it('needs one recipient for a payment among three parties, and sends it', () => {
+    const pay = newClause('tribute', { grantor: 'us', credits: '50' })
+    expect(validateDraft(emptyDraft({ clauses: [pay] }), { parties: 3 })).toEqual([
+      'Clause 1: with more than two parties, a payment needs exactly one recipient: the party that is paid.',
+    ])
+    const toBeta = { ...pay, recipients: 'BETA' }
+    expect(validateDraft(emptyDraft({ clauses: [toBeta] }), { parties: 3 })).toEqual([])
+    expect(draftTerms(emptyDraft({ clauses: [toBeta] }), ids).clauses[0]).toMatchObject({ grantor: 'f_us', recipients: ['BETA'] })
+  })
+
+  it('names a third party as grantor by its tag when editing a treaty of three', () => {
+    const t = trio({ clauses: [{ type: 'docking', grantor: 'f_c', ...({ recipients: ['f_us'] } as object) }] })
+    expect(draftFromTreaty(t, 'f_us').clauses[0]).toMatchObject({ grantor: 'GAMM', recipients: 'US' })
+  })
+})
