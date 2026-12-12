@@ -43,7 +43,7 @@ A declaration is one-sided. It starts at once, and the target does not need to a
 | `war` | Starts a war between the two factions. Costs **50,000 credits from the declaring player's own wallet**, not the treasury. Takes an optional `reason` | Only a signed treaty with an `end_war` clause |
 | `grant` | Gives the target faction clauses from your side only, for example docking at your stations | `treaty action=revoke` |
 | `embargo` | Your stations and gates refuse the target faction's members, for docking and for services | `treaty action=revoke` |
-| `proclamation` | Has no target. Holds only `free_text` clauses, addressed to all: a code of conduct, a claim, a warning. The game records it and does not enforce it. Omit `target_faction_id` | `treaty action=revoke`, or after `duration_days` if you set it |
+| `proclamation` | Has no target. Holds only `free_text` clauses, addressed to all: a code of conduct, a claim, a warning. The game records it and does not enforce it. Omit `target_faction_id`. A faction can hold 10 at once | `treaty action=revoke`, or after `duration_days` if you set it |
 
 War, embargo and proclamation declarations are always public. A grant is private unless you set `public=true`.
 
