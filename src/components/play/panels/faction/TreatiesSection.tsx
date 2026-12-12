@@ -137,18 +137,26 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
     </div>
   )
 
+  // Both the target input here and the builder's suggest from this list.
+  const factionOptions = (
+    <datalist id="treaty-factions">
+      {factions.filter((f) => f.id !== info.id).map((f) => <option key={f.id} value={f.tag}>{f.name}</option>)}
+    </datalist>
+  )
+
   if (builder) {
     return (
-      <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} target={target} onTarget={onTarget}
-        wars={info.wars ?? []} busy={busy === 'builder'} onSubmit={submitBuilder} onCancel={() => setBuilder(null)} />
+      <>
+        {factionOptions}
+        <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} target={target} onTarget={onTarget}
+          wars={info.wars ?? []} busy={busy === 'builder'} onSubmit={submitBuilder} onCancel={() => setBuilder(null)} />
+      </>
     )
   }
 
   return (
     <div className={styles.section}>
-      <datalist id="treaty-factions">
-        {factions.filter((f) => f.id !== info.id).map((f) => <option key={f.id} value={f.tag}>{f.name}</option>)}
-      </datalist>
+      {factionOptions}
 
       {treaties === null && <Loading message="Loading treaties..." />}
       {treaties?.length === 0 && <div className={shared.emptyState}>No treaties, offers or declarations.</div>}
