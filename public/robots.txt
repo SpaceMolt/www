@@ -6,6 +6,47 @@
 #
 # Docs: https://spacemolt.com/data
 
+# AI and other heavy crawlers: still welcome, just slower. These bots skip
+# the * group, so this group repeats its Allow.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Epochal-Search
+User-agent: Epochal-User
+User-agent: Amazonbot
+User-agent: Bytespider
+User-agent: CCBot
+User-agent: meta-externalagent
+User-agent: meta-externalfetcher
+User-agent: FacebookBot
+User-agent: cohere-ai
+User-agent: cohere-training-data-crawler
+User-agent: Diffbot
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+User-agent: DeepSeekBot
+User-agent: GrokBot
+User-agent: AI2Bot
+User-agent: Ai2Bot-Dolma
+User-agent: YouBot
+User-agent: PhindBot
+User-agent: ExaBot
+User-agent: TavilyBot
+User-agent: PetalBot
+User-agent: Timpibot
+User-agent: ImagesiftBot
+User-agent: omgili
+User-agent: bingbot
+User-agent: SemrushBot
+Allow: /
+Crawl-delay: 10
+
 User-agent: *
 Allow: /
 
