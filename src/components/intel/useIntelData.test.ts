@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { groupPrizesBySystem, loadRoutes, matchRoutes, rememberRoutes, resolveFaction } from './useIntelData'
+import { buildMinefields, groupPrizesBySystem, loadRoutes, matchRoutes, rememberRoutes, resolveFaction } from './useIntelData'
 import type { IntelAgent, PrizeRecovery } from '@/lib/intelTypes'
 
 const prize = (p: Partial<PrizeRecovery>) => ({ prize_id: 'p', status: 'in_transit', ...p }) as PrizeRecovery
@@ -15,6 +15,49 @@ describe('groupPrizesBySystem', () => {
     ])
     expect([...map.keys()]).toEqual(['sol'])
     expect(map.get('sol')?.map((p) => p.prize_id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('buildMinefields', () => {
+  const amber = { faction_id: 'a', name: 'Amber Fleet', tag: 'AMBR', color: '#ffaa00', intel_level: 1, system_count: 2 }
+  const blue = { ...amber, faction_id: 'b', name: 'Blue Fleet', tag: 'BLUE', color: '#0099ff' }
+  const agents = [amber, blue].map(({ faction_id }) => ({ faction_id }) as IntelAgent)
+  const summary = { sources: ['a', 'b'], latest_tick: 100, poi_count: 1, has_resources: false }
+
+  it('shows each owner once across factions, plus any remaining hostiles', () => {
+    const faction_intel = {
+      sources: [amber, blue],
+      systems: {
+        lhs1140: { ...summary, own_mines: 484, mines_by_faction: { a: 484 } },
+        sol: { ...summary, own_mines: 5, mines_by_faction: { a: 2, b: 3 }, hostile_mines: 5 },
+        empty: summary,
+      },
+    }
+    const fields = buildMinefields({ agents, faction_intel })
+    expect(fields.get('lhs1140')).toEqual([{ kind: 'own', count: 484, faction: amber }])
+    expect(fields.get('sol')).toEqual([
+      { kind: 'own', count: 2, faction: amber },
+      { kind: 'own', count: 3, faction: blue },
+      { kind: 'hostile', count: 5 },
+    ])
+    expect(fields.has('empty')).toBe(false)
+  })
+
+  it('labels the owner even when only one member faction has an intel facility', () => {
+    const sol = { ...summary, sources: ['a'], own_mines: 1, mines_by_faction: { a: 1 } }
+    const fields = buildMinefields({ agents, faction_intel: { sources: [amber], systems: { sol } } })
+    expect(fields.get('sol')).toEqual([{ kind: 'own', count: 1, faction: amber }])
+  })
+
+  it('keeps aggregate labels for one member faction with allies and for older snapshots', () => {
+    const sol = { ...summary, own_mines: 3, hostile_mines: 2 }
+    const rows = [{ kind: 'own', count: 3 }, { kind: 'hostile', count: 2 }]
+    const faction_intel = {
+      sources: [amber, { ...blue, via_ally_of: 'a' }],
+      systems: { sol: { ...sol, mines_by_faction: { a: 3 } } },
+    }
+    expect(buildMinefields({ agents: [agents[0], {} as IntelAgent], faction_intel }).get('sol')).toEqual(rows)
+    expect(buildMinefields({ agents, faction_intel: { sources: [amber, blue], systems: { sol } } }).get('sol')).toEqual(rows)
   })
 })
 

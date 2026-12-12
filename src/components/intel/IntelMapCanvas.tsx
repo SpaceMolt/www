@@ -146,6 +146,25 @@ function fallbackFactionColor(factionId: string) {
   return `hsl(${hue} ${saturation}% ${lightness}%)`
 }
 
+/** Split the inner ring between owners. Keep a separate red ring for hostile mines. */
+export function minefieldRings(field: Minefield) {
+  const owners = field.filter((row) => row.kind === 'own').length
+  const turn = 2 * Math.PI
+  return field.map(({ count, kind, faction }, i) => {
+    if (kind === 'hostile') {
+      return { count, label: 'Hostile', color: HOSTILE_MINES_COLOR, radius: 3, start: 0, end: turn }
+    }
+    return {
+      count,
+      label: faction ? faction.name || faction.tag || faction.faction_id : 'Own',
+      color: faction ? visibleOnDarkMap(faction.color || fallbackFactionColor(faction.faction_id)) : OWN_MINES_COLOR,
+      radius: 2.2,
+      start: turn * i / owners,
+      end: turn * (i + 1) / owners,
+    }
+  })
+}
+
 /** Mobile base colour: owner colour, hashed faction colour, capital empire colour, else cyan. */
 function markerColor(base: PublicMobileBase, systems: Map<string, IntelMapSystem>): string {
   if (base.faction_id && !base.faction_color && !base.wrecked) return fallbackFactionColor(base.faction_id)
@@ -221,6 +240,16 @@ interface Star {
 
 type Visibility = 'explored' | 'intel' | 'unknown'
 
+function showTooltip(tooltip: HTMLDivElement, x: number, y: number) {
+  const map = tooltip.parentElement!
+  const { offsetWidth: width, offsetHeight: height } = tooltip
+  const left = x + 15 + width > map.clientWidth ? x - width - 15 : x + 15
+  const top = y + 15 + height > map.clientHeight ? y - height - 15 : y + 15
+  tooltip.style.left = Math.max(0, left) + 'px'
+  tooltip.style.top = Math.max(0, top) + 'px'
+  tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+}
+
 export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasProps>(
   function IntelMapCanvas(
     {
@@ -295,8 +324,12 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     prizesBySystemRef.current = prizesBySystem
     const battleHeatRef = useRef(battleHeat)
     battleHeatRef.current = battleHeat
-    const minefieldsRef = useRef(minefields)
-    minefieldsRef.current = minefields
+    const rings = useMemo(
+      () => new Map(Array.from(minefields, ([id, field]) => [id, minefieldRings(field)])),
+      [minefields],
+    )
+    const minefieldsRef = useRef(rings)
+    minefieldsRef.current = rings
     const trailsRef = useRef(trails)
     trailsRef.current = trails
     const transitsRef = useRef(transits)
@@ -862,21 +895,19 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           }
         }
 
-        // Minefields: a dashed ring per mined system, inner for your
-        // faction's own mines, outer for hostile ones.
+        // Minefields use the same colors as the hover tooltip.
         if (layersRef.current.mines) {
           ctx.save()
           ctx.lineWidth = 1.5
           ctx.setLineDash([3, 3])
-          for (const [systemId, { own, hostile }] of minefieldsRef.current) {
+          for (const [systemId, field] of minefieldsRef.current) {
             const system = byId.get(systemId)
             if (!system) continue
             const pos = worldToScreen(system.x, system.y)
-            for (const [count, color, ring] of [[own, OWN_MINES_COLOR, 2.2], [hostile, HOSTILE_MINES_COLOR, 3]] as const) {
-              if (!count) continue
+            for (const { color, radius, start, end } of field) {
               ctx.strokeStyle = color
               ctx.beginPath()
-              ctx.arc(pos.x, pos.y, nr * ring, 0, Math.PI * 2)
+              ctx.arc(pos.x, pos.y, nr * radius, start, end)
               ctx.stroke()
             }
           }
@@ -1109,7 +1140,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             tooltipEmpireRef.current.style.display = 'none'
           }
         }
-        if (tooltipTagsRef.current) {
+        const tooltipTags = tooltipTagsRef.current
+        if (tooltipTags) {
           const tags: string[] = []
           if (vis === 'explored' && layersRef.current.fog) tags.push('Explored')
           if (vis === 'intel') tags.push('Faction intel')
@@ -1124,17 +1156,20 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             if (other) tags.push(`${other} battle${other === 1 ? '' : 's'} (7d)`)
             if (pirate) tags.push(`${pirate} pirate fight${pirate === 1 ? '' : 's'} (7d)`)
           }
-          const field = layersRef.current.mines && minefieldsRef.current.get(system.id)
-          if (field) {
-            if (field.own) tags.push(`${field.own} own mine${field.own === 1 ? '' : 's'}`)
-            if (field.hostile) tags.push(`${field.hostile} hostile mine${field.hostile === 1 ? '' : 's'}`)
+          tooltipTags.textContent = tags.join(' · ')
+          const field = layersRef.current.mines ? minefieldsRef.current.get(system.id) : undefined
+          for (const { color, label, count } of field ?? []) {
+            const row = document.createElement('div')
+            row.className = styles.tooltipMine
+            row.style.setProperty('--mine-color', color)
+            const total = document.createElement('span')
+            total.textContent = `${count} mine${count === 1 ? '' : 's'}`
+            row.append(label, total)
+            tooltipTags.append(row)
           }
-          tooltipTagsRef.current.textContent = tags.join(' · ')
-          tooltipTagsRef.current.style.display = tags.length > 0 ? 'block' : 'none'
+          tooltipTags.style.display = tooltipTags.hasChildNodes() ? 'block' : 'none'
         }
-        tooltip.style.left = mx + 15 + 'px'
-        tooltip.style.top = my + 15 + 'px'
-        tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+        showTooltip(tooltip, mx, my)
       },
       [visibilityOf],
     )
@@ -1160,9 +1195,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           : status
         tooltipTagsRef.current.style.display = 'block'
       }
-      tooltip.style.left = mx + 15 + 'px'
-      tooltip.style.top = my + 15 + 'px'
-      tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+      showTooltip(tooltip, mx, my)
     }, [])
 
     // ── View controls ──────────────────────────────────────────────────

@@ -27,6 +27,9 @@
 /* Tooltip */
 .tooltip {
   position: absolute;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  overflow-wrap: anywhere;
   pointer-events: none;
   background: rgba(10, 14, 23, 0.95);
   border: 1px solid var(--hull-grey);
@@ -60,6 +63,29 @@
   font-size: 0.75rem;
   color: var(--plasma-cyan);
   display: none;
+}
+
+.tooltipMine {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+  color: var(--star-white);
+}
+
+.tooltipMine::before {
+  content: '';
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+  border: 2px dashed var(--mine-color);
+  border-radius: 50%;
+}
+
+.tooltipMine span {
+  margin-left: auto;
+  padding-left: 0.5rem;
+  white-space: nowrap;
 }
 
 /* Zoom Controls */

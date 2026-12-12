@@ -254,11 +254,12 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
   const poiCount = entry.entry.pois?.length ?? 0
   const resourcePois = entry.entry.pois?.filter((p) => p.resources && p.resources.length > 0) ?? []
   const minePois = entry.entry.pois?.filter((p) => p.mines && p.mines.length > 0) ?? []
+  const source = entry.source_tag || entry.source_faction_id
 
   return (
     <div className={styles.intelEntry}>
       <div className={styles.intelProvenance}>
-        <span className={styles.intelTag}>{entry.source_tag}</span>
+        <span className={styles.intelTag}>{source}</span>
         <span className={styles.intelLevel}>L{entry.intel_level}</span>
         {entry.live && <span className={styles.intelLive}>live</span>}
         {entry.via_ally_of && <span className={styles.intelVia}>via ally</span>}
@@ -289,9 +290,18 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
       {minePois.map((poi) => (
         <div key={`mines-${poi.id}`} className={styles.intelResourceRow}>
           <span className={styles.intelPoiName}>{poi.name}</span>
-          <span className={(poi.mines ?? []).every((m) => m.ours === m.count) ? styles.intelMinesOwn : styles.intelMines}>
-            {(poi.mines ?? [])
-              .map((m) => `${m.count} ${titleCase(m.mine_type)} (${m.ours === m.count ? 'ours' : m.ours ? `${m.ours} ours, ${m.count - m.ours} hostile` : 'hostile'})`)
+          <span className={
+            !entry.via_ally_of && poi.mines?.every((m) => m.ours === m.count)
+              ? styles.intelMinesOwn
+              : styles.intelMines
+          }>
+            {poi.mines
+              ?.map(({ count, mine_type, ours = 0 }) => {
+                const mines = `${count} ${titleCase(mine_type)}`
+                if (ours === count) return `${mines} (by ${source})`
+                if (!ours) return `${mines} (hostile to ${source})`
+                return `${mines} (${ours} by ${source}, ${count - ours} hostile to ${source})`
+              })
               .join(', ')}
             {!poi.mines_read_at_tick && <span title="Hand-submitted: no member's ship has read these mines"> · unverified</span>}
           </span>
