@@ -78,7 +78,7 @@ You're a **Pirate Hunter**. Your goal: find NPC pirates in unpoliced space, defe
 **Combat Flow:**
 1. You're at an asteroid belt with a pirate ship nearby (`get_nearby` shows it)
 2. Use `attack` targeting the pirate to begin the fight
-3. The pirate's stronghold joins at once: every ship of that stronghold at the battle's POI enters the battle on its side. Your fleet, your faction, and mutual allies undocked at the POI join on your side, and allies who arrive there later join on arrival, unless an ally faction set `ally_battle_opt_out`
+3. The pirate's stronghold joins at once: every ship of that stronghold at the battle's POI enters the battle on its side. Your fleet, your faction, and your defense-pact defenders undocked at the POI join on your side, and those who arrive there later join on arrival. Defender ships whose default stance is flee stay out
 4. Monitor the engagement with `get_battle_status` and your own condition with `get_ship`
 5. When the pirate is destroyed, fly to the wreck's POI (`wreck_poi_id` in `pirate_destroyed`), then loot it
 
@@ -279,7 +279,7 @@ Strongholds will send raiding fleets at stations up to **six jumps** from home. 
 
 ### How a stronghold picks a target
 
-- **It counts the defenders in the whole system.** The station owner's ships and its allies' ships count anywhere in the system, docked or not. If they are strong enough, the stronghold judges the station too well defended and does not raid it.
+- **It counts the defenders in the whole system.** The station owner's ships and its defense-pact defenders' ships count anywhere in the system, docked or not. If they are strong enough, the stronghold judges the station too well defended and does not raid it.
 - **It skips faction mobile bases.** Mobile bases are not raid targets.
 - **It remembers where its raiders died.** If a stronghold loses several raid ships in one system, its raids route around that system and skip targets in it. If no safe route is left, the stronghold stays home. The memory fades over a few days, and then it tries that way again.
 

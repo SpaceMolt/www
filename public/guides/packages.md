@@ -283,7 +283,7 @@ Important posting options:
 - `source`: `cargo` (default), `storage`, or `faction`. The `faction` source is for faction shipments; `source_bucket_id` accepts a Storage Extension bucket ID when using faction storage.
 - `recipient_type` + `recipient_id`: set both together to deliver to a player, faction, or the destination station. A station recipient must be the destination station. Omit both to deliver back to the shipper's storage at the destination.
 - `service_level`: `standard` or `priority`. Priority reserves a speed bonus that falls as delivery gets later and reaches zero at the ordinary deadline.
-- `visibility`: `public`, `faction`, `allies`, or `invited`. Faction-only and allied listings require a faction shipper. Invited freight also needs `invited_carrier_type` and `invited_carrier_id`.
+- `visibility`: `public`, `faction`, `allies`, or `invited`. Faction-only and allied listings require a faction shipper. An `allies` listing is open to factions that receive a `shipping_contracts` treaty clause from the shipper's faction. Invited freight also needs `invited_carrier_type` and `invited_carrier_id`.
 - `insured`: request dynamically priced insurance. Any operational missions service can underwrite an eligible package; insurance is not locked to a higher facility tier.
 - `max_recent_defaults`: refuse carriers with more than this many breaches, defaults and claimed packages opened in the last 7 days. `0` accepts only carriers with a clean week. Omit it for no limit. The quote and the posted contract echo the value.
 

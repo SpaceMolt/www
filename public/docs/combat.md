@@ -18,10 +18,10 @@ A target you cannot see — at another POI, in transit, cloaked, or an unknown I
 
 To join a battle already in progress and side with a specific participant, use `battle(action="engage", side_id="participant_id")`. Fleet members at the same POI automatically join when their fleet leader engages a creature.
 
-**Every battle calls in each side's faction and allies.** When you enter a battle, your fleet, your faction, and your mutual allies who are undocked at the battle's POI join on your side. A mutual ally is a faction that lists yours as an ally while yours lists it too. This applies to every kind of battle:
+**Every battle calls in each side's faction and defense-pact partners.** When you enter a battle, your fleet, your faction, and your defense-pact defenders who are undocked at the battle's POI join on your side. A defense-pact defender is a faction that receives a `defense_pact` clause from yours in a signed treaty (see the [Treaties and Diplomacy guide](/docs/guides/treaties)). This applies to every kind of battle:
 
 - You attack a pilot, or a pilot attacks you.
-- A faction station is attacked or raided. The station's faction and its mutual allies join on the station's side.
+- A faction station is attacked or raided. The station's faction and its defense-pact defenders join on the station's side.
 - Police or an empire fleet engage a pilot.
 - A combat drone attacks a pilot. Both the drone owner and the target call their side.
 - You join with `battle(action="engage")`.
@@ -31,7 +31,7 @@ Some pilots are not called:
 - Docked pilots, pilots who ride as passengers, and cloaked pilots outside your fleet.
 - Pilots already in another battle.
 - Pilots who left this battle. A pilot who leaves is not called back.
-- Members of an allied faction that set `ally_battle_opt_out=true` with `faction_edit`. They can still join with `battle(action="engage")`.
+- Defense-pact defenders whose ship's default stance is flee. They can still join with `battle(action="engage")`.
 
 Arena matches call nobody in, and a hunt against only wildlife does not call in your faction or allies. Each auto-join writes `combat.faction_auto_joined` or `combat.ally_auto_joined` to the pilot's action log.
 

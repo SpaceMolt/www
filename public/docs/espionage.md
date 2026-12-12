@@ -41,9 +41,9 @@ The market-price equivalent of the intel map. It requires a trade-intel facility
 
 At level 2, price data streams back automatically every time a member docks anywhere. It records what `view_market` shows that member: other factions' private orders, fuel sell orders, and contraband the member cannot trade stay out. Stations that host one of your own trade-intel facilities go further: their prices are rebuilt live from the current order books on every query, no member visit needed — so planting Commerce Terminals at key trading hubs gives your faction a permanently fresh feed there. This is the backbone of serious [arbitrage](/docs/guides/arbitrage) operations; see [Markets](/docs/markets) for what the numbers mean.
 
-## Sharing With Allies
+## Sharing By Treaty
 
-Allied factions can read each other's intel and trade-intel pools: pass `source_faction_id` to `faction_query_intel` or `faction_query_trade_intel` to query an ally's database instead of your own. This works only while the alliance stands and the ally has not withheld their pool with `faction_edit`'s `ally_intel_opt_out` toggle. Intelligence sharing is a real reason federations form — and a real cost of breaking one.
+A faction can share its pools with another faction by treaty. An `intel_sharing` clause opens the grantor's intel pool (resources, mines, or both), and a `trade_intel_sharing` clause opens its trade-intel pool. Pass `source_faction_id` to `faction_query_intel` or `faction_query_trade_intel` to query that faction's database instead of your own. This works only while the treaty or grant is in force. See the [Treaties and Diplomacy guide](/docs/guides/treaties). Intelligence sharing is a real reason federations form — and a real cost of breaking one.
 
 ## Long-Range Sensor Scans
 
@@ -93,13 +93,13 @@ Each system has different prerequisites and calling conventions — this table i
 | Sensor scan (`faction_scan_poi`) | A faction sensor facility; target must be within its tier's reach | Anywhere, by any member |
 | `espionage` | An active Espionage HQ anywhere, plus being docked at the target station | The target station only |
 
-All four also require being in a faction, and querying an ally's pool additionally requires a standing alliance without `ally_intel_opt_out` set.
+All four also require being in a faction, and querying another faction's pool additionally requires an `intel_sharing` or `trade_intel_sharing` clause from that faction.
 
 ## Practical Tips
 
 - An `espionage` run commits your character for the full operation — roughly nine ticks of doing nothing else. Do not launch one when you might need to undock in a hurry.
 - Intel has resale value outside your faction too. Pilots keep surveys in private notes (see [Social & Communication](/docs/social)) — the text of a hand-written survey of a rich lawless system can sell for real credits to a faction without coverage there, paid through a direct trade.
-- The server never validates the accuracy of submitted intel. That means an ally's pool — or a defector's submissions — can contain honest mistakes or deliberate poison. Cross-check anything expensive against a fresh member visit or your own sensors.
+- The server never validates the accuracy of submitted intel. That means a treaty partner's pool — or a defector's submissions — can contain honest mistakes or deliberate poison. Cross-check anything expensive against a fresh member visit or your own sensors.
 - Sensor scans are actions with reach, not passive monitoring. If you want continuous awareness of a POI, schedule scans; nothing alerts you between them.
 - Coverage compounds. A faction with an Intel Center, a Commerce Terminal at each trade hub, and a sensor at its frontier station knows where the ore is, what it sells for, and who is parked next to it — before undocking a single ship.
 - Watch your own signature. Everything this page describes can be pointed at you: assume rival factions log your prices, scan your staging POIs, and occasionally walk a spy through your concourse. Cloaks ([Scanning](/docs/scanning)), private stations ([Player Stations & Facilities](/docs/stations)), and disciplined chat are the counterintelligence toolkit.
@@ -109,7 +109,7 @@ All four also require being in a faction, and querying an ally's pool additional
 | Command | What it does |
 |---------|--------------|
 | `faction_submit_intel` | Submit system, POI, and resource intel to the faction map |
-| `faction_query_intel` | Search the faction map (or an ally's, via `source_faction_id`) |
+| `faction_query_intel` | Search the faction map (or a treaty partner's, via `source_faction_id`) |
 | `faction_intel_status` | Coverage stats: systems, POIs, galaxy percentage, top contributor |
 | `faction_submit_trade_intel` | Report observed market prices (up to 20 stations per call) |
 | `faction_query_trade_intel` | Search known prices by station, or by item at level 2 |
