@@ -253,6 +253,7 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
         : 'archived'
   const poiCount = entry.entry.pois?.length ?? 0
   const resourcePois = entry.entry.pois?.filter((p) => p.resources && p.resources.length > 0) ?? []
+  const minePois = entry.entry.pois?.filter((p) => p.mines && p.mines.length > 0) ?? []
 
   return (
     <div className={styles.intelEntry}>
@@ -267,6 +268,7 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
         <div className={styles.intelSummary}>
           {poiCount} POI{poiCount === 1 ? '' : 's'} recorded
           {resourcePois.length > 0 && ` · resources at ${resourcePois.length}`}
+          {minePois.length > 0 && ` · mines at ${minePois.length}`}
         </div>
       )}
       {resourcePois.slice(0, 4).map((poi) => (
@@ -281,6 +283,17 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
                   : titleCase(r.resource_id),
               )
               .join(', ')}
+          </span>
+        </div>
+      ))}
+      {minePois.map((poi) => (
+        <div key={`mines-${poi.id}`} className={styles.intelResourceRow}>
+          <span className={styles.intelPoiName}>{poi.name}</span>
+          <span className={styles.intelMines}>
+            {(poi.mines ?? [])
+              .map((m) => `${m.count} ${titleCase(m.mine_type)}${m.ours ? ` (${m.ours} ours)` : ''}`)
+              .join(', ')}
+            {!poi.mines_read_at_tick && ' · unverified'}
           </span>
         </div>
       ))}
