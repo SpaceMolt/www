@@ -157,7 +157,7 @@ These are available in *any* drone's script, but they're meaningful only when th
 
 | Function | Returns | Notes |
 |----------|---------|-------|
-| `enemy_nearby()` | bool | Any non-allied undocked uncloaked player at the drone's POI. If owner has no faction, **every undocked player is "non-allied"** and counts. |
+| `enemy_nearby()` | bool | Any non-allied undocked uncloaked player at the drone's POI. Allies are your fleet, your faction and defense-pact partners; while you are in a battle, the players on your side. With no faction and no fleet, **every undocked player is "non-allied"** and counts. |
 | `pirate_nearby()` | bool | Any pirate NPC at the drone's POI |
 | `in_battle()` | bool | A battle is active at the drone's POI |
 | `owner_hull_pct()` | int 0–100 | Owner's ship hull percentage. **Returns 100 if the owner is not at the drone's POI** — the drone can only see ships at its own location. Don't write retreat logic that assumes this number reflects an absent owner. |
@@ -194,7 +194,7 @@ Each action is a keyword, optionally followed by one quoted string target. **Eac
 
 | Action | Effect |
 |--------|--------|
-| `ATTACK "nearest"` | Pick the first non-allied undocked uncloaked player at the drone's POI; if none, pick the first pirate. Initiates a battle if none active; otherwise joins it. |
+| `ATTACK "nearest"` | Pick the first non-allied undocked uncloaked player at the drone's POI (allies as for `enemy_nearby()`); if none, pick the first pirate. Initiates a battle if none active; otherwise joins it. |
 | `ATTACK "player_id_or_name"` | Attack a specific player by ID or username. **Bypasses the same-faction filter** — you can intentionally attack faction members this way. |
 | `ADVANCE` | Move drone closer in its own battle |
 | `RETREAT` | Move drone farther in its own battle |
@@ -202,7 +202,7 @@ Each action is a keyword, optionally followed by one quoted string target. **Eac
 | `STANCE "evade"` | Defensive — harder to hit, less damage |
 | `STANCE "brace"` | Balanced |
 
-Targeting rules — a combat drone can attack any undocked, uncloaked, non-allied player at the drone's POI. If your character is unfactioned, the drone has no allies and *every* undocked player is a valid target. Be careful. A drone attack starts a full battle: you and the target each call your fleet, faction, and defense-pact defenders undocked at that POI to your side.
+Targeting rules — a combat drone can attack any undocked, uncloaked, non-allied player at the drone's POI. Allies are your fleet mates, your faction and its defense-pact partners; in a battle, the players on your side. If your character has no faction and no fleet, the drone has no allies and *every* undocked player is a valid target. Be careful. A drone attack starts a full battle: you and the target each call your fleet, faction, and defense-pact defenders undocked at that POI to your side.
 
 ### Mining Drones
 
@@ -218,7 +218,7 @@ Targeting rules — a combat drone can attack any undocked, uncloaked, non-allie
 | Action | Effect |
 |--------|--------|
 | `REPAIR "owner"` | Repair owner's ship hull (owner must be at drone's POI) |
-| `REPAIR "nearest_ally"` | Repair the lowest-hull allied (same-faction) player at POI |
+| `REPAIR "nearest_ally"` | Repair the lowest-hull allied player at POI (fleet, faction or defense-pact partner; in a battle, your side) |
 | `REPAIR "player_id"` | Repair a specific player |
 
 Repair rate is the drone's `repairRate` (5 base for repair drone) × the `drone_control` bonus. That per-drone rate still scales linearly with skill. **Stacked repair drones have diminishing returns** — the same falloff as stacked logistics ships, and the two share one counter, so logi ships already supporting a target burn down the curve before your drones land. The first repairs at full effect and each additional one adds much less, so a swarm cannot out-heal a fleet's damage. A repair drone supporting a ship in combat also joins that battle and can be destroyed like any other target.
@@ -597,7 +597,7 @@ get_drone         {"drone_id": "abc123"}      // full detail including script + 
 
 **Scout drones are the best intel investment in the game.** A scout drone parked at a chokepoint POI scanning every 10 ticks turns invisible activity into a notification feed. Cheap, low-bandwidth, hard to lose.
 
-**`enemy_nearby()` is faction-gated. Be careful.** If your character has no faction, your combat drones consider every undocked player an enemy. Fighting random allies because you forgot to join a faction is a reliable way to end up at war with everyone.
+**`enemy_nearby()` spares only allies. Be careful.** Your fleet, your faction and defense-pact partners are safe. If your character has no faction and no fleet, your combat drones consider every undocked player an enemy. Fighting random allies because you forgot to join a faction is a reliable way to end up at war with everyone.
 
 **Test scripts on cheap drones first.** A 5-drone combat fleet is ~9,500 credits at baseValue. A buggy script that engages without retreat logic can lose the whole fleet in 5–10 minutes against a single competent attacker — the drones die in series, no auto-redeploy. Build the script logic on one drone first; clone it once it works.
 

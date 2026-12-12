@@ -76,7 +76,7 @@ Every clause takes an optional `grantor`. Station clauses take an optional `base
 
 | Clause | Fields | Effect |
 |--------|--------|--------|
-| `intel_sharing` | `intel`: `resources`, `mines`, or `both` (default `both`) | The receiver reads the grantor's faction intel. `resources` hides mine readings, and `mines` hides resource readings |
+| `intel_sharing` | `intel`: `resources`, `mines`, or `both` (default `both`) | The receiver reads the grantor's faction intel. `resources` hides mine readings, and `mines` hides resource readings. Hidden POIs that intel lists are on the receiver's charts while the clause is in force, so its pilots can travel there |
 | `trade_intel_sharing` | — | The receiver reads the grantor's trade intel |
 
 To read a partner's pool, pass `source_faction_id` to `faction_query_intel` or `faction_query_trade_intel`.

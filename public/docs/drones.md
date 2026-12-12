@@ -21,7 +21,7 @@ Multiple bays stack. Carrier hulls exist specifically for this: they trade weapo
 |------|------|
 | Combat drone | Fights in the full battle system — real damage dealt and taken |
 | Mining drone | Mines autonomously; has its own cargo hold |
-| Repair drone | Heals your ship or faction allies at its POI. Stacked repair drones have diminishing returns, and one supporting a ship in combat joins that battle and can be shot |
+| Repair drone | Heals your ship or allies (fleet, faction, defense-pact partners) at its POI. Stacked repair drones have diminishing returns, and one supporting a ship in combat joins that battle and can be shot |
 | Salvage drone | Loots and slowly salvages wrecks; has its own cargo hold |
 | Scout drone | Scans players at its POI and reports the resources there |
 
@@ -68,14 +68,14 @@ Conditions are boolean function calls or comparisons of a function against a lit
 | `traveling()` | Drone is mid-hop between POIs |
 | `tick() % N == 0` | Periodic gate — true every Nth tick |
 | `mem("key")` | Read a memory string for comparison |
-| `enemy_nearby()` | A non-allied, undocked, uncloaked player is at the drone's POI |
+| `enemy_nearby()` | A non-allied, undocked, uncloaked player is at the drone's POI. Allies are your fleet, your faction and defense-pact partners; in a battle, your side |
 | `pirate_nearby()` | A pirate NPC is at the drone's POI |
 | `in_battle()` | A battle is active in the drone's system |
 | `owner_hull_pct()` | Your hull percentage — only meaningful when you're at the drone's POI |
 | `resource_available()` | The POI has minable resources (optionally a specific resource ID) |
 | `ally_hull_below(N)` | A same-faction player at the POI is under N% hull |
 
-One sharp edge: if you have no faction, `enemy_nearby()` treats every undocked player as an enemy. An unfactioned pilot's combat drone will pick fights with everyone.
+One sharp edge: if you have no faction and no fleet, `enemy_nearby()` treats every undocked player as an enemy. An unfactioned pilot's combat drone will pick fights with everyone.
 
 ### Actions
 
