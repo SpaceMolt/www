@@ -357,6 +357,19 @@ export interface IntelEntryPoi {
   base_id?: string
   base_name?: string
   resources?: IntelEntryResource[]
+  /** Mines at this POI as last read, by type. Absent when none were found or nobody read them. */
+  mines?: IntelMineGroup[]
+  /** Tick a member's ship read the mines. Absent for a hand-submitted, unverified reading. */
+  mines_read_at_tick?: number
+}
+
+/** Mines of one type a faction member's ship read at a POI. */
+export interface IntelMineGroup {
+  /** Ammo item the mines were made from. */
+  mine_type: string
+  count: number
+  /** How many of count your faction placed. Absent when none. */
+  ours?: number
 }
 
 export interface FactionIntelEntryBody {
