@@ -117,7 +117,7 @@ export function hasEmblem(id: string): boolean {
 }
 
 export function emblemSrc(id: string, format: 'webp' | 'og.png' = 'webp'): string {
-  const filename = id === 'maiden_jump' ? `${id}-v2` : id
+  const filename = id === 'maiden_jump' || id === 'visited_earth' ? `${id}-v2` : id
   return `${ASSETS_URL}/images/achievements/${filename}.${format}`
 }
 
