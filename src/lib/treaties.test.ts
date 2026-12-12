@@ -32,6 +32,7 @@ describe('kindLabel', () => {
   it('names treaties and each declaration type', () => {
     expect(kindLabel(treaty())).toBe('Treaty')
     expect(kindLabel(treaty({ kind: 'declaration', declaration_type: 'war' }))).toBe('Declaration of War')
+    expect(kindLabel(treaty({ kind: 'declaration', declaration_type: 'proclamation' }))).toBe('Proclamation')
   })
 })
 
@@ -45,6 +46,16 @@ describe('treatyStatus', () => {
     expect(treatyStatus(treaty({ status: 'declined', signed_at: undefined, ended_at: '2026-12-03T12:00:00Z' }))).toBe(
       'Declined Dec 3, 2026',
     )
+  })
+})
+
+describe('treatyTimeline amendments', () => {
+  it('lists each version after the first as an amendment', () => {
+    const t = treaty({ versions: [
+      { version: 1, signed_at: '2026-12-01T00:00:00Z', name: 'A', clauses: [] },
+      { version: 3, signed_at: '2026-12-05T00:00:00Z', name: 'A', clauses: [{ type: 'docking' }] },
+    ] })
+    expect(treatyTimeline(t)).toContainEqual({ label: 'Amended (v3)', date: '2026-12-05T00:00:00Z', detail: '1 clause' })
   })
 })
 

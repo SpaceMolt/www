@@ -37,7 +37,7 @@ async function resyncTrades(account: Account, store: UiStore): Promise<void> {
 }
 
 const TREATY_EVENT_KIND: Record<string, EventKind> = {
-  proposed: 'warning', countered: 'warning', signed: 'success', auto_signed: 'success', payment_missed: 'danger', joined_war: 'danger',
+  proposed: 'warning', countered: 'warning', amendment_proposed: 'warning', amendment_countered: 'warning', amended: 'success', signed: 'success', auto_signed: 'success', payment_missed: 'danger', joined_war: 'danger',
 }
 
 /** Toast color for a treaty event (gameserver treaty.go noticeLocked). */
@@ -49,7 +49,7 @@ function treatyToastKind({ event, declaration_type }: { event: string; declarati
 /** The server's summary; offers also say where to answer them. */
 function treatyToastText({ event, message, name }: { event: string; message: string; name: string }): string {
   const text = message || `Treaty ${name}: ${event.replace(/_/g, ' ')}`
-  return event === 'proposed' || event === 'countered' ? `${text} Answer it in the Faction tab.` : text
+  return ['proposed', 'countered', 'amendment_proposed', 'amendment_countered'].includes(event) ? `${text} Answer it in the Faction tab.` : text
 }
 
 export function wireNotifications(account: Account, store: UiStore): () => void {

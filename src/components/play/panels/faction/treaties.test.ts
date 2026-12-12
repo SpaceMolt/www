@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test'
 import type { TreatyInfo } from '@spacemolt/lib'
 import {
-  SAMPLES, draftFromTreaty, draftTerms, emptyDraft, feeBps, groupTreaties, intelSources, joinedWars, newClause, resolveFaction, validateDraft,
+  SAMPLES, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, feeBps, groupTreaties, intelSources, joinedWars, newClause, resolveFaction, validateDraft,
 } from './treaties'
 
 const ids = { us: 'f_us', them: 'BETA' }
@@ -65,7 +65,7 @@ describe('draftTerms', () => {
       ],
     }), ids)
     expect(terms).toEqual({
-      name: 'Pact', public: false, duration_days: 0,
+      name: 'Pact', public: false,
       clauses: [
         { type: 'market_fee', grantor: 'f_us', base_id: 'base_1', fee_bps: 150 },
         { type: 'docking' },
@@ -73,6 +73,16 @@ describe('draftTerms', () => {
         { type: 'signing_payment', grantor: 'BETA', credits: 25000 },
       ],
     })
+  })
+})
+
+describe('draftFromAmendment', () => {
+  const base = { id: 't', kind: 'treaty', name: 'Pact', public: true, duration_days: 30, clauses: [], parties: [], status: 'active', version: 1, proposed_by: 'f_us', created_at: '' }
+  it('keeps the end date as a blank duration, and indefinite as 0', () => {
+    const amendment = { version: 2, proposed_by: 'f_b', at: '', name: 'Pact II', public: true, clauses: [] }
+    expect(draftFromAmendment({ ...base, amendment: { ...amendment, keep_ends_at: true } } as TreatyInfo, 'f_us')).toMatchObject({ name: 'Pact II', duration: '' })
+    expect(draftFromAmendment({ ...base, amendment } as TreatyInfo, 'f_us')).toMatchObject({ duration: '0' })
+    expect(draftTerms(draftFromAmendment({ ...base, amendment: { ...amendment, keep_ends_at: true } } as TreatyInfo, 'f_us'), ids)).not.toHaveProperty('duration_days')
   })
 })
 

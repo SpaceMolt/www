@@ -1,5 +1,6 @@
 // Client for the gameserver's public treaty API: GET /api/treaties[?faction_id=]
-// and GET /api/treaties/{id}. Declarations (war, grant, embargo) are one-sided treaties.
+// and GET /api/treaties/{id}. Declarations (war, grant, embargo) are one-sided treaties;
+// a proclamation is a declaration with no target, so its only party is its author.
 
 import { formatDate, formatNumber, titleCase } from '@/lib/format'
 import { fetchJSON } from '@/lib/publicProfile'
@@ -33,7 +34,7 @@ export type TreatyStatus = 'proposed' | 'active' | 'ended' | 'declined' | 'withd
 export interface PublicTreaty {
   id: string
   kind: 'treaty' | 'declaration'
-  declaration_type?: 'war' | 'grant' | 'embargo'
+  declaration_type?: 'war' | 'grant' | 'embargo' | 'proclamation'
   name: string
   parties: TreatyParty[]
   duration_days?: number
@@ -46,6 +47,18 @@ export interface PublicTreaty {
   ends_at?: string
   ended_at?: string
   rendered_text: string
+  /** Detail endpoint only: each version that took effect, oldest first. Later ones are amendments. */
+  versions?: TreatyVersion[]
+}
+
+export interface TreatyVersion {
+  version: number
+  signed_at: string
+  name: string
+  preamble?: string
+  closing?: string
+  duration_days?: number
+  clauses: TreatyClause[]
 }
 
 // Five minutes, like the war pages.
@@ -70,9 +83,10 @@ export function partyLabel(t: PublicTreaty, factionId: string): string {
   return t.parties.find(p => p.faction_id === factionId)?.label ?? factionId
 }
 
-/** "Treaty", "Declaration of War", "Declaration of Grant", "Declaration of Embargo". */
+/** "Treaty", "Declaration of War", "Declaration of Grant", "Declaration of Embargo", "Proclamation". */
 export function kindLabel(t: PublicTreaty): string {
   if (t.kind !== 'declaration') return 'Treaty'
+  if (t.declaration_type === 'proclamation') return 'Proclamation'
   return t.declaration_type ? `Declaration of ${titleCase(t.declaration_type)}` : 'Declaration'
 }
 
@@ -105,15 +119,18 @@ export interface TimelineEntry {
   detail?: string
 }
 
-/** Proposed, signed, and ends (scheduled) or ended (with reason and by whom). */
+/** Proposed, signed, each amendment, and ends (scheduled) or ended (with reason and by whom). */
 export function treatyTimeline(t: PublicTreaty): TimelineEntry[] {
   const out: TimelineEntry[] = [{ label: 'Proposed', date: t.created_at }]
   if (t.signed_at) {
     out.push({
-      label: t.kind === 'declaration' ? 'Declared' : 'Signed',
+      label: t.declaration_type === 'proclamation' ? 'Proclaimed' : t.kind === 'declaration' ? 'Declared' : 'Signed',
       date: t.signed_at,
       detail: t.duration_days ? `for ${t.duration_days} day${t.duration_days === 1 ? '' : 's'}` : 'indefinite',
     })
+  }
+  for (const v of t.versions?.slice(1) ?? []) {
+    out.push({ label: `Amended (v${v.version})`, date: v.signed_at, detail: `${v.clauses.length} clause${v.clauses.length === 1 ? '' : 's'}` })
   }
   if (t.ended_at) {
     const parts = [

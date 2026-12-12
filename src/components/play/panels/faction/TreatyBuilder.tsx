@@ -14,7 +14,7 @@ import {
   type ClauseDraft, type ClauseField, type ClauseType, type Grantor, type TreatyDraft,
 } from './treaties'
 
-export type BuilderMode = 'propose' | 'counter' | 'grant'
+export type BuilderMode = 'propose' | 'counter' | 'grant' | 'proclamation' | 'amend'
 
 const GRANTOR_LABELS: Record<Grantor, string> = { us: 'We give', them: 'They give', both: 'Both give' }
 
@@ -34,7 +34,12 @@ interface BuilderProps {
   mode: BuilderMode
   initial: TreatyDraft
   usId: string
-  /** Target as typed; fixed for a counter. */
+  usName: string
+  /** For amend: the declaration type of our own declaration; absent for a treaty. */
+  declarationType?: string
+  /** The terms amend a treaty in force: blank duration keeps its end date, and a public treaty stays public. */
+  keepEnd?: boolean
+  /** Target as typed; fixed for a counter or amendment. */
   target: string
   onTarget: (target: string) => void
   wars: FactionWarInfo[]
@@ -43,23 +48,27 @@ interface BuilderProps {
   onCancel: () => void
 }
 
-/** The clause builder for propose, counter and grant. It checks the server's rules before sending. */
-export function TreatyBuilder({ mode, initial, usId, target, onTarget, wars, busy, onSubmit, onCancel }: BuilderProps) {
+/** The clause builder for propose, counter, grant, proclamation and amend. It checks the server's rules before sending. */
+export function TreatyBuilder({ mode, initial, usId, usName, declarationType, keepEnd = false, target, onTarget, wars, busy, onSubmit, onCancel }: BuilderProps) {
   const [draft, setDraft] = useState(initial)
-  const [adding, setAdding] = useState<ClauseType>('docking')
+  const [adding, setAdding] = useState<ClauseType>(mode === 'proclamation' || declarationType === 'proclamation' ? 'free_text' : 'docking')
   const [errors, setErrors] = useState<string[]>([])
   const stations = useStations().data ?? []
   const want = target.trim().toLowerCase()
   const ourStations = stations.filter((s) => s.faction_id === usId)
   const theirStations = stations.filter((s) => want && (s.faction_id?.toLowerCase() === want || s.faction_tag?.toLowerCase() === want))
-  const grantOnly = mode === 'grant'
-  const types = CLAUSE_TYPES.filter((t) => !grantOnly || CLAUSES[t].grantable)
+  const grantOnly = mode === 'grant' || declarationType === 'grant'
+  // A proclamation has no target and holds only free text, addressed to all.
+  const proclamation = mode === 'proclamation' || declarationType === 'proclamation'
+  // Amending an embargo changes only its stated reason.
+  const reasonOnly = declarationType === 'embargo'
+  const types = proclamation ? (['free_text'] as ClauseType[]) : CLAUSE_TYPES.filter((t) => !grantOnly || CLAUSES[t].grantable)
   const set = (fields: Partial<TreatyDraft>) => setDraft({ ...draft, ...fields })
   const setClause = (i: number, fields: Partial<ClauseDraft>) =>
     set({ clauses: draft.clauses.map((c, j) => (j === i ? { ...c, ...fields } : c)) })
 
   const submit = () => {
-    const found = [...(target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(draft, { grantOnly })]
+    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(draft, { grantOnly })]
     setErrors(found)
     if (found.length === 0) onSubmit(draft)
   }
@@ -73,11 +82,20 @@ export function TreatyBuilder({ mode, initial, usId, target, onTarget, wars, bus
 
   return (
     <div className={fp.form}>
-      <div className={fp.field}>
-        <label className={fp.label} htmlFor="treaty-target">Target faction</label>
-        <input id="treaty-target" className={fp.input} list="treaty-factions" placeholder="Tag, name or ID" value={target}
-          disabled={mode === 'counter'} onChange={(e) => onTarget(e.target.value)} />
-      </div>
+      {!proclamation && (
+        <div className={fp.field}>
+          <label className={fp.label} htmlFor="treaty-target">Target faction</label>
+          <input id="treaty-target" className={fp.input} list="treaty-factions" placeholder="Tag, name or ID" value={target}
+            disabled={mode === 'counter' || mode === 'amend'} onChange={(e) => onTarget(e.target.value)} />
+        </div>
+      )}
+
+      {reasonOnly && (
+        <div className={fp.field}>
+          <label className={fp.label} htmlFor="treaty-reason">Reason</label>
+          <textarea id="treaty-reason" className={fp.textarea} rows={3} maxLength={2000} value={draft.preamble} onChange={(e) => set({ preamble: e.target.value })} />
+        </div>
+      )}
 
       {mode === 'propose' && (
         <div className={styles.inline}>
@@ -88,11 +106,12 @@ export function TreatyBuilder({ mode, initial, usId, target, onTarget, wars, bus
         </div>
       )}
 
-      {!grantOnly && (
+      {!grantOnly && !reasonOnly && (
         <>
           <div className={fp.field}>
             <label className={fp.label} htmlFor="treaty-name">Name</label>
-            <input id="treaty-name" className={fp.input} maxLength={100} placeholder="Blank: Treaty of A and B" value={draft.name} onChange={(e) => set({ name: e.target.value })} />
+            <input id="treaty-name" className={fp.input} maxLength={100} placeholder={proclamation ? `Blank: Proclamation of ${usName}` : 'Blank: Treaty of A and B'}
+              value={draft.name} onChange={(e) => set({ name: e.target.value })} />
           </div>
           <div className={fp.field}>
             <label className={fp.label} htmlFor="treaty-preamble">Preamble (optional)</label>
@@ -103,26 +122,30 @@ export function TreatyBuilder({ mode, initial, usId, target, onTarget, wars, bus
             <textarea id="treaty-closing" className={fp.textarea} rows={2} value={draft.closing} onChange={(e) => set({ closing: e.target.value })} />
           </div>
           <div className={styles.inline}>
-            <label className={fp.checkLabel}>
-              <input type="checkbox" checked={draft.public} onChange={(e) => set({ public: e.target.checked })} /> Public once signed
-            </label>
-            <input className={fp.input} type="number" min={0} max={3650} placeholder="Days (blank = indefinite)" aria-label="Duration in days"
+            {proclamation ? (
+              <span className={styles.meta}>Always public. Not enforced by the game.</span>
+            ) : (
+              <label className={fp.checkLabel}>
+                <input type="checkbox" checked={draft.public} disabled={keepEnd && initial.public} onChange={(e) => set({ public: e.target.checked })} /> Public once signed
+              </label>
+            )}
+            <input className={fp.input} type="number" min={0} max={3650} placeholder={keepEnd ? 'Days from now (blank = keep the end date, 0 = indefinite)' : proclamation ? 'Days (blank = until revoked)' : 'Days (blank = indefinite)'} aria-label="Duration in days"
               value={draft.duration} onChange={(e) => set({ duration: e.target.value })} />
           </div>
         </>
       )}
       {grantOnly && (
         <label className={fp.checkLabel}>
-          <input type="checkbox" checked={draft.public} onChange={(e) => set({ public: e.target.checked })} /> Public
+          <input type="checkbox" checked={draft.public} disabled={keepEnd && initial.public} onChange={(e) => set({ public: e.target.checked })} /> Public
         </label>
       )}
 
-      <div className={fp.label}>Clauses ({draft.clauses.length}/30)</div>
-      {draft.clauses.map((c, i) => (
-        <ClauseEditor key={i} index={i} clause={c} grantOnly={grantOnly} ourStations={ourStations} theirStations={theirStations}
+      {!reasonOnly && <div className={fp.label}>Clauses ({draft.clauses.length}/30)</div>}
+      {!reasonOnly && draft.clauses.map((c, i) => (
+        <ClauseEditor key={i} index={i} clause={c} oneSided={grantOnly || proclamation} ourStations={ourStations} theirStations={theirStations}
           wars={wars} onChange={(fields) => setClause(i, fields)} onRemove={() => set({ clauses: draft.clauses.filter((_, j) => j !== i) })} />
       ))}
-      <div className={styles.inline}>
+      <div className={styles.inline} hidden={reasonOnly}>
         <select className={fp.select} aria-label="Clause type" value={adding} onChange={(e) => setAdding(e.target.value as ClauseType)}>
           {types.map((t) => <option key={t} value={t}>{CLAUSES[t].label}</option>)}
         </select>
@@ -132,7 +155,7 @@ export function TreatyBuilder({ mode, initial, usId, target, onTarget, wars, bus
 
       {errors.length > 0 && <ul className={styles.errors} role="alert">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
       <div className={fp.formActions}>
-        <ActionButton label={{ propose: 'Propose Treaty', counter: 'Send Counter', grant: 'Declare Grant' }[mode]} icon={<Send size={12} />}
+        <ActionButton label={{ propose: 'Propose Treaty', counter: 'Send Counter', grant: 'Declare Grant', proclamation: 'Proclaim', amend: declarationType ? 'Save Changes' : 'Propose Amendment' }[mode]} icon={<Send size={12} />}
           onClick={submit} loading={busy} size="sm" />
         <ActionButton label="Cancel" icon={<X size={12} />} onClick={onCancel} variant="secondary" size="sm" />
       </div>
@@ -145,7 +168,8 @@ interface StationOption { base_id: string; name: string; system_name: string }
 interface ClauseEditorProps {
   index: number
   clause: ClauseDraft
-  grantOnly: boolean
+  /** Grants and proclamations: the author alone speaks, so no grantor picker. */
+  oneSided: boolean
   ourStations: StationOption[]
   theirStations: StationOption[]
   wars: FactionWarInfo[]
@@ -154,7 +178,7 @@ interface ClauseEditorProps {
 }
 
 /** One clause: exactly the fields its type takes. */
-function ClauseEditor({ index, clause: c, grantOnly, ourStations, theirStations, wars, onChange, onRemove }: ClauseEditorProps) {
+function ClauseEditor({ index, clause: c, oneSided, ourStations, theirStations, wars, onChange, onRemove }: ClauseEditorProps) {
   const spec = CLAUSES[c.type]
   const grantors: Grantor[] = spec.grantor === 'required' ? ['us', 'them'] : ['us', 'them', 'both']
   const show = (field: ClauseField) => showsField(c, field)
@@ -164,7 +188,7 @@ function ClauseEditor({ index, clause: c, grantOnly, ourStations, theirStations,
     <div className={styles.clause}>
       <div className={styles.clauseHead}>
         <span>{index + 1}. {spec.label}</span>
-        {!grantOnly && spec.grantor !== 'none' && (
+        {!oneSided && spec.grantor !== 'none' && (
           <select className={fp.roleSelect} aria-label="Grantor" value={c.grantor} onChange={(e) => onChange({ grantor: e.target.value as Grantor })}>
             {grantors.map((g) => <option key={g} value={g}>{GRANTOR_LABELS[g]}</option>)}
           </select>
