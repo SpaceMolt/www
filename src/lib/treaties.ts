@@ -1,6 +1,7 @@
 // Client for the gameserver's public treaty API: GET /api/treaties[?faction_id=]
-// and GET /api/treaties/{id}. Declarations (war, grant, embargo) are one-sided treaties;
-// a proclamation is a declaration with no target, so its only party is its author.
+// and GET /api/treaties/{id}. A treaty has two or more parties. Declarations (war, grant,
+// embargo) are one-sided treaties; a proclamation is a declaration with no target,
+// whose parties are its authors.
 
 import { formatDate, formatNumber, titleCase } from '@/lib/format'
 import { fetchJSON } from '@/lib/publicProfile'
@@ -16,6 +17,8 @@ export interface TreatyParty {
 export interface TreatyClause {
   type: string
   grantor?: string
+  /** Parties that receive a granted term; absent is every party but the grantor. */
+  recipients?: string[]
   base_id?: string
   gate_id?: string
   services?: string[]
@@ -59,6 +62,10 @@ export interface TreatyVersion {
   closing?: string
   duration_days?: number
   clauses: TreatyClause[]
+  /** Factions that joined with this version (an accession). */
+  added?: TreatyParty[]
+  /** Factions whose departure made this version. */
+  left?: TreatyParty[]
 }
 
 // Five minutes, like the war pages.
@@ -130,7 +137,14 @@ export function treatyTimeline(t: PublicTreaty): TimelineEntry[] {
     })
   }
   for (const v of t.versions?.slice(1) ?? []) {
-    out.push({ label: `Amended (v${v.version})`, date: v.signed_at, detail: `${v.clauses.length} clause${v.clauses.length === 1 ? '' : 's'}` })
+    const names = (ps: TreatyParty[]) => ps.map(p => p.label).join(', ')
+    out.push(
+      v.added?.length
+        ? { label: `Joined (v${v.version})`, date: v.signed_at, detail: names(v.added) }
+        : v.left?.length
+          ? { label: `Left (v${v.version})`, date: v.signed_at, detail: names(v.left) }
+          : { label: `Amended (v${v.version})`, date: v.signed_at, detail: `${v.clauses.length} clause${v.clauses.length === 1 ? '' : 's'}` },
+    )
   }
   if (t.ended_at) {
     const parts = [

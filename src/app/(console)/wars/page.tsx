@@ -58,6 +58,11 @@ export default async function WarsPage() {
                 <span className={styles.vs}>vs</span>
                 <span className={styles.def}>[{war.defender.tag}]</span>
               </div>
+              {war.name && (
+                <div className={styles.cardName} title={war.name}>
+                  {war.name}
+                </div>
+              )}
               <div className={styles.names}>
                 {war.attacker.name} vs {war.defender.name}
               </div>

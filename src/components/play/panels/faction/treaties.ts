@@ -1,4 +1,4 @@
-import type { Commands, FactionWarInfo, TreatyClauseInfo, TreatyInfo } from '@spacemolt/lib'
+import type { Commands, FactionWarInfo, TreatyClauseInfo, TreatyInfo, TreatyPartyInfo } from '@spacemolt/lib'
 
 // Form model and rules for the treaty builder. The rules mirror the gameserver's
 // normalizeClausesLocked and applyTermsLocked (internal/game/treaty.go).
@@ -11,8 +11,8 @@ type Service = NonNullable<ClauseParams['services']>[number]
 type Intel = NonNullable<ClauseParams['intel']>
 type Mode = NonNullable<ClauseParams['mode']>
 
-/** Who gives the term. The other party receives it; `both` gives it each way. */
-export type Grantor = 'us' | 'them' | 'both'
+/** Who gives the term: `us`, `them` (the other party of a two-party treaty), `both` (every party gives it to every other), or another party's ID or tag. */
+export type Grantor = 'us' | 'them' | 'both' | (string & {})
 
 export type ClauseField = 'base' | 'gate' | 'services' | 'intel' | 'mode' | 'price' | 'fee' | 'credits' | 'war' | 'text'
 
@@ -72,6 +72,8 @@ export interface ClauseDraft {
   credits: string
   war_id: string
   text: string
+  /** Comma-separated tags or IDs of the parties that receive it; blank is every other party. */
+  recipients: string
 }
 
 export interface TreatyDraft {
@@ -82,6 +84,8 @@ export interface TreatyDraft {
   /** Days in force; blank is indefinite, or keeps the end date of an amended treaty. */
   duration: string
   clauses: ClauseDraft[]
+  /** Comma-separated tags or IDs: more targets to propose to, co-signers of a proclamation, or factions an amendment invites. */
+  others: string
 }
 
 export const newClause = (type: ClauseType, fields: Partial<ClauseDraft> = {}): ClauseDraft => ({
@@ -89,12 +93,25 @@ export const newClause = (type: ClauseType, fields: Partial<ClauseDraft> = {}): 
   grantor: CLAUSES[type].grantor === 'required' ? 'us' : 'both',
   base_id: '', gate_id: '', services: [], intel: 'both',
   mode: CLAUSES[type].modes?.[0] ?? '',
-  price: '', fee_percent: '', credits: '', war_id: '', text: '',
+  price: '', fee_percent: '', credits: '', war_id: '', text: '', recipients: '',
   ...fields,
 })
 
 export const emptyDraft = (fields: Partial<TreatyDraft> = {}): TreatyDraft =>
-  ({ name: '', preamble: '', closing: '', public: false, duration: '', clauses: [], ...fields })
+  ({ name: '', preamble: '', closing: '', public: false, duration: '', clauses: [], others: '', ...fields })
+
+/** A comma-separated list of tags or IDs, trimmed, blanks dropped. */
+export const splitList = (text: string): string[] => text.split(',').map((s) => s.trim()).filter(Boolean)
+
+// The gameserver sends these multi-party fields; @spacemolt/lib 23 does not type them yet.
+type MultiParty = { signed_by?: string[]; invited?: TreatyPartyInfo[] }
+/** Factions that signed the terms waiting for signatures. A proposal stored before signatures counts its sender. */
+export const signedBy = (t: TreatyInfo): string[] =>
+  (t as TreatyInfo & MultiParty).signed_by ?? (t.status === 'proposed' || t.amendment ? [t.amendment?.proposed_by ?? t.proposed_by] : [])
+/** Factions the open amendment invites to join. */
+export const invited = (t: TreatyInfo): TreatyPartyInfo[] => (t as TreatyInfo & MultiParty).invited ?? []
+/** The parties that receive a granted clause; empty is every party but the grantor. */
+export const recipientsOf = (c: TreatyClauseInfo): string[] => (c as TreatyClauseInfo & { recipients?: string[] }).recipients ?? []
 
 /** Whether the clause shows this field. Price shows only for priced modes; station and gate ids need one grantor. */
 export function showsField(c: ClauseDraft, field: ClauseField): boolean {
@@ -115,10 +132,12 @@ const wholeNumber = (text: string, min: number): number | null => {
   return text.trim() !== '' && Number.isInteger(n) && n >= min ? n : null
 }
 
-function clauseError(c: ClauseDraft, grantOnly: boolean): string | null {
+function clauseError(c: ClauseDraft, grantOnly: boolean, parties: number): string | null {
   const spec = CLAUSES[c.type]
   if (grantOnly && !spec.grantable) return `${spec.label} cannot be granted one-sidedly; propose a treaty instead.`
   if (spec.grantor === 'required' && c.grantor === 'both') return 'a payment needs a grantor: the party that pays.'
+  if (spec.grantor === 'required' && parties > 2 && splitList(c.recipients).length !== 1) return 'with more than two parties, a payment needs exactly one recipient: the party that is paid.'
+  if (c.grantor === 'both' && c.recipients.trim()) return 'recipients need a grantor.'
   if (c.text.length > MAX_TEXT) return `text is limited to ${MAX_TEXT} characters.`
   if (c.type === 'free_text' && !c.text.trim()) return 'free_text needs text.'
   if (c.type === 'end_war' && !c.war_id) return 'pick the war to end.'
@@ -133,10 +152,10 @@ function clauseError(c: ClauseDraft, grantOnly: boolean): string | null {
   return null
 }
 
-/** Every problem the server would reject, as "Clause N: ..." lines. Empty when the draft is valid. */
-export function validateDraft(d: TreatyDraft, { grantOnly = false } = {}): string[] {
+/** Every problem the server would reject, as "Clause N: ..." lines. Empty when the draft is valid. `parties` counts every party, us included. */
+export function validateDraft(d: TreatyDraft, { grantOnly = false, parties = 2 } = {}): string[] {
   const clauseErrors = d.clauses.flatMap((c, i) => {
-    const err = clauseError(c, grantOnly)
+    const err = clauseError(c, grantOnly, parties)
     return err ? [`Clause ${i + 1}: ${err}`] : []
   })
   return [
@@ -151,10 +170,13 @@ export function validateDraft(d: TreatyDraft, { grantOnly = false } = {}): strin
 
 function clauseParams(c: ClauseDraft, ids: { us: string; them: string }): ClauseParams {
   const show = (field: ClauseField) => showsField(c, field)
-  const grantor = c.type === 'end_war' || c.grantor === 'both' ? undefined : ids[c.grantor]
+  const grantor = c.type === 'end_war' || c.grantor === 'both' ? undefined : c.grantor === 'us' || c.grantor === 'them' ? ids[c.grantor as 'us' | 'them'] : c.grantor
+  const recipients = grantor ? splitList(c.recipients) : []
+  // recipients is new in the gameserver; @spacemolt/lib 23 does not type it yet.
   return {
     type: c.type,
     ...(grantor && { grantor }),
+    ...(recipients.length > 0 && { recipients }),
     ...(show('base') && c.base_id.trim() && { base_id: c.base_id.trim() }),
     ...(show('gate') && c.gate_id.trim() && { gate_id: c.gate_id.trim() }),
     ...(show('services') && { services: c.services }),
@@ -165,7 +187,7 @@ function clauseParams(c: ClauseDraft, ids: { us: string; them: string }): Clause
     ...(show('credits') && { credits: Number(c.credits) }),
     ...(show('war') && c.war_id && { war_id: c.war_id }),
     ...(show('text') && c.text.trim() && { text: c.text.trim() }),
-  }
+  } as ClauseParams
 }
 
 /** Command terms from a valid draft. `us` and `them` are faction ids (or tags) for the grantors. */
@@ -180,9 +202,14 @@ export function draftTerms(d: TreatyDraft, ids: { us: string; them: string }): T
   }
 }
 
-const clauseDraft = (c: TreatyClauseInfo, us: string): ClauseDraft =>
+/** A party's tag from its "Name [TAG]" label, or its ID. */
+export const partyTag = (t: TreatyInfo, id: string): string =>
+  /\[([^\]]+)\]$/.exec([...t.parties, ...invited(t)].find((p) => p.faction_id === id)?.label ?? '')?.[1] ?? id
+
+const clauseDraft = (c: TreatyClauseInfo, t: TreatyInfo, us: string): ClauseDraft =>
   newClause(c.type as ClauseType, {
-    grantor: !c.grantor ? 'both' : c.grantor === us ? 'us' : 'them',
+    grantor: !c.grantor ? 'both' : c.grantor === us ? 'us' : t.parties.length + invited(t).length > 2 ? partyTag(t, c.grantor) : 'them',
+    recipients: recipientsOf(c).map((r) => partyTag(t, r)).join(', '),
     base_id: c.base_id ?? '',
     gate_id: c.gate_id ?? '',
     services: (c.services ?? []) as Service[],
@@ -203,7 +230,8 @@ export function draftFromTreaty(t: TreatyInfo, us: string, { keepEnd = false } =
     closing: t.closing ?? '',
     public: t.public,
     duration: !keepEnd && t.duration_days ? String(t.duration_days) : '',
-    clauses: t.clauses.map((c) => clauseDraft(c, us)),
+    clauses: t.clauses.map((c) => clauseDraft(c, t, us)),
+    others: '',
   }
 }
 
@@ -270,16 +298,20 @@ export const SAMPLES: { key: string; label: string; draft: (ctx: { ourStation: s
   },
 ]
 
-const isOurs = (t: TreatyInfo, us: string) => t.parties[0]?.faction_id === us
+/** Our faction made the declaration, or is one of a proclamation's authors. */
+const isOurs = (t: TreatyInfo, us: string) =>
+  t.parties[0]?.faction_id === us || (t.declaration_type === 'proclamation' && t.parties.some((p) => p.faction_id === us))
+const isParty = (t: TreatyInfo, us: string) => t.parties.some((p) => p.faction_id === us)
 
-/** treaty_list split into the panel's groups. Declarations list as by us (we are the author) or against us. */
+/** treaty_list split into the panel's groups. Offers received wait for our signature, including accessions we are invited to and proclamations to co-sign; offers sent wait only for others. Declarations list as by us or against us. */
 export function groupTreaties(list: TreatyInfo[], us: string) {
-  const treaties = list.filter((t) => t.kind === 'treaty')
+  const proposed = list.filter((t) => t.status === 'proposed')
   const declarations = list.filter((t) => t.kind === 'declaration' && t.status === 'active')
   return {
-    inForce: treaties.filter((t) => t.status === 'active'),
-    received: treaties.filter((t) => t.status === 'proposed' && t.proposed_by !== us),
-    sent: treaties.filter((t) => t.status === 'proposed' && t.proposed_by === us),
+    inForce: list.filter((t) => t.kind === 'treaty' && t.status === 'active' && isParty(t, us)),
+    received: [...proposed, ...list.filter((t) => t.status === 'active' && t.amendment && (!isParty(t, us) || t.kind === 'declaration'))]
+      .filter((t) => !signedBy(t).includes(us)),
+    sent: proposed.filter((t) => signedBy(t).includes(us)),
     byUs: declarations.filter((t) => isOurs(t, us)),
     againstUs: declarations.filter((t) => !isOurs(t, us)),
   }
@@ -288,11 +320,17 @@ export function groupTreaties(list: TreatyInfo[], us: string) {
 /** The other party of a treaty, from our side. */
 export const otherParty = (t: TreatyInfo, us: string) => t.parties.find((p) => p.faction_id !== us) ?? t.parties[0]
 
+/** Every other party's label, from our side. */
+export const otherParties = (t: TreatyInfo, us: string): string =>
+  t.parties.filter((p) => p.faction_id !== us).map((p) => p.label).join(', ')
+
 /** Factions whose intel (intel_sharing) or trade intel (trade_intel_sharing) we may query, from active treaties and grants. */
 export function intelSources(list: TreatyInfo[], us: string, type: 'intel_sharing' | 'trade_intel_sharing') {
   return list
-    .filter((t) => t.status === 'active' && t.clauses.some((c) => c.type === type && c.grantor !== us))
-    .map((t) => otherParty(t, us))
+    .filter((t) => t.status === 'active' && isParty(t, us))
+    .flatMap((t) => t.clauses
+      .filter((c) => c.type === type && c.grantor !== us && (recipientsOf(c).length === 0 || recipientsOf(c).includes(us)))
+      .flatMap((c) => t.parties.filter((p) => p.faction_id !== us && (!c.grantor || p.faction_id === c.grantor))))
     .filter((p, i, all) => all.findIndex((q) => q.faction_id === p.faction_id) === i)
 }
 

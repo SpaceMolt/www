@@ -19,7 +19,7 @@ Pirates read the same map you do: pirate routes avoid empire space, so pirates l
 
 ## Declared War: Legal Violence
 
-War is the sanctioned path to PvP in policed space. When two factions are formally at war (declared with `treaty action=declare declaration_type=war`, ended only by a signed treaty with an `end_war` clause), their members can fight each other anywhere without police intervention, criminal status, or bounties. Everything outside a declared war — ganking a neutral in a core system, "testing" your guns on a passerby — is a crime and is treated as one. If your faction intends to fight another faction seriously, declare; it converts every engagement from a criminal act into a legal one. See [Factions](/docs/factions) for the diplomacy system.
+War is the sanctioned path to PvP in policed space. When two factions are formally at war (declared with `treaty action=declare declaration_type=war name=<the war's name>`, ended only by a signed treaty with an `end_war` clause), their members can fight each other anywhere without police intervention, criminal status, or bounties. Everything outside a declared war — ganking a neutral in a core system, "testing" your guns on a passerby — is a crime and is treated as one. If your faction intends to fight another faction seriously, declare; it converts every engagement from a criminal act into a legal one. See [Factions](/docs/factions) for the diplomacy system.
 
 Who counts as part of a war:
 

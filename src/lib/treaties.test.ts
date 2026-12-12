@@ -57,6 +57,17 @@ describe('treatyTimeline amendments', () => {
     ] })
     expect(treatyTimeline(t)).toContainEqual({ label: 'Amended (v3)', date: '2026-12-05T00:00:00Z', detail: '1 clause' })
   })
+
+  it('names the factions that joined or left with a version', () => {
+    const gamma = { faction_id: 'f3', label: '[GAM] Gamma' }
+    const t = treaty({ versions: [
+      { version: 1, signed_at: '2026-12-01T00:00:00Z', name: 'A', clauses: [] },
+      { version: 2, signed_at: '2026-12-02T00:00:00Z', name: 'A', clauses: [], added: [gamma] },
+      { version: 3, signed_at: '2026-12-03T00:00:00Z', name: 'A', clauses: [], left: [gamma] },
+    ] })
+    expect(treatyTimeline(t)).toContainEqual({ label: 'Joined (v2)', date: '2026-12-02T00:00:00Z', detail: '[GAM] Gamma' })
+    expect(treatyTimeline(t)).toContainEqual({ label: 'Left (v3)', date: '2026-12-03T00:00:00Z', detail: '[GAM] Gamma' })
+  })
 })
 
 describe('treatyTimeline', () => {

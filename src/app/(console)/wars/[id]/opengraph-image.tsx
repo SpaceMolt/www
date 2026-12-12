@@ -1,6 +1,6 @@
 import { formatCompact } from '@/lib/format'
 import { renderProfileOg, OG_SIZE } from '@/lib/profileOg'
-import { fetchWar, warColor, warStatus } from '@/lib/wars'
+import { fetchWar, warColor, warStatus, warTitle } from '@/lib/wars'
 
 // nodejs (not edge) to match the shared OG renderer conventions.
 export const runtime = 'nodejs'
@@ -27,8 +27,9 @@ export default async function Image({ params }: { params: Params }) {
   const { attacker, defender, losses } = war
   return renderProfileOg({
     kicker: 'FACTION WAR',
-    name: `[${attacker.tag}] vs [${defender.tag}]`,
-    meta: warStatus(war),
+    // The card holds about two lines at its smaller size; the war page shows the full name.
+    name: warTitle(war).length > 48 ? `${warTitle(war).slice(0, 47).trimEnd()}…` : warTitle(war),
+    meta: `[${attacker.tag}] vs [${defender.tag}] · ${warStatus(war)}`,
     // The OG renderer needs a literal color, not a CSS variable.
     accent: warColor(attacker, '#00d4ff'),
     stats: [

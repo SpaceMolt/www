@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { factionWars, outcomeLabel, warStatus, type WarSummary } from './wars'
+import { factionWars, outcomeLabel, warStatus, warTitle, type WarSummary } from './wars'
 
 const zero = { ships: 0, value: 0 }
 const losses = { attacker: zero, defender: zero, ally: zero, innocent: zero, pirate: zero, police: zero, other_npc: zero }
@@ -20,6 +20,22 @@ describe('factionWars', () => {
     const { active, past } = factionWars(wars, 'RED')
     expect(active.map(w => w.id)).toEqual(['a'])
     expect(past.map(w => w.id)).toEqual(['b'])
+  })
+
+  it('counts a war the faction fights in by war pact, but not one it sits out', () => {
+    const ally = (side: 'defender' | 'none') => ({
+      ...war('d', 'GRN', 'BLU'),
+      members: [{ id: 'RED', name: 'RED', tag: 'RED', side, via: 'war_pact' as const, joined_at: '', losses: zero }],
+    })
+    expect(factionWars([ally('defender')], 'RED').active.map(w => w.id)).toEqual(['d'])
+    expect(factionWars([ally('none')], 'RED').active).toEqual([])
+  })
+})
+
+describe('warTitle', () => {
+  it('uses the war name, or the matchup for a war declared before names', () => {
+    expect(warTitle({ ...war('a', 'RED', 'BLU'), name: 'The Rim War' })).toBe('The Rim War')
+    expect(warTitle(war('a', 'RED', 'BLU'))).toBe('[RED] vs [BLU]')
   })
 })
 

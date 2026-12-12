@@ -17,14 +17,33 @@ export type LossGroup = 'attacker' | 'defender' | 'ally' | 'innocent' | 'pirate'
 /** Ships destroyed and their value in credits. */
 export type WarLosses = Record<LossGroup, { ships: number; value: number }>
 
+/** One faction's spell on a side of a war. A war-pact ally joined by a
+ * private treaty is not listed. */
+export interface WarMember extends WarFaction {
+  /** none: it holds war pacts from both leaders and fights for neither. */
+  side: 'attacker' | 'defender' | 'none'
+  via: 'declared' | 'target' | 'war_pact' | 'conflict'
+  joined_at: string
+  left_at?: string
+  /** Ships it lost in the war's battles; on its first spell only. */
+  losses: { ships: number; value: number }
+}
+
 export interface WarSummary {
   id: string
+  /** The attacker's name for the war; empty for wars declared before names. */
+  name?: string
+  /** The defender's name, given when it declared war back. */
+  counter_name?: string
   attacker: WarFaction
   defender: WarFaction
+  /** Leaders first. Older gameservers omit it. */
+  members?: WarMember[]
   reason?: string
   started_at: string
   ended_at?: string
   end_reason?: string
+  end_treaty_id?: string
   battles: number
   losses: WarLosses
 }
@@ -34,6 +53,7 @@ export interface WarDead {
   ship_class?: string
   group: LossGroup
   value: number
+  faction_id?: string
 }
 
 export interface WarBattle {
@@ -85,8 +105,20 @@ export function outcomeLabel(war: WarSummary, outcome: WarBattle['outcome']): st
   return outcome === 'draw' ? 'Draw' : 'Other'
 }
 
-/** Wars this faction fought, split into active and ended. */
+/** The war's title: the attacker's name for it, or the matchup for a war
+ * declared before names. */
+export function warTitle(war: WarSummary): string {
+  return war.name || `[${war.attacker.tag}] vs [${war.defender.tag}]`
+}
+
+/** Wars this faction fought, as a leader or on a side by war pact, split
+ * into active and ended. */
 export function factionWars(wars: WarSummary[], tag: string) {
-  const mine = wars.filter(w => w.attacker.tag === tag || w.defender.tag === tag)
+  const mine = wars.filter(
+    w =>
+      w.attacker.tag === tag ||
+      w.defender.tag === tag ||
+      (w.members ?? []).some(m => m.tag === tag && m.side !== 'none'),
+  )
   return { active: mine.filter(w => !w.ended_at), past: mine.filter(w => w.ended_at) }
 }
