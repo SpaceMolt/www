@@ -35,8 +35,6 @@ export interface PublicTreaty {
   kind: 'treaty' | 'declaration'
   declaration_type?: 'war' | 'grant' | 'embargo'
   name: string
-  preamble?: string
-  closing?: string
   parties: TreatyParty[]
   duration_days?: number
   clauses: TreatyClause[]

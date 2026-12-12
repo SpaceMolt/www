@@ -14,8 +14,8 @@ const TABS = [
 ] as const
 
 export function TreatyList({ treaties }: { treaties: PublicTreaty[] }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('all')
-  const shown = treaties.filter(TABS.find(t => t.id === tab)!.keep)
+  const [tab, setTab] = useState<(typeof TABS)[number]>(TABS[0])
+  const shown = treaties.filter(tab.keep)
 
   return (
     <>
@@ -25,9 +25,9 @@ export function TreatyList({ treaties }: { treaties: PublicTreaty[] }) {
             key={t.id}
             type="button"
             role="tab"
-            aria-selected={tab === t.id}
-            className={`${styles.tab} ${tab === t.id ? styles.tabActive : ''}`}
-            onClick={() => setTab(t.id)}
+            aria-selected={tab === t}
+            className={`${styles.tab} ${tab === t ? styles.tabActive : ''}`}
+            onClick={() => setTab(t)}
           >
             {t.label} <span className={styles.tabCount}>{treaties.filter(t.keep).length}</span>
           </button>
