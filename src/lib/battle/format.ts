@@ -34,11 +34,12 @@ export function arenaVenueName(originPoi?: string): string {
   return originPoi ? humanizeID(originPoi) : 'Arena'
 }
 
-/** Headline location: the venue and its system for an arena match, else the system. */
-export function battleVenue(battle: Pick<BattleSummary, 'category' | 'origin_poi' | 'system_name' | 'system_id'>): string {
+/** Headline location: the POI (or arena venue) and its system, else just the system for old battles. */
+export function battleVenue(battle: Pick<BattleSummary, 'category' | 'origin_poi' | 'origin_poi_name' | 'system_name' | 'system_id'>): string {
   const system = battle.system_name || battle.system_id
-  if (battle.category !== 'arena') return system
-  return `${arenaVenueName(battle.origin_poi)} · ${system}`
+  if (battle.category === 'arena') return `${arenaVenueName(battle.origin_poi)} · ${system}`
+  const poi = battle.origin_poi_name
+  return poi ? `${poi.charAt(0).toUpperCase()}${poi.slice(1)} · ${system}` : system
 }
 
 /** Short human label for how a battle ended, or that it's still live. */

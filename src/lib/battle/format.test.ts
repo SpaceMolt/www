@@ -197,9 +197,11 @@ describe('arena venue', () => {
     expect(arenaVenueName(undefined)).toBe('Arena')
   })
 
-  it('prefixes the venue for arena matches only', () => {
+  it('prefixes the arena venue or the POI name', () => {
     expect(battleVenue(summary({ category: 'arena', origin_poi: 'blood_arena', system_name: 'Krynn' }))).toBe('Blood Arena · Krynn')
-    expect(battleVenue(summary({ category: 'pvp', origin_poi: 'blood_arena', system_name: 'Krynn' }))).toBe('Krynn')
+    expect(battleVenue(summary({ category: 'pvp', origin_poi: 'krynn_ii', origin_poi_name: 'Krynn II', system_name: 'Krynn' }))).toBe('Krynn II · Krynn')
+    expect(battleVenue(summary({ category: 'pve', origin_poi_name: 'an uncharted location', system_name: 'Krynn' }))).toBe('An uncharted location · Krynn')
+    expect(battleVenue(summary({ category: 'pvp', system_name: 'Krynn' }))).toBe('Krynn')
   })
 
   it('labels arena outcomes as match results', () => {

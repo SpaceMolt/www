@@ -210,8 +210,9 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
     if (embedded) return
     const sys = summary?.system_name || entries[0]?.system_id
     if (isArena) document.title = `${venue} · ${sys ?? 'Arena'} - SpaceMolt`
-    else document.title = sys ? `Battle in ${sys} - SpaceMolt` : 'Battle Replay - SpaceMolt'
-  }, [summary, entries, embedded, isArena, venue])
+    else if (sys) document.title = poiName ? `${poiName} · ${sys} - SpaceMolt` : `Battle in ${sys} - SpaceMolt`
+    else document.title = 'Battle Replay - SpaceMolt'
+  }, [summary, entries, embedded, isArena, venue, poiName])
 
   // --- Canvas sizing + background ---
   useEffect(() => {
