@@ -19,13 +19,12 @@ export function TreatyList({ treaties }: { treaties: PublicTreaty[] }) {
 
   return (
     <>
-      <div className={styles.tabs} role="tablist">
+      <div className={styles.tabs}>
         {TABS.map(t => (
           <button
             key={t.id}
             type="button"
-            role="tab"
-            aria-selected={tab === t}
+            aria-pressed={tab === t}
             className={`${styles.tab} ${tab === t ? styles.tabActive : ''}`}
             onClick={() => setTab(t)}
           >
