@@ -5,7 +5,7 @@
 // props-driven: no game-state coupling, no fetching — the page supplies
 // topology, fog-of-war sets, agent positions, and trails.
 
-import { useEffect, useRef, useCallback, useImperativeHandle, useMemo, forwardRef } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useCallback, useImperativeHandle, useMemo, forwardRef } from 'react'
 import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { visibleOnDarkMap } from '@/lib/stationPresentation'
 import type {
@@ -55,6 +55,7 @@ const BATTLE_HEAT_COLOR = BATTLE_CATEGORY_META.pvp.color
 const PIRATE_HEAT_COLOR = BATTLE_CATEGORY_META.pirate.color
 const OWN_MINES_COLOR = '#2dd4bf'
 const HOSTILE_MINES_COLOR = '#ff4d5e'
+const HOSTILE_MINES_RADIUS = 3
 /** Screen-space hexagon radius of a mobile base marker; agent transit dots are 3. */
 const MOBILE_BASE_RADIUS = 7
 /** How far a parked mobile base sits from its system node, in screen pixels. */
@@ -152,7 +153,7 @@ export function minefieldRings(field: Minefield) {
   const turn = 2 * Math.PI
   return field.map(({ count, kind, faction }, i) => {
     if (kind === 'hostile') {
-      return { count, label: 'Hostile', color: HOSTILE_MINES_COLOR, radius: 3, start: 0, end: turn }
+      return { count, label: 'Hostile', color: HOSTILE_MINES_COLOR, radius: HOSTILE_MINES_RADIUS, start: 0, end: turn }
     }
     return {
       count,
@@ -163,6 +164,16 @@ export function minefieldRings(field: Minefield) {
       end: turn * (i + 1) / owners,
     }
   })
+}
+
+export function MinefieldSummary({ rings }: { rings: ReturnType<typeof minefieldRings> }) {
+  return rings.map(({ color, label, count, radius, start }) => (
+    <div className={styles.mineRow} key={`${radius}-${start}`}>
+      <i aria-hidden="true" style={{ borderColor: color }} />
+      {label}
+      <span>{count} {count === 1 ? 'mine' : 'mines'}</span>
+    </div>
+  ))
 }
 
 /** Mobile base colour: owner colour, hashed faction colour, capital empire colour, else cyan. */
@@ -280,6 +291,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     const tooltipNameRef = useRef<HTMLDivElement>(null)
     const tooltipEmpireRef = useRef<HTMLDivElement>(null)
     const tooltipTagsRef = useRef<HTMLDivElement>(null)
+    const tooltipPoint = useRef({ x: 0, y: 0 })
+    const [tooltipSystem, setTooltipSystem] = useState<string>()
 
     // Mutable canvas state — the RAF loop reads these refs, not React state
     const stateRef = useRef({
@@ -310,8 +323,9 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     // Props mirrored into refs so the render loop always sees current data
     const systemsProp = useRef(systems)
     systemsProp.current = systems
-    const systemsByIdRef = useRef(new Map<string, IntelMapSystem>())
-    systemsByIdRef.current = new Map(systems.map((s) => [s.id, s]))
+    const systemsById = useMemo(() => new Map(systems.map((s) => [s.id, s])), [systems])
+    const systemsByIdRef = useRef(systemsById)
+    systemsByIdRef.current = systemsById
     const exploredRef = useRef(exploredSystems)
     exploredRef.current = exploredSystems
     const intelRef = useRef(intelSystems)
@@ -330,6 +344,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     )
     const minefieldsRef = useRef(rings)
     minefieldsRef.current = rings
+    const tooltipRings = layers.mines && tooltipSystem ? rings.get(tooltipSystem) : undefined
     const trailsRef = useRef(trails)
     trailsRef.current = trails
     const transitsRef = useRef(transits)
@@ -961,7 +976,9 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             ctx.strokeStyle = SELECTED_COLOR
             ctx.lineWidth = 2.5
             ctx.beginPath()
-            ctx.arc(pos.x, pos.y, nr * 2.4 + 4 * nodeScale, 0, Math.PI * 2)
+            const hasMines = layersRef.current.mines && minefieldsRef.current.has(system.id)
+            const radius = hasMines ? nr * HOSTILE_MINES_RADIUS + 4 : nr * 2.4 + 4 * nodeScale
+            ctx.arc(pos.x, pos.y, radius, 0, Math.PI * 2)
             ctx.stroke()
           }
 
@@ -1127,14 +1144,16 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
         const vis = visibilityOf(system.id)
         const agentsHere = agentsBySystemRef.current.get(system.id)
 
+        // Avoid replacing text and forcing a new layout on every pixel of movement.
         if (tooltipNameRef.current) {
-          tooltipNameRef.current.textContent = system.name
+          if (tooltipNameRef.current.textContent !== system.name) tooltipNameRef.current.textContent = system.name
           tooltipNameRef.current.style.color =
             vis === 'unknown' ? '#6b8fa3' : system.empire_color || '#e8f4f8'
         }
         if (tooltipEmpireRef.current) {
           if (system.empire && vis !== 'unknown') {
-            tooltipEmpireRef.current.textContent = EMPIRE_NAMES[system.empire] || system.empire
+            const empire = EMPIRE_NAMES[system.empire] || system.empire
+            if (tooltipEmpireRef.current.textContent !== empire) tooltipEmpireRef.current.textContent = empire
             tooltipEmpireRef.current.style.display = 'block'
           } else {
             tooltipEmpireRef.current.style.display = 'none'
@@ -1156,18 +1175,9 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             if (other) tags.push(`${other} battle${other === 1 ? '' : 's'} (7d)`)
             if (pirate) tags.push(`${pirate} pirate fight${pirate === 1 ? '' : 's'} (7d)`)
           }
-          tooltipTags.textContent = tags.join(' · ')
-          const field = layersRef.current.mines ? minefieldsRef.current.get(system.id) : undefined
-          for (const { color, label, count } of field ?? []) {
-            const row = document.createElement('div')
-            row.className = styles.tooltipMine
-            row.style.setProperty('--mine-color', color)
-            const total = document.createElement('span')
-            total.textContent = `${count} mine${count === 1 ? '' : 's'}`
-            row.append(label, total)
-            tooltipTags.append(row)
-          }
-          tooltipTags.style.display = tooltipTags.hasChildNodes() ? 'block' : 'none'
+          const text = tags.join(' · ')
+          if (tooltipTags.textContent !== text) tooltipTags.textContent = text
+          tooltipTags.style.display = tags.length ? 'block' : 'none'
         }
         showTooltip(tooltip, mx, my)
       },
@@ -1197,6 +1207,15 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
       }
       showTooltip(tooltip, mx, my)
     }, [])
+
+    // Recheck the map edges after React adds or removes faction rows.
+    useLayoutEffect(() => {
+      const { hoveredSystem, hoveredMobileBase } = stateRef.current
+      if (tooltipRef.current && (hoveredSystem || hoveredMobileBase)) {
+        const { x, y } = tooltipPoint.current
+        showTooltip(tooltipRef.current, x, y)
+      }
+    }, [tooltipRings])
 
     // ── View controls ──────────────────────────────────────────────────
 
@@ -1301,6 +1320,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           const pos = canvasCoords(e.clientX, e.clientY)
           const base = mobileBaseMarkerAt(s.mobileBaseMarkers, pos.x, pos.y, MOBILE_BASE_HIT_RADIUS)?.base ?? null
           const system = base ? null : findSystemAt(pos.x, pos.y)
+          tooltipPoint.current = pos
+          if (s.hoveredSystem?.id !== system?.id) setTooltipSystem(system?.id)
           s.hoveredMobileBase = base
           s.hoveredSystem = system
           if (base) updateMobileBaseTooltip(base, pos.x, pos.y)
@@ -1322,6 +1343,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
 
       function onMouseLeave() {
         s.isDragging = false
+        setTooltipSystem(undefined)
         s.hoveredSystem = null
         s.hoveredMobileBase = null
         if (tooltipRef.current) tooltipRef.current.className = styles.tooltip
@@ -1485,6 +1507,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           <div ref={tooltipNameRef} className={styles.tooltipName} />
           <div ref={tooltipEmpireRef} className={styles.tooltipEmpire} />
           <div ref={tooltipTagsRef} className={styles.tooltipTags} />
+          {tooltipRings && <MinefieldSummary rings={tooltipRings} />}
         </div>
 
         <div className={styles.zoomControls}>

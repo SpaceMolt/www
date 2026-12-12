@@ -312,6 +312,7 @@ function IntelContent() {
         <SystemDetailPanel
           systemId={selectedSystem}
           systemName={selectedSystemName}
+          minefield={layers.mines ? data.minefields.get(selectedSystem) : undefined}
           authHeaders={authHeaders}
           agentsInSystem={agentsInSelectedSystem}
           mobileBases={data.mobileBases}

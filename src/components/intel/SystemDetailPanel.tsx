@@ -20,6 +20,7 @@ import type {
   IntelEntryResource,
   IntelSystemDetailResponse,
   IntelSystemPoi,
+  Minefield,
   NearbyByPoi,
   SystemIntelEntry,
 } from '@/lib/intelTypes'
@@ -27,6 +28,7 @@ import { titleCase } from '@/lib/format'
 import { mobileBaseLabel, mobileBaseStatus, type PublicMobileBase } from '@/lib/mobileBases'
 import { factionHref, playerHref } from '@/components/profile/ProfileLink'
 import { useTranslation } from '@/i18n'
+import { minefieldRings, MinefieldSummary } from './IntelMapCanvas'
 import styles from './SystemDetailPanel.module.css'
 
 const GAME_SERVER = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'
@@ -35,6 +37,7 @@ const MARKET_ROW_LIMIT = 15
 interface SystemDetailPanelProps {
   systemId: string
   systemName?: string
+  minefield?: Minefield
   authHeaders: () => Promise<Record<string, string>>
   /** Owned agents currently in this system (from the fleet snapshot) */
   agentsInSystem: IntelAgent[]
@@ -314,6 +317,7 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
 export function SystemDetailPanel({
   systemId,
   systemName,
+  minefield,
   authHeaders,
   agentsInSystem,
   mobileBases,
@@ -416,6 +420,16 @@ export function SystemDetailPanel({
                   see deposits, contacts and station holdings.
                 </span>
               </div>
+            )}
+
+            {minefield && (
+              <section className={styles.section}>
+                <h3 className={styles.sectionTitle}>
+                  <Hexagon size={13} />
+                  Minefields
+                </h3>
+                <MinefieldSummary rings={minefieldRings(minefield)} />
+              </section>
             )}
 
             {/* Agents here */}

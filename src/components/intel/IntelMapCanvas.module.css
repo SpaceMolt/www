@@ -65,24 +65,26 @@
   display: none;
 }
 
-.tooltipMine {
+.mineRow {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin-top: 0.3rem;
+  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
   color: var(--star-white);
 }
 
-.tooltipMine::before {
-  content: '';
+.mineRow i {
   width: 0.75rem;
   height: 0.75rem;
   flex-shrink: 0;
-  border: 2px dashed var(--mine-color);
+  border: 2px dashed;
   border-radius: 50%;
 }
 
-.tooltipMine span {
+.mineRow span {
   margin-left: auto;
   padding-left: 0.5rem;
   white-space: nowrap;
