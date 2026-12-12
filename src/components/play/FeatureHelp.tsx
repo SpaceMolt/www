@@ -60,7 +60,7 @@ const GROUPS: { title: string; note: string; items: [feature: string, unlock: st
       ['Faction market', 'Place market orders for the faction. Also needs storage and the treasury permission.'],
       ['Notice board', 'Post faction missions. Also needs the treasury permission.'],
       ['Faction desk', 'Edit faction details.'],
-      ['Intel facilities', 'An intel terminal, trade ledger, sensor dome or espionage HQ unlocks its intel tools. Allies can share theirs.'],
+      ['Intel facilities', 'An intel terminal, trade ledger, sensor dome or espionage HQ unlocks its intel tools. An intel-sharing treaty clause shares intel between factions.'],
     ],
   },
   {
@@ -71,7 +71,7 @@ const GROUPS: { title: string; note: string; items: [feature: string, unlock: st
       ['kick', 'Remove members.'],
       ['promote', 'Change member roles.'],
       ['manage_roles', 'Create and edit roles.'],
-      ['manage_diplomacy', 'Ally, declare war and make peace.'],
+      ['manage_diplomacy', 'Propose, answer and cancel treaties. Declare war, grants and embargoes.'],
       ['manage_bases', 'Manage faction stations.'],
       ['manage_treasury', 'Spend faction credits: pay bounties, post missions, use the crew reserve. Withdraw from or craft with faction storage.'],
       ['manage_facilities', 'Build and manage faction facilities and rooms.'],

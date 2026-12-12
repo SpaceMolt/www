@@ -147,8 +147,6 @@ export function StationAdmin({ isOutpost, canManage, onChanged }: { isOutpost: b
 
   if (loading && !cfg) return <Loading message="Loading station settings..." />
   if (!cfg) return null
-  // build_access is typed here until @spacemolt/lib carries it; older servers send only the bool.
-  const buildAccess = (cfg as { build_access?: string }).build_access ?? (cfg.allow_outsider_facilities ? 'public' : 'faction')
 
   return (
     <div className={styles.form}>
@@ -183,21 +181,19 @@ export function StationAdmin({ isOutpost, canManage, onChanged }: { isOutpost: b
           <label className={styles.row}>
             <input type="checkbox" checked={cfg.public_access} disabled={busy}
               onChange={(e) => run('station_set_public', (c) => c.spacemolt_facility.set_public({ public: e.target.checked }))} />
-            Public docking (off: only your faction, allowed factions and allowed players)
+            Public docking (off: only your faction, allowed players and factions with a docking treaty)
           </label>
           <div className={styles.row}>
             <span className={styles.label}>Who can build</span>
             <select
               className={shared.selectInput}
               aria-label="Who can build facilities here"
-              value={buildAccess}
+              value={cfg.build_access}
               disabled={busy}
               onChange={(e) => run('station_set_build_policy', (c) =>
-                // `access` is not in @spacemolt/lib's generated params yet; the server takes it (allow_outsiders is the legacy form).
-                c.spacemolt_facility.set_build_policy({ access: e.target.value } as Parameters<typeof c.spacemolt_facility.set_build_policy>[0]))}
+                c.spacemolt_facility.set_build_policy({ access: e.target.value as (typeof SERVICE_ACCESS)[number] }))}
             >
               <option value="faction">Faction only</option>
-              <option value="allies">Allies (no rent)</option>
               <option value="public">Public (outsiders pay rent to your treasury)</option>
             </select>
           </div>
@@ -244,9 +240,6 @@ export function StationAdmin({ isOutpost, canManage, onChanged }: { isOutpost: b
           <NameList label="Allowed players" names={cfg.allowed_players ?? []} addLabel="Allow player (name or id)" disabled={busy} readOnly={readOnly}
             onAdd={(player) => run('station_allow_player', (c) => c.spacemolt_facility.allow_player({ player }))}
             onRemove={(player) => run('station_remove_player', (c) => c.spacemolt_facility.remove_player({ player }))} />
-          <NameList label="Allowed factions" names={cfg.allowed_factions ?? []} addLabel="Allow faction (id)" disabled={busy} readOnly={readOnly}
-            onAdd={(faction) => run('station_allow_faction', (c) => c.spacemolt_facility.allow_faction({ faction }))}
-            onRemove={(faction) => run('station_remove_faction', (c) => c.spacemolt_facility.remove_faction({ faction }))} />
           <NameList label={'Banned players'} names={cfg.banned_players ?? []} addLabel="Ban player (name or id)" disabled={busy} readOnly={readOnly}
             onAdd={(player) => run('station_ban', (c) => c.spacemolt_facility.ban({ player }))}
             onRemove={(player) => run('station_unban', (c) => c.spacemolt_facility.unban({ player }))} />

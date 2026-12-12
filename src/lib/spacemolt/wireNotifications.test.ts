@@ -142,13 +142,17 @@ describe('ignored pushes now reach the event log', () => {
     } finally { f.close() }
   })
 
-  test('alliance proposal (own wording, not the agent-facing message) and hold start warn', async () => {
+  test('treaty offer (asks for an answer) and hold start warn', async () => {
     const f = await fixture()
     try {
-      f.send('faction_alliance_proposal', {
-        from_faction_id: 'f1', from_faction_name: 'Red', from_faction_tag: 'RED', message: 'Red [RED] proposes an alliance. Use faction_accept_ally to ratify.',
+      f.send('faction_treaty', {
+        event: 'proposed', treaty_id: 't1', kind: 'treaty', name: 'Pact', status: 'proposed', message: 'Red [RED] proposes the treaty "Pact".',
       })
-      expect(f.store.getState().eventLog[0]).toMatchObject({ kind: 'warning', text: 'Red proposes an alliance. Accept it in the Faction tab.' })
+      expect(f.store.getState().eventLog[0]).toMatchObject({ kind: 'warning', text: 'Red [RED] proposes the treaty "Pact". Answer it in the Faction tab.', toast: true })
+      f.send('faction_treaty', {
+        event: 'declared', declaration_type: 'war', treaty_id: 't2', kind: 'declaration', name: 'War', status: 'active', message: 'Red [RED] declared war: "War".',
+      })
+      expect(f.store.getState().eventLog[0]).toMatchObject({ kind: 'danger', text: 'Red [RED] declared war: "War".' })
       f.send('hold_update', { event: 'started', holder_name: 'Pirate', message: 'Pirate is holding you' })
       expect(f.store.getState().eventLog[0]).toMatchObject({ kind: 'warning', text: 'Pirate is holding you' })
       f.send('hold_update', { event: 'ended', reason: 'paid', message: '' })

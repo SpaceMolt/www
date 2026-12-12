@@ -1,15 +1,14 @@
 'use client'
 
 import { useCallback, useEffect, useReducer } from 'react'
-import { Users, Flag, Shield, UserPlus, UserMinus, Swords, RefreshCw, Radar, DoorOpen, Trash2, Plus, Eye, Crown, X, Handshake, LogIn, Satellite, Undo2, KeyRound, Settings2, Warehouse, Target, Landmark } from 'lucide-react'
+import { Users, Flag, Shield, UserPlus, UserMinus, Swords, RefreshCw, Radar, DoorOpen, Trash2, Plus, Eye, Crown, X, LogIn, Satellite, Undo2, KeyRound, Settings2, Warehouse, Target, Landmark, ScrollText } from 'lucide-react'
 import type {
-  Commands,
   FactionGetInvitesResponse,
   FactionInfoResponse,
   FactionListResponse,
   FactionRoomsResponse,
   FactionVisitRoomResponse,
-  MutationResult,
+  TreatyInfo,
 } from '@spacemolt/lib'
 import { useAccountStore, useCommandMutation, useLocationState, usePlayer } from '@/lib/spacemolt'
 import { usePlay } from '../PlayProvider'
@@ -24,6 +23,8 @@ import { EditFactionSection } from './faction/EditFactionSection'
 import { GaragesSection } from './faction/GaragesSection'
 import { MissionsSection } from './faction/MissionsSection'
 import { TreasurySection } from './faction/TreasurySection'
+import { TreatiesSection } from './faction/TreatiesSection'
+import { intelSources } from './faction/treaties'
 import { FACTION_PAGE_SIZE } from './faction/factionAdmin'
 import { useFactionService } from './faction/useFactionService'
 import { roleCan, type FactionPermission } from '../hooks/useGates'
@@ -34,18 +35,19 @@ type FactionInvite = FactionGetInvitesResponse['invites'][number]
 type FactionRoom = FactionRoomsResponse['rooms'][number]
 type FactionRoomDetail = FactionVisitRoomResponse
 type FactionWar = NonNullable<FactionInfoResponse['wars']>[number]
-type PeaceProposal = NonNullable<FactionInfoResponse['peace_proposals']>[number]
 type FactionRelation = NonNullable<FactionInfoResponse['allies']>[number]
 
 // Panel state — single reducer instead of 27 useState hooks
 interface PanelState {
   factionInfo: FactionInfoResponse | null
+  /** treaty_list; null until loaded. */
+  treaties: TreatyInfo[] | null
   loadingInfo: boolean
   factionList: FactionListEntry[]
   listOffset: number
   listTotal: number
   membersOffset: number
-  /** Which destructive action is awaiting confirmation: 'leave', 'war', 'ally:<id>', 'room:<id>'. */
+  /** Which destructive action is awaiting confirmation: 'leave', 'room:<id>'. */
   confirming: string | null
   listLoaded: boolean
   loadingList: boolean
@@ -60,9 +62,6 @@ interface PanelState {
   joiningFaction: string | null
   decliningInvite: string | null
   diplomacyTarget: string
-  warReason: string
-  peaceTerms: string
-  diplomacyLoading: boolean
   rooms: FactionRoom[]
   maxRooms: number
   roomsLoaded: boolean
@@ -77,13 +76,13 @@ interface PanelState {
 }
 
 const INITIAL_STATE: PanelState = {
-  factionInfo: null, loadingInfo: false,
+  factionInfo: null, treaties: null, loadingInfo: false,
   factionList: [], listOffset: 0, listTotal: 0, membersOffset: 0, confirming: null, listLoaded: false, loadingList: false,
   createName: '', createTag: '', creating: false,
   inviteTarget: '', inviting: false,
   pendingInvites: [], invitesLoaded: false, loadingInvites: false,
   joiningFaction: null, decliningInvite: null,
-  diplomacyTarget: '', warReason: '', peaceTerms: '', diplomacyLoading: false,
+  diplomacyTarget: '',
   rooms: [], maxRooms: 5, roomsLoaded: false, loadingRooms: false,
   selectedRoom: null, loadingRoom: false,
   roomFormName: '', roomFormDesc: '', roomFormAccess: 'members',
@@ -99,8 +98,7 @@ function merge(prev: PanelState, action: PanelAction): PanelState {
 
 // FactionPanel
 const FACTION_PUSHES = [
-  'faction_mobile_base_update', 'faction_alliance_proposal', 'faction_alliance_formed', 'faction_alliance_broken',
-  'faction_peace_proposal', 'faction_peace_accepted', 'faction_war_declared', 'faction_promote',
+  'faction_mobile_base_update', 'faction_treaty', 'faction_war_declared', 'faction_promote',
 ] as const
 
 export function FactionPanel() {
@@ -142,27 +140,41 @@ export function FactionPanel() {
     }
   }, [store, reportError, hasFaction, s.membersOffset])
 
+  const loadTreaties = useCallback(async () => {
+    if (!hasFaction) return
+    try {
+      const res = await store.account.commands.spacemolt_faction.treaty_list()
+      set({ treaties: res.structuredContent?.treaties ?? [] })
+    } catch (err) {
+      reportError(err)
+    }
+  }, [store, reportError, hasFaction])
+
   useEffect(() => {
     if (hasFaction) {
       loadFactionInfo()
     } else {
-      set({ factionInfo: null })
+      set({ factionInfo: null, treaties: null })
     }
   }, [loadFactionInfo, hasFaction])
+
+  useEffect(() => { void loadTreaties() }, [loadTreaties])
+
+  const reloadAll = useCallback(() => Promise.all([loadFactionInfo(), loadTreaties()]), [loadFactionInfo, loadTreaties])
 
   // Other players' diplomacy and mobile-base moves change faction_info. The server sends no push
   // when a member joins or leaves, so the roster also reloads when the panel opens (mount) and
   // when the browser tab becomes visible again.
   useEffect(() => {
     if (!hasFaction) return
-    const offs = FACTION_PUSHES.map((push) => store.account.on(push, () => { void loadFactionInfo() }))
-    const onVisible = () => { if (document.visibilityState === 'visible') void loadFactionInfo() }
+    const offs = FACTION_PUSHES.map((push) => store.account.on(push, () => { void reloadAll() }))
+    const onVisible = () => { if (document.visibilityState === 'visible') void reloadAll() }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       offs.forEach((off) => off())
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [store, loadFactionInfo, hasFaction])
+  }, [store, reloadAll, hasFaction])
 
   const handleCreateFaction = useCallback(async () => {
     if (!s.createName.trim() || !s.createTag.trim()) return
@@ -215,27 +227,6 @@ export function FactionPanel() {
       set({ inviting: false })
     }
   }, [mutate, reportError, s.inviteTarget])
-
-  /** One-shot diplomacy action by faction id, then refresh. `done` is the success toast; `reset` clears form fields on success. */
-  const runDiplomacy = useCallback(async <T,>(
-    label: string,
-    action: (c: Commands) => Promise<MutationResult<T>>,
-    done?: string | ((result: MutationResult<T>) => string),
-    { reset = {}, closeConfirm = true }: { reset?: Partial<PanelState>; closeConfirm?: boolean } = {},
-  ) => {
-    set({ diplomacyLoading: true, ...(closeConfirm ? { confirming: null } : {}) })
-    try {
-      const result = await mutate(action, { label })
-      const text = typeof done === 'function' ? done(result) : done
-      if (text) reportDone(text)
-      set(reset)
-      await loadFactionInfo()
-    } catch (err) {
-      reportError(err)
-    } finally {
-      set({ diplomacyLoading: false })
-    }
-  }, [mutate, reportError, reportDone, loadFactionInfo])
 
   const handleLoadInvites = useCallback(async () => {
     set({ loadingInvites: true })
@@ -301,48 +292,6 @@ export function FactionPanel() {
       set({ joiningFaction: null })
     }
   }, [mutate, reportError])
-
-  const handleProposeAlly = useCallback(() => {
-    if (!s.diplomacyTarget) return
-    return runDiplomacy('propose_ally', (c) => c.spacemolt_faction.propose_ally({ id: s.diplomacyTarget }), 'Alliance proposed', { reset: { diplomacyTarget: '' }, closeConfirm: false })
-  }, [runDiplomacy, s.diplomacyTarget])
-
-  const handleSetEnemy = useCallback(() => {
-    if (!s.diplomacyTarget) return
-    return runDiplomacy('set_enemy', (c) => c.spacemolt_faction.set_enemy({ id: s.diplomacyTarget }), 'Marked as enemy', { reset: { diplomacyTarget: '' }, closeConfirm: false })
-  }, [runDiplomacy, s.diplomacyTarget])
-
-  const handleDeclareWar = useCallback(() => {
-    if (!s.diplomacyTarget) return
-    return runDiplomacy(
-      'declare_war',
-      (c) => c.spacemolt_faction.declare_war({ id: s.diplomacyTarget, text: s.warReason || undefined }),
-      (r) => r.delta.details?.message ?? 'War declared',
-      { reset: { diplomacyTarget: '', warReason: '' } },
-    )
-  }, [runDiplomacy, s.diplomacyTarget, s.warReason])
-
-  const handleProposePeace = useCallback(() => {
-    if (!s.diplomacyTarget) return
-    return runDiplomacy(
-      'propose_peace',
-      (c) => c.spacemolt_faction.propose_peace({ id: s.diplomacyTarget, text: s.peaceTerms || undefined }),
-      'Peace proposed',
-      { reset: { diplomacyTarget: '', peaceTerms: '' }, closeConfirm: false },
-    )
-  }, [runDiplomacy, s.diplomacyTarget, s.peaceTerms])
-
-  const handleAcceptPeace = useCallback(async (factionId: string) => {
-    set({ diplomacyLoading: true })
-    try {
-      await mutate((c) => c.spacemolt_faction.accept_peace({ id: factionId }), { label: 'accept_peace' })
-      await loadFactionInfo()
-    } catch (err) {
-      reportError(err)
-    } finally {
-      set({ diplomacyLoading: false })
-    }
-  }, [mutate, reportError, loadFactionInfo])
 
   const handleLoadRooms = useCallback(async () => {
     set({ loadingRooms: true })
@@ -413,7 +362,7 @@ export function FactionPanel() {
         hasFaction ? (
           <button
             className={shared.refreshBtn}
-            onClick={loadFactionInfo}
+            onClick={reloadAll}
             title="Refresh faction info"
             disabled={s.loadingInfo}
           >
@@ -474,75 +423,26 @@ export function FactionPanel() {
                 {s.factionInfo.allies && s.factionInfo.allies.length > 0 && (
                   <div className={styles.relationGroup}>
                     <div className={styles.relationLabel}>
-                      <Shield size={10} /> Allies
+                      <Shield size={10} /> Defense pacts
                     </div>
                     {s.factionInfo.allies.map((ally: FactionRelation) => (
-                      canDiplomacy && s.confirming === `ally:${ally.id}` ? (
-                        <ConfirmAction
-                          key={ally.id}
-                          message={`End alliance with [${ally.tag}]?`}
-                          onConfirm={() => runDiplomacy('remove_ally', (c) => c.spacemolt_faction.remove_ally({ id: ally.id }))}
-                          onCancel={() => set({ confirming: null })}
-                        />
-                      ) : (
-                        <span key={ally.id} className={styles.allyBadge}>
-                          [{ally.tag}] {ally.name}
-                          {canDiplomacy && (
-                            <button className={styles.badgeBtn} onClick={() => set({ confirming: `ally:${ally.id}` })} disabled={s.diplomacyLoading} title="End alliance" aria-label={`End alliance with ${ally.name}`} type="button">
-                              <X size={9} />
-                            </button>
-                          )}
-                        </span>
-                      )
+                      <span key={ally.id} className={styles.allyBadge}>[{ally.tag}] {ally.name}</span>
                     ))}
                   </div>
                 )}
                 {s.factionInfo.enemies && s.factionInfo.enemies.length > 0 && (
                   <div className={styles.relationGroup}>
                     <div className={styles.relationLabel}>
-                      <Swords size={10} /> Enemies
+                      <Swords size={10} /> At war
                     </div>
                     {s.factionInfo.enemies.map((enemy: FactionRelation) => (
-                      <span key={enemy.id} className={styles.enemyBadge}>
-                        [{enemy.tag}] {enemy.name}
-                        {canDiplomacy && (
-                          <button className={styles.badgeBtn} onClick={() => runDiplomacy('remove_enemy', (c) => c.spacemolt_faction.remove_enemy({ id: enemy.id }))} disabled={s.diplomacyLoading} title="Return to neutral" aria-label={`Return ${enemy.name} to neutral`} type="button">
-                            <X size={9} />
-                          </button>
-                        )}
-                      </span>
+                      <span key={enemy.id} className={styles.enemyBadge}>[{enemy.tag}] {enemy.name}</span>
                     ))}
                   </div>
                 )}
               </div>
             </>
           ) : null}
-
-          {s.factionInfo?.alliance_proposals && s.factionInfo.alliance_proposals.length > 0 && (
-            <>
-              <div className={styles.divider} />
-              <Section title="Alliance Proposals" icon={<Shield size={12} />}>
-                <div className={styles.proposalList}>
-                  {s.factionInfo.alliance_proposals.map((p) => (
-                    <div key={p.from_faction_id} className={styles.proposalItem}>
-                      <div className={styles.proposalInfo}>
-                        <span className={styles.proposalFrom}>From: [{p.from_faction_tag}] {p.from_faction_name}</span>
-                      </div>
-                      {canDiplomacy && (
-                        <ActionButton
-                          label="Accept"
-                          icon={<Shield size={12} />}
-                          onClick={() => runDiplomacy('accept_ally', (c) => c.spacemolt_faction.accept_ally({ id: p.from_faction_id }), `Allied with ${p.from_faction_name}`)}
-                          loading={s.diplomacyLoading}
-                          size="sm"
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </Section>
-            </>
-          )}
 
           {s.factionInfo?.wars && s.factionInfo.wars.length > 0 && (
             <>
@@ -567,64 +467,6 @@ export function FactionPanel() {
                           <span className={styles.warReason}>Reason: {war.reason}</span>
                         )}
                       </div>
-                      {!canDiplomacy ? null : s.confirming === `peace:${war.target_faction_id}` ? (
-                        <>
-                          <input
-                            className={styles.input}
-                            type="text"
-                            placeholder="Terms of peace (optional)"
-                            aria-label="Peace terms"
-                            value={s.peaceTerms}
-                            onChange={(e) => set({ peaceTerms: e.target.value })}
-                          />
-                          <ConfirmAction
-                            message={`Propose peace to ${war.target_faction_name}?`}
-                            variant="confirm"
-                            confirmLabel="Propose"
-                            confirmDisabled={s.diplomacyLoading}
-                            onConfirm={() => runDiplomacy('propose_peace', (c) => c.spacemolt_faction.propose_peace({ id: war.target_faction_id, text: s.peaceTerms || undefined }), `Peace proposed to ${war.target_faction_name}`)}
-                            onCancel={() => set({ confirming: null })}
-                          />
-                        </>
-                      ) : (
-                        <ActionButton
-                          label="Propose Peace"
-                          icon={<Handshake size={12} />}
-                          onClick={() => set({ confirming: `peace:${war.target_faction_id}`, peaceTerms: '' })}
-                          size="sm"
-                          variant="secondary"
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </Section>
-            </>
-          )}
-
-          {s.factionInfo?.peace_proposals && s.factionInfo.peace_proposals.length > 0 && (
-            <>
-              <div className={styles.divider} />
-              <Section title="Peace Proposals" icon={<Handshake size={12} />}>
-                <div className={styles.proposalList}>
-                  {s.factionInfo.peace_proposals.map((proposal: PeaceProposal) => (
-                    <div key={proposal.from_faction_id} className={styles.proposalItem}>
-                      <div className={styles.proposalInfo}>
-                        <span className={styles.proposalFrom}>From: {proposal.from_faction_name}</span>
-                        {proposal.terms && (
-                          <span className={styles.proposalTerms}>Terms: {proposal.terms}</span>
-                        )}
-                      </div>
-                      {canDiplomacy && (
-                        <ActionButton
-                          label="Accept"
-                          icon={<Handshake size={12} />}
-                          onClick={() => handleAcceptPeace(proposal.from_faction_id)}
-                          disabled={s.diplomacyLoading}
-                          loading={s.diplomacyLoading}
-                          size="sm"
-                        />
-                      )}
                     </div>
                   ))}
                 </div>
@@ -687,94 +529,21 @@ export function FactionPanel() {
             </>
           )}
 
-          {canDiplomacy && (
+          {s.factionInfo && (
             <>
-              <Section title="Diplomacy" icon={<Shield size={12} />} defaultOpen={false}>
-                <div className={styles.diplomacySection}>
-                  <div className={styles.field}>
-                    <label className={styles.label}>Target Faction</label>
-                    {s.factionList.length > 0 ? (
-                      <select className={styles.input} aria-label="Target faction" value={s.diplomacyTarget} onChange={(e) => set({ diplomacyTarget: e.target.value })}>
-                        <option value="">Pick a faction</option>
-                        {s.factionList.filter((f) => f.id !== player?.faction_id).map((f) => <option key={f.id} value={f.id}>[{f.tag}] {f.name}</option>)}
-                      </select>
-                    ) : (
-                      <span className={styles.label}>Open the faction browser below and pick a faction.</span>
-                    )}
-                  </div>
-                  <div className={styles.diplomacyRow}>
-                    <ActionButton
-                      label="Propose Ally"
-                      icon={<Shield size={12} />}
-                      onClick={handleProposeAlly}
-                      disabled={!s.diplomacyTarget || s.diplomacyLoading}
-                      loading={s.diplomacyLoading}
-                      size="sm"
-                    />
-                    <ActionButton
-                      label="Set Enemy"
-                      icon={<Swords size={12} />}
-                      onClick={handleSetEnemy}
-                      disabled={!s.diplomacyTarget || s.diplomacyLoading}
-                      variant="danger"
-                      size="sm"
-                    />
-                  </div>
-                  <div className={styles.field}>
-                    <label className={styles.label}>War Reason</label>
-                    <input
-                      className={styles.input}
-                      type="text"
-                      placeholder="Reason for declaration..."
-                      value={s.warReason}
-                      onChange={(e) => set({ warReason: e.target.value })}
-                    />
-                  </div>
-                  {s.confirming === 'war' ? (
-                    <ConfirmAction
-                      message="Declare war? Members of both factions can attack each other anywhere."
-                      onConfirm={handleDeclareWar}
-                      onCancel={() => set({ confirming: null })}
-                    />
-                  ) : (
-                    <ActionButton
-                      label="Declare War"
-                      icon={<Flag size={12} />}
-                      onClick={() => set({ confirming: 'war' })}
-                      disabled={!s.diplomacyTarget || s.diplomacyLoading}
-                      loading={s.diplomacyLoading}
-                      variant="danger"
-                      size="sm"
-                    />
-                  )}
-                  <div className={styles.divider} />
-                  <div className={styles.field}>
-                    <label className={styles.label}>Peace Terms</label>
-                    <input
-                      className={styles.input}
-                      type="text"
-                      placeholder="Terms of peace..."
-                      value={s.peaceTerms}
-                      onChange={(e) => set({ peaceTerms: e.target.value })}
-                    />
-                  </div>
-                  <ActionButton
-                    label="Propose Peace"
-                    icon={<Handshake size={12} />}
-                    onClick={handleProposePeace}
-                    disabled={!s.diplomacyTarget || s.diplomacyLoading}
-                    loading={s.diplomacyLoading}
-                    variant="secondary"
-                    size="sm"
-                  />
-                </div>
+              <Section title="Treaties" icon={<ScrollText size={12} />} defaultOpen={false}>
+                <TreatiesSection info={s.factionInfo} treaties={s.treaties} canDiplomacy={canDiplomacy} target={s.diplomacyTarget}
+                  onTarget={(diplomacyTarget) => set({ diplomacyTarget })} factions={s.factionList} onChanged={reloadAll} />
               </Section>
               <div className={styles.divider} />
             </>
           )}
 
           <Section title="Intel" icon={<Radar size={12} />} defaultOpen={false}>
-            <IntelSection allies={s.factionInfo?.allies ?? []} />
+            <IntelSection sources={{
+              system: intelSources(s.treaties ?? [], player?.faction_id ?? '', 'intel_sharing'),
+              trade: intelSources(s.treaties ?? [], player?.faction_id ?? '', 'trade_intel_sharing'),
+            }} />
           </Section>
 
           <div className={styles.divider} />
