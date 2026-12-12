@@ -80,9 +80,9 @@ describe('draftFromAmendment', () => {
   const base = { id: 't', kind: 'treaty', name: 'Pact', public: true, duration_days: 30, clauses: [], parties: [], status: 'active', version: 1, proposed_by: 'f_us', created_at: '' }
   it('keeps the end date as a blank duration, and indefinite as 0', () => {
     const amendment = { version: 2, proposed_by: 'f_b', at: '', name: 'Pact II', public: true, clauses: [] }
-    expect(draftFromAmendment({ ...base, amendment: { ...amendment, keep_ends_at: true } } as never, 'f_us')).toMatchObject({ name: 'Pact II', duration: '' })
-    expect(draftFromAmendment({ ...base, amendment } as never, 'f_us')).toMatchObject({ duration: '0' })
-    expect(draftTerms(draftFromAmendment({ ...base, amendment: { ...amendment, keep_ends_at: true } } as never, 'f_us'), ids)).not.toHaveProperty('duration_days')
+    expect(draftFromAmendment({ ...base, amendment: { ...amendment, keep_ends_at: true } } as TreatyInfo, 'f_us')).toMatchObject({ name: 'Pact II', duration: '' })
+    expect(draftFromAmendment({ ...base, amendment } as TreatyInfo, 'f_us')).toMatchObject({ duration: '0' })
+    expect(draftTerms(draftFromAmendment({ ...base, amendment: { ...amendment, keep_ends_at: true } } as TreatyInfo, 'f_us'), ids)).not.toHaveProperty('duration_days')
   })
 })
 

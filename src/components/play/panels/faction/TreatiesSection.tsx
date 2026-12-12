@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { Ban, Check, ChevronDown, ChevronRight, FilePen, Flag, Gift, Megaphone, Reply, ScrollText, Undo2, Wallet, X, XCircle } from 'lucide-react'
-import { SpacemoltError, type FactionInfoResponse, type FactionListItem, type TreatyInfo } from '@spacemolt/lib'
+import { SpacemoltError, type FactionInfoResponse, type FactionListItem, type MutationResult, type TreatyActionResponse, type TreatyInfo } from '@spacemolt/lib'
 import { useAccountStore, usePlayer } from '@/lib/spacemolt'
 import { clauseTerms, treatyBlocks } from '@/lib/treaties'
 import { formatDateTime, titleCase } from '@/lib/format'
@@ -44,9 +44,10 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
   const targetId = resolveFaction(target, factions)
 
   /** Runs one treaty command, toasts its message, then reloads. Server errors show as the panel's danger toast; null skips the rest. */
-  const act = async (key: string, call: () => Promise<{ structuredContent?: { message: string } } | null>, after?: () => void) => {
+  // Treaty actions are tick mutations: the server's message comes back in the delta's details.
+  const act = async (key: string, call: () => Promise<MutationResult<TreatyActionResponse> | null>, after?: () => void) => {
     setConfirming(null)
-    const result = await run(key, call, (r) => r?.structuredContent?.message, 'toast')
+    const result = await run(key, call, (r) => r?.delta.details?.message, 'toast')
     if (!result) return
     after?.()
     onChanged()
