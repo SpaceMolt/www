@@ -4,6 +4,7 @@ import { safeDecode } from '@/lib/publicAchievements'
 import { fetchFactionProfile } from '@/lib/publicProfile'
 import { FactionProfile } from '@/components/profile/FactionProfile'
 import { SITE_URL } from '@/lib/links'
+import { fetchTreaties } from '@/lib/treaties'
 import { factionWars, fetchWars } from '@/lib/wars'
 
 type Params = Promise<{ tag: string }>
@@ -36,5 +37,7 @@ export default async function FactionProfilePage({ params }: { params: Params })
     fetchWars(3600).catch(() => []),
   ])
   if (!profile) notFound()
-  return <FactionProfile profile={profile} wars={factionWars(wars, profile.tag)} />
+  // Treaties are optional too, and need the faction id from the profile.
+  const treaties = await fetchTreaties(profile.id, 3600).catch(() => [])
+  return <FactionProfile profile={profile} wars={factionWars(wars, profile.tag)} treaties={treaties} />
 }
