@@ -4,8 +4,26 @@ import { backdropScene } from './poiScenes'
 
 const poi = (fields: Partial<Poi>): Poi => ({ id: 'p', name: 'P', type: 'station', ...fields })
 
-test('a named relic gets its own scene by POI id', () => {
-  expect(backdropScene(poi({ id: 'the_threshold', type: 'relic', class: 'megastructure' }))).toBe('the_threshold')
+test('named relics keep their own artwork across empires and the frontier', () => {
+  for (const id of ['the_threshold', 'the_spindle', 'blood_arena', 'old_survey_station', 'processing_nodes', 'founders_wreck']) {
+    expect(backdropScene(poi({ id, type: 'relic', class: 'megastructure' }))).toBe(id)
+  }
+  expect(backdropScene(poi({ id: 'the_array', type: 'relic', class: 'alien_artifact' }))).toBe('the_array')
+})
+
+test('named stations take priority over generic empire and stronghold scenes', () => {
+  for (const [id, station_empire] of [
+    ['sol_central', 'solarian'],
+    ['node_gamma_relay_station', 'voidborn'],
+    ['ironhearth_station', 'crimson'],
+    ['traders_rest_resort_station', 'nebula'],
+    ['ramens_rest', 'outerrim'],
+  ]) {
+    expect(backdropScene(poi({ id, station_empire }))).toBe(id)
+  }
+  expect(backdropScene(poi({ id: 'nyx_nexus', stronghold: true }))).toBe('nyx_nexus')
+  expect(backdropScene(poi({ id: 'constructor', stronghold: true }))).toBe('stronghold')
+  expect(backdropScene(poi({ id: 'solarian', base_type: 'outpost' }))).toBe('outpost')
 })
 
 test('every other POI type gets the scene for its type', () => {
