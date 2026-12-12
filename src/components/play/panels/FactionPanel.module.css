@@ -176,44 +176,6 @@
   font-style: italic;
 }
 
-/* Peace proposals */
-.proposalList {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-}
-
-.proposalItem {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.4rem 0.55rem;
-  background: rgba(74, 222, 128, 0.06);
-  border: 1px solid rgba(74, 222, 128, 0.15);
-  border-radius: 4px;
-}
-
-.proposalInfo {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.proposalFrom {
-  font-family: var(--font-space-grotesk), 'Space Grotesk', sans-serif;
-  font-size: 0.78rem;
-  color: var(--star-white);
-}
-
-.proposalTerms {
-  font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
-  font-size: 0.75rem;
-  color: var(--hull-grey);
-  font-style: italic;
-}
-
 /* Member list */
 .memberList {
   display: flex;
@@ -435,11 +397,6 @@ a.memberName:hover {
 }
 
 /* Diplomacy */
-.diplomacySection {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
 
 .diplomacyRow {
   display: flex;
@@ -856,18 +813,3 @@ a.memberName:hover {
   padding: 0.1rem 0.25rem;
 }
 
-.badgeBtn {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 0.3rem;
-  padding: 0;
-  background: none;
-  border: none;
-  color: inherit;
-  opacity: 0.6;
-  cursor: pointer;
-}
-
-.badgeBtn:hover:not(:disabled) {
-  opacity: 1;
-}

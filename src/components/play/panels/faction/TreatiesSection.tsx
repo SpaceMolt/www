@@ -1,0 +1,262 @@
+'use client'
+
+import { useState, type ReactNode } from 'react'
+import { Ban, Check, ChevronDown, ChevronRight, FilePen, Flag, Gift, Reply, ScrollText, Undo2, Wallet, X, XCircle } from 'lucide-react'
+import { SpacemoltError, type FactionInfoResponse, type FactionListItem, type TreatyInfo } from '@spacemolt/lib'
+import { useAccountStore, usePlayer } from '@/lib/spacemolt'
+import { clauseTerms, treatyBlocks } from '@/lib/treaties'
+import { formatDateTime, titleCase } from '@/lib/format'
+import { ActionButton } from '../../ActionButton'
+import { ConfirmAction, Loading, errorMessage, shared, useAction } from '../../shared'
+import fp from '../FactionPanel.module.css'
+import styles from './TreatiesSection.module.css'
+import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
+import { draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, otherParty, resolveFaction, type TreatyDraft } from './treaties'
+
+/** Declaring war costs this much from the declaring player's wallet (gameserver WarDeclarationCost). */
+const WAR_COST = 50_000
+
+interface TreatiesProps {
+  info: FactionInfoResponse
+  /** treaty_list; null until loaded. */
+  treaties: TreatyInfo[] | null
+  canDiplomacy: boolean
+  /** The diplomacy target as typed; the faction browser can set it too. */
+  target: string
+  onTarget: (target: string) => void
+  factions: FactionListItem[]
+  onChanged: () => void
+}
+
+/** Treaties and declarations: list, formal text, answers, and the builder. Actions need manage_diplomacy. */
+export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget, factions, onChanged }: TreatiesProps) {
+  const store = useAccountStore()
+  const credits = usePlayer()?.credits ?? 0
+  const { busy, run } = useAction()
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [view, setView] = useState<TreatyInfo | null>(null)
+  const [confirming, setConfirming] = useState<string | null>(null)
+  const [builder, setBuilder] = useState<{ mode: BuilderMode; draft: TreatyDraft; treaty?: TreatyInfo } | null>(null)
+  const [warsToJoin, setWarsToJoin] = useState<{ id: string; message: string } | null>(null)
+  const [reason, setReason] = useState('')
+  const faction = store.account.commands.spacemolt_faction
+  const groups = groupTreaties(treaties ?? [], info.id)
+  const targetId = resolveFaction(target, factions)
+
+  /** Runs one treaty command, toasts its message, then reloads. Server errors show as the panel's danger toast; null skips the rest. */
+  const act = async (key: string, call: () => Promise<{ structuredContent?: { message: string } } | null>, after?: () => void) => {
+    setConfirming(null)
+    const result = await run(key, call, (r) => r?.structuredContent?.message, 'toast')
+    if (!result) return
+    after?.()
+    onChanged()
+  }
+
+  const toggle = async (t: TreatyInfo) => {
+    if (openId === t.id) return setOpenId(null)
+    setOpenId(t.id)
+    setView(null)
+    const r = await run(`view:${t.id}`, () => faction.treaty_view({ treaty_id: t.id }))
+    if (r?.structuredContent) setView(r.structuredContent.treaty)
+    else setOpenId(null)
+  }
+
+  // A war pact needs confirm_wars; the server's error lists the wars it joins.
+  const accept = (t: TreatyInfo, confirm_wars = false) => act(`accept:${t.id}`, async () => {
+    try {
+      return await faction.treaty_accept({ treaty_id: t.id, ...(confirm_wars && { confirm_wars }) })
+    } catch (err) {
+      if (err instanceof SpacemoltError && err.code === 'confirm_wars_required') {
+        setWarsToJoin({ id: t.id, message: errorMessage(err) })
+        return null
+      }
+      throw err
+    }
+  }, () => setWarsToJoin(null))
+
+  const submitBuilder = (draft: TreatyDraft) => {
+    if (!builder) return
+    const terms = draftTerms(draft, { us: info.id, them: builder.treaty ? otherParty(builder.treaty, info.id).faction_id : targetId })
+    const close = () => setBuilder(null)
+    if (builder.mode === 'counter' && builder.treaty) {
+      const treaty_id = builder.treaty.id
+      return act('builder', () => faction.treaty_counter({ treaty_id, ...terms }), close)
+    }
+    if (builder.mode === 'grant') {
+      const { clauses, public: isPublic } = terms
+      return act('builder', () => faction.treaty_declare({ target_faction_id: targetId, declaration_type: 'grant', clauses, public: isPublic }), close)
+    }
+    return act('builder', () => faction.treaty_propose({ target_faction_id: targetId, ...terms }), close)
+  }
+
+  const openBuilder = (mode: BuilderMode, treaty?: TreatyInfo) => {
+    if (treaty) onTarget(otherParty(treaty, info.id).label)
+    setBuilder({ mode, treaty, draft: treaty ? draftFromTreaty(treaty, info.id) : emptyDraft() })
+  }
+
+  const declare = (declaration_type: 'war' | 'embargo') => act(`declare:${declaration_type}`, () => faction.treaty_declare({
+    target_faction_id: targetId, declaration_type,
+    ...(reason.trim() && (declaration_type === 'war' ? { reason: reason.trim() } : { preamble: reason.trim() })),
+  }), () => setReason(''))
+
+  const row = (t: TreatyInfo, buttons: ReactNode, hostile = false) => (
+    <div key={t.id} className={`${styles.row} ${hostile ? styles.rowHostile : ''}`}>
+      <button className={styles.rowHead} onClick={() => toggle(t)} aria-expanded={openId === t.id} type="button">
+        {openId === t.id ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+        <ScrollText size={12} /> {t.name}
+      </button>
+      <span className={styles.meta}>
+        {otherParty(t, info.id).label} · {t.kind === 'declaration' ? titleCase(t.declaration_type ?? 'declaration') : `v${t.version}`} · {t.clauses.length} clause{t.clauses.length === 1 ? '' : 's'}
+        {t.kind === 'treaty' && ` · ${t.public ? 'public' : 'private'}`}
+        {t.ends_at ? ` · ends ${formatDateTime(t.ends_at)}` : t.status === 'active' && t.kind === 'treaty' ? ' · indefinite' : ''}
+      </span>
+      {canDiplomacy && buttons && <div className={styles.actions}>{buttons}</div>}
+      {warsToJoin?.id === t.id && (
+        <div className={styles.group} role="alert">
+          <span className={styles.meta}>{warsToJoin.message}</span>
+          <ul className={styles.errors}>{joinedWars(warsToJoin.message).map((w) => <li key={w}>{w}</li>)}</ul>
+          <ConfirmAction message="Sign and join these wars?" confirmLabel="Sign and join" variant="danger" confirmDisabled={busy !== null}
+            onConfirm={() => accept(t, true)} onCancel={() => setWarsToJoin(null)} />
+        </div>
+      )}
+      {openId === t.id && (view?.id === t.id ? <TreatyView treaty={view} /> : <Loading message="Loading treaty..." />)}
+    </div>
+  )
+
+  const confirmButton = (key: string, label: string, icon: ReactNode, message: string, onConfirm: () => void) =>
+    confirming === key ? (
+      <ConfirmAction message={message} confirmDisabled={busy !== null} onConfirm={onConfirm} onCancel={() => setConfirming(null)} />
+    ) : (
+      <ActionButton label={label} icon={icon} onClick={() => setConfirming(key)} loading={busy === key} variant="danger" size="sm" />
+    )
+
+  const list = (title: string, items: TreatyInfo[], render: (t: TreatyInfo) => ReactNode) => items.length > 0 && (
+    <div className={styles.group}>
+      <div className={styles.groupTitle}>{title} ({items.length})</div>
+      {items.map(render)}
+    </div>
+  )
+
+  // Both the target input here and the builder's suggest from this list.
+  const factionOptions = (
+    <datalist id="treaty-factions">
+      {factions.filter((f) => f.id !== info.id).map((f) => <option key={f.id} value={f.tag}>{f.name}</option>)}
+    </datalist>
+  )
+
+  if (builder) {
+    return (
+      <>
+        {factionOptions}
+        <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} target={target} onTarget={onTarget}
+          wars={info.wars ?? []} busy={busy === 'builder'} onSubmit={submitBuilder} onCancel={() => setBuilder(null)} />
+      </>
+    )
+  }
+
+  return (
+    <div className={styles.section}>
+      {factionOptions}
+
+      {treaties === null && <Loading message="Loading treaties..." />}
+      {treaties?.length === 0 && <div className={shared.emptyState}>No treaties, offers or declarations.</div>}
+
+      {list('In force', groups.inForce, (t) => row(t, confirmButton(`cancel:${t.id}`, 'Cancel Treaty', <XCircle size={12} />, `Cancel "${t.name}"? It ends at once for both sides.`,
+        () => act(`cancel:${t.id}`, () => faction.treaty_cancel({ treaty_id: t.id })))))}
+      {list('Offers received', groups.received, (t) => row(t, (
+        <>
+          <ActionButton label="Accept" icon={<Check size={12} />} onClick={() => accept(t)} loading={busy === `accept:${t.id}`} size="sm" />
+          <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />
+          <ActionButton label="Decline" icon={<X size={12} />} onClick={() => act(`decline:${t.id}`, () => faction.treaty_decline({ treaty_id: t.id }))}
+            loading={busy === `decline:${t.id}`} variant="danger" size="sm" />
+        </>
+      )))}
+      {list('Offers sent', groups.sent, (t) => row(t, (
+        <ActionButton label="Withdraw" icon={<Undo2 size={12} />} onClick={() => act(`withdraw:${t.id}`, () => faction.treaty_withdraw({ treaty_id: t.id }))}
+          loading={busy === `withdraw:${t.id}`} variant="secondary" size="sm" />
+      )))}
+      {list('Declarations by us', groups.byUs, (t) => row(t, t.declaration_type === 'war'
+        ? <span className={styles.meta}>A war ends only by a treaty with an End war clause.</span>
+        : confirmButton(`revoke:${t.id}`, 'Revoke', <Undo2 size={12} />, `Revoke "${t.name}"?`, () => act(`revoke:${t.id}`, () => faction.treaty_revoke({ treaty_id: t.id }))),
+      t.declaration_type !== 'grant'))}
+      {list('Declarations against us', groups.againstUs, (t) => row(t, null, t.declaration_type !== 'grant'))}
+
+      {canDiplomacy && (
+        <div className={styles.group}>
+          <div className={styles.groupTitle}>New treaty or declaration</div>
+          <input className={fp.input} list="treaty-factions" placeholder="Target faction: tag, name or ID" aria-label="Target faction"
+            value={target} onChange={(e) => onTarget(e.target.value)} />
+          <div className={styles.actions}>
+            <ActionButton label="Propose Treaty" icon={<FilePen size={12} />} onClick={() => openBuilder('propose')} size="sm" />
+            <ActionButton label="Declare Grant" icon={<Gift size={12} />} onClick={() => openBuilder('grant')} disabled={!target.trim()} variant="secondary" size="sm" />
+          </div>
+          <input className={fp.input} placeholder="Reason (optional, for war or embargo)" aria-label="Declaration reason" maxLength={2000}
+            value={reason} onChange={(e) => setReason(e.target.value)} />
+          <div className={styles.actions}>
+            {confirming === 'embargo' ? (
+              <ConfirmAction message={`Embargo ${target}? Your stations and gates refuse their members.`} confirmDisabled={busy !== null}
+                onConfirm={() => declare('embargo')} onCancel={() => setConfirming(null)} />
+            ) : (
+              <ActionButton label="Declare Embargo" icon={<Ban size={12} />} onClick={() => setConfirming('embargo')} disabled={!target.trim()}
+                loading={busy === 'declare:embargo'} variant="danger" size="sm" />
+            )}
+            {confirming === 'war' ? (
+              <ConfirmAction message={`Declare war on ${target}? It costs ${WAR_COST.toLocaleString()} cr from your wallet and ends only by treaty.`}
+                confirmDisabled={busy !== null || credits < WAR_COST} onConfirm={() => declare('war')} onCancel={() => setConfirming(null)} />
+            ) : (
+              <ActionButton label="Declare War" icon={<Flag size={12} />} onClick={() => setConfirming('war')} disabled={!target.trim()}
+                loading={busy === 'declare:war'} variant="danger" size="sm" />
+            )}
+          </div>
+          <span className={styles.meta}>
+            <Wallet size={10} /> War costs {WAR_COST.toLocaleString()} cr from your wallet ({credits.toLocaleString()} cr).
+          </span>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** treaty_view: the formal text as plain paragraphs, the clause table, and every version for the parties. */
+function TreatyView({ treaty }: { treaty: TreatyInfo }) {
+  const label = (id: string) => treaty.parties.find((p) => p.faction_id === id)?.label ?? id
+  return (
+    <>
+      {treaty.rendered_text && (
+        <div className={styles.document}>
+          {treatyBlocks(treaty.rendered_text).map((b, i) => {
+            if (b.kind === 'title') return <div key={i} className={styles.docTitle}>{b.text}</div>
+            if (b.kind === 'subtitle') return <p key={i} className={styles.docSubtitle}>{b.text}</p>
+            if (b.kind === 'article') return <p key={i}><span className={styles.docArticle}>{b.label}</span> {b.text}</p>
+            return <p key={i}>{b.text}</p>
+          })}
+        </div>
+      )}
+      {treaty.clauses.length > 0 && (
+        <table className={styles.table}>
+          <thead><tr><th>#</th><th>Clause</th><th>Grantor</th><th>Terms</th></tr></thead>
+          <tbody>
+            {treaty.clauses.map((c, i) => (
+              <tr key={i}>
+                <td>{i + 1}</td>
+                <td>{titleCase(c.type)}</td>
+                <td>{c.grantor ? label(c.grantor) : 'Both'}</td>
+                <td>{clauseTerms(c) || '-'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {(treaty.history?.length ?? 0) > 1 && (
+        <div className={styles.group}>
+          <div className={styles.groupTitle}>History</div>
+          {treaty.history?.map((h) => (
+            <span key={h.version} className={styles.meta}>
+              v{h.version} · {label(h.proposed_by)} · {formatDateTime(h.at)} · {h.clauses.length} clause{h.clauses.length === 1 ? '' : 's'}: {h.clauses.map((c) => titleCase(c.type)).join(', ')}
+            </span>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}

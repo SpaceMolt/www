@@ -36,6 +36,22 @@ async function resyncTrades(account: Account, store: UiStore): Promise<void> {
   if (snapshot) store.dispatch({ type: 'seed_trades', trades: mergeTradeSnapshot(store.getState().pendingTrades, snapshot.incoming) })
 }
 
+const TREATY_EVENT_KIND: Record<string, EventKind> = {
+  proposed: 'warning', countered: 'warning', signed: 'success', auto_signed: 'success', payment_missed: 'danger', joined_war: 'danger',
+}
+
+/** Toast color for a treaty event (gameserver treaty.go noticeLocked). */
+function treatyToastKind({ event, declaration_type }: { event: string; declaration_type?: string }): EventKind {
+  if (event === 'declared') return declaration_type === 'war' ? 'danger' : 'warning'
+  return TREATY_EVENT_KIND[event] ?? 'info'
+}
+
+/** The server's summary; offers also say where to answer them. */
+function treatyToastText({ event, message, name }: { event: string; message: string; name: string }): string {
+  const text = message || `Treaty ${name}: ${event.replace(/_/g, ' ')}`
+  return event === 'proposed' || event === 'countered' ? `${text} Answer it in the Faction tab.` : text
+}
+
 export function wireNotifications(account: Account, store: UiStore): () => void {
   const log = (kind: EventKind, text: string) => store.dispatch({ type: 'event', kind, text })
 
@@ -214,22 +230,7 @@ export function wireNotifications(account: Account, store: UiStore): () => void 
     account.on('ranch_poached', (ranch) =>
       log('warning', ranch.message || `${ranch.killer_name || 'Someone'} poached your ranch ${ranch.ranch_name}`),
     ),
-    account.on('faction_alliance_proposal', (proposal) =>
-      // The server message tells agents which command ratifies it (faction.go); players use the Faction tab.
-      toast('warning', `${proposal.from_faction_name} proposes an alliance. Accept it in the Faction tab.`),
-    ),
-    account.on('faction_alliance_formed', (alliance) =>
-      toast('success', alliance.message || `Alliance formed with ${alliance.with_faction_name}`),
-    ),
-    account.on('faction_alliance_broken', (alliance) =>
-      log('warning', alliance.message || `${alliance.by_faction_name} broke your alliance`),
-    ),
-    account.on('faction_peace_proposal', (proposal) =>
-      toast('warning', proposal.message || `${proposal.from_faction_name} proposes peace`),
-    ),
-    account.on('faction_peace_accepted', (peace) =>
-      toast('success', peace.message || `${peace.faction_name} accepted your peace proposal`),
-    ),
+    account.on('faction_treaty', (treaty) => toast(treatyToastKind(treaty), treatyToastText(treaty))),
     account.on('hold_update', (payload: Record<string, unknown>) =>
       log(
         payload.event === 'started' ? 'warning' : 'info',

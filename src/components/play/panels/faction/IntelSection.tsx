@@ -4,12 +4,12 @@ import { useState } from 'react'
 import { BarChart3, Eye, Radar, Search, Store } from 'lucide-react'
 import type {
   EspionageResponse,
-  FactionInfoResponse,
   FactionIntelStatusResponse,
   FactionQueryIntelResponse,
   FactionQueryTradeIntelResponse,
   FactionScanPoiResponse,
   FactionTradeIntelStatusResponse,
+  TreatyPartyInfo,
 } from '@spacemolt/lib'
 import { useAccountStore, useCommandMutation, useCommandQuery, useLocationState, useSystem } from '@/lib/spacemolt'
 import { usePlay } from '../../PlayProvider'
@@ -32,10 +32,10 @@ const INTEL_FACILITIES = {
 
 /**
  * Submit, status, sensor scan and espionage show only while the faction runs the facility at any
- * station (faction_owned). Queries also show with allies: any ally can be the intel source.
- * `allies` comes from the parent's faction info.
+ * station (faction_owned). Queries also show with sources: factions whose treaties share their
+ * intel (system) or trade intel (trade) with us, from the parent's treaty list.
  */
-export function IntelSection({ allies }: { allies: NonNullable<FactionInfoResponse['allies']> }) {
+export function IntelSection({ sources }: { sources: { system: TreatyPartyInfo[]; trade: TreatyPartyInfo[] } }) {
   const store = useAccountStore()
   const mutate = useCommandMutation()
   const { uiStore } = usePlay()
@@ -51,7 +51,6 @@ export function IntelSection({ allies }: { allies: NonNullable<FactionInfoRespon
   const running = new Set((owned?.facilities ?? []).filter((f) => !f.under_construction && !f.damaged && !f.dismantling).map((f) => f.type))
   const runs = (types: string[]) => types.some((t) => running.has(t))
   const [hasSystem, hasTrade, hasSensor, hasEspionage] = [runs(INTEL_FACILITIES.system), runs(INTEL_FACILITIES.trade), runs(INTEL_FACILITIES.sensor), runs(INTEL_FACILITIES.espionage)]
-  const hasAllies = allies.length > 0
 
   const { busy, run } = useAction()
   const [systemFilter, setSystemFilter] = useState({ system_name: '', poi_type: '', resource_type: '', source_faction_id: '' })
@@ -74,9 +73,9 @@ export function IntelSection({ allies }: { allies: NonNullable<FactionInfoRespon
     const r = await mutate((c) => c.spacemolt_intel.submit_intel({ systems: [{ system_id: location.system_id, name: location.system_name }] }), { label: 'submit_intel' })
     info(r.delta.details?.message ?? 'Intel submitted')
   })
-  // Without our own facility, "Our faction" is not offered and the first ally is the source.
-  const systemSource = systemFilter.source_faction_id || (hasSystem ? '' : allies[0]?.id ?? '')
-  const tradeSource = tradeFilter.source_faction_id || (hasTrade ? '' : allies[0]?.id ?? '')
+  // Without our own facility, "Our faction" is not offered and the first source is the default.
+  const systemSource = systemFilter.source_faction_id || (hasSystem ? '' : sources.system[0]?.faction_id ?? '')
+  const tradeSource = tradeFilter.source_faction_id || (hasTrade ? '' : sources.trade[0]?.faction_id ?? '')
   const queryIntel = (offset: number) => run('query', async () => {
     setIntel((await store.account.commands.spacemolt_intel.query_intel({ ...nonEmpty({ ...systemFilter, source_faction_id: systemSource }), limit: PAGE, offset })).structuredContent ?? null)
   })
@@ -107,21 +106,21 @@ export function IntelSection({ allies }: { allies: NonNullable<FactionInfoRespon
     })
   }
 
-  const sourceSelect = (value: string, own: boolean, onChange: (v: string) => void) => hasAllies && (
+  const sourceSelect = (list: TreatyPartyInfo[], value: string, own: boolean, onChange: (v: string) => void) => list.length > 0 && (
     <select className={fp.select} value={value} onChange={(e) => onChange(e.target.value)} aria-label="Intel source">
       {own && <option value="">Our faction</option>}
-      {allies.map((a) => <option key={a.id} value={a.id}>[{a.tag}] {a.name}</option>)}
+      {list.map((p) => <option key={p.faction_id} value={p.faction_id}>{p.label}</option>)}
     </select>
   )
 
   if (!owned) return error ? <div className={shared.emptyState}>{error}</div> : <Loading message="Checking intel facilities..." />
-  if (!hasSystem && !hasTrade && !hasSensor && !hasEspionage && !hasAllies) {
+  if (!hasSystem && !hasTrade && !hasSensor && !hasEspionage && sources.system.length === 0 && sources.trade.length === 0) {
     return <div className={styles.hint}>Build an Intel Terminal or Trade Ledger from Facilities to share intel.</div>
   }
 
   return (
     <div className={fp.intelSection}>
-      {(hasSystem || hasAllies) && (
+      {(hasSystem || sources.system.length > 0) && (
         <>
           <div className={styles.heading}>System intel</div>
           {hasSystem && (
@@ -136,7 +135,7 @@ export function IntelSection({ allies }: { allies: NonNullable<FactionInfoRespon
               onChange={(e) => setSystemFilter({ ...systemFilter, poi_type: e.target.value })} />
             <input className={fp.inviteInput} placeholder="Resource (e.g. iron_ore)" value={systemFilter.resource_type}
               onChange={(e) => setSystemFilter({ ...systemFilter, resource_type: e.target.value })} />
-            {sourceSelect(systemSource, hasSystem, (v) => setSystemFilter({ ...systemFilter, source_faction_id: v }))}
+            {sourceSelect(sources.system, systemSource, hasSystem, (v) => setSystemFilter({ ...systemFilter, source_faction_id: v }))}
             <ActionButton label="Query" icon={<Search size={12} />} onClick={() => queryIntel(0)}
               disabled={busy !== null} loading={busy === 'query'} size="sm" />
           </div>
@@ -172,7 +171,7 @@ export function IntelSection({ allies }: { allies: NonNullable<FactionInfoRespon
         </>
       )}
 
-      {(hasTrade || hasAllies) && (
+      {(hasTrade || sources.trade.length > 0) && (
         <>
           <div className={styles.heading}>Trade intel</div>
           {hasTrade && isDocked && (
@@ -186,7 +185,7 @@ export function IntelSection({ allies }: { allies: NonNullable<FactionInfoRespon
             <input className={fp.inviteInput} placeholder="Station name" value={tradeFilter.station_name}
               onChange={(e) => setTradeFilter({ ...tradeFilter, station_name: e.target.value })}
               onKeyDown={(e) => e.key === 'Enter' && queryTrade(0)} />
-            {sourceSelect(tradeSource, hasTrade, (v) => setTradeFilter({ ...tradeFilter, source_faction_id: v }))}
+            {sourceSelect(sources.trade, tradeSource, hasTrade, (v) => setTradeFilter({ ...tradeFilter, source_faction_id: v }))}
             <ActionButton label="Query" icon={<Search size={12} />} onClick={() => queryTrade(0)}
               disabled={busy !== null} loading={busy === 'queryTrade'} size="sm" />
           </div>

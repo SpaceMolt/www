@@ -1,7 +1,8 @@
 /** Services a station can gate per `set_service_access` (gameserver station_admin.go). */
 export const GATED_SERVICES = ['market', 'refuel', 'repair', 'shipyard', 'crafting', 'salvage_yard', 'missions'] as const
 
-export const SERVICE_ACCESS = ['public', 'allies', 'faction'] as const
+/** Access levels for services and build policy. Treaty clauses open them to other factions. */
+export const SERVICE_ACCESS = ['public', 'faction'] as const
 
 /** Comma/space/newline separated item ids, trimmed, deduped, empties dropped. */
 export const parseItemIds = (text: string): string[] =>
@@ -18,8 +19,6 @@ const ACCESS_DONE: Record<string, string> = {
   remove_player: 'Removed {} from the allow list',
   ban: 'Banned {}',
   unban: 'Unbanned {}',
-  allow_faction: 'Allowed {} to dock',
-  remove_faction: 'Removed {} from the allow list',
 }
 
 /** The server answers dock-list changes as "allow_player: Name."; say it as a sentence. Other messages pass through. */
