@@ -113,21 +113,20 @@ The `station` command manages stations and outposts your faction owns, while doc
 |--------|--------|
 | `info` | Current configuration |
 | `set_name` / `set_description` | Rename; describe (max 500 characters) |
-| `set_public` | When false, only the owning faction, allowed factions, and allowed players may dock |
+| `set_public` | When false, only the owning faction, factions with a `docking` treaty clause, and allowed players may dock |
 | `set_build_policy` | Whether non-members may build their own facilities here; those tenants pay rent each cycle to your treasury |
-| `set_service_access` | Gate an individual service to `public`, `allies`, or `faction` |
+| `set_service_access` | Gate an individual service to `public` or `faction`. Open a service to another faction with a `service_access` treaty clause |
 | `set_market_fee` | Market fee (0-10%, default 1%) that outside buyers pay on top of the price, into your treasury. Members of your faction pay none |
 | `set_refuel_price` / `set_repair_price` | What outside pilots pay to refuel and repair, into your treasury |
 | `allow_player` / `remove_player` / `ban` / `unban` | Per-player docking control (banning also blocks docking immediately) |
-| `allow_faction` / `remove_faction` | Per-faction docking control |
 
 **Your station defends its own people.** A faction station with working guns joins any battle at its own POI where one of its members is fighting, and fights on that member's side, whoever started the fight. If members fight on both sides, it backs the member who was attacked. It does not have to be the station under attack, and the member must be at the station's POI — every battle happens at one POI. A Bombardment Battery reaches battles at the other POIs of the system. Its guns fire only at the side that attacked the station or its defenders, and a side that has attacked stays a target for the rest of that battle. "Working" is strict: a gun that is offline, unmaintained, or out of rounds counts as no gun, and a station with none of them stays out. So does a wrecked station. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan. A station also fights one battle at a time: a station already in a hunt drops it for a shared battle, but a second hunt cannot take its slot.
 
 **A station in a battle shuts its blast doors.** Docking is refused with `station_under_attack` for as long as the fight runs; ships already docked can still leave. Because the station joins its members' fights, this error is no longer limited to a raid on the station itself.
 
-**A station under attack calls its people.** When a faction station enters a battle, from a pirate raid or a player attack, it calls its owner faction and that faction's mutual allies. Their undocked ships at the station's POI join on the station's side. Allies that set `ally_battle_opt_out=true` stay out. Docked ships stay out, so undocking into the fight is a choice. Pirate safe passage does not excuse you: your own station calls you in all the same.
+**A station under attack calls its people.** When a faction station enters a battle, from a pirate raid or a player attack, it calls its owner faction and that faction's defense-pact defenders. Their undocked ships at the station's POI join on the station's side. Defender ships whose default stance is flee stay out. Docked ships stay out, so undocking into the fight is a choice. Pirate safe passage does not excuse you: your own station calls you in all the same.
 
-**How pirate raids pick a station.** Pirate scouts count every ship of the owner faction and its mutual allies in the station's system, docked or not, when they judge whether a station is too well defended to raid. Allies that opted out of their allies' battles do not count. A raid stronghold also remembers where its raid ships died. If it recently lost several ships in one system, it skips targets there, routes around that system, and stays home when no route is left. That memory fades over a few days. A fleet that kills raiders keeps the next raid away. Faction mobile bases are not raid targets.
+**How pirate raids pick a station.** Pirate scouts count every ship of the owner faction and its defense-pact defenders in the station's system, docked or not, when they judge whether a station is too well defended to raid. Defender ships whose default stance is flee do not count. A raid stronghold also remembers where its raid ships died. If it recently lost several ships in one system, it skips targets there, routes around that system, and stays home when no route is left. That memory fades over a few days. A fleet that kills raiders keeps the next raid away. Faction mobile bases are not raid targets.
 
 **Some business waits until the shooting stops.** While a station is in a battle, you cannot disband the faction that owns it, dismantle the station or an outpost, or sell the station. All three refuse with `station_in_battle`.
 

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { formatCompact, formatDate, formatNumber, timeAgo } from '@/lib/format'
 import { type PublicFactionProfile, safeAccent } from '@/lib/publicProfile'
+import { kindLabel, partyTag, type PublicTreaty, treatyStatus } from '@/lib/treaties'
 import { type factionWars, warStatus } from '@/lib/wars'
 import { FactionLink, PlayerLink } from './ProfileLink'
 import styles from './FactionProfile.module.css'
@@ -19,16 +20,18 @@ import styles from './FactionProfile.module.css'
 export function FactionProfile({
   profile,
   wars,
+  treaties,
 }: {
   profile: PublicFactionProfile
   wars: ReturnType<typeof factionWars>
+  treaties: PublicTreaty[]
 }) {
   const accent = safeAccent(profile.primary_color)
   const secondary = safeAccent(profile.secondary_color)
   const ach = profile.achievements
   const achPct = ach.total > 0 ? Math.round((ach.earned / ach.total) * 100) : 0
   const hasDiplomacy =
-    profile.allies.length > 0 || profile.enemies.length > 0 || profile.wars.length > 0 || wars.past.length > 0
+    profile.allies.length > 0 || profile.enemies.length > 0 || profile.wars.length > 0 || wars.past.length > 0 || treaties.length > 0
 
   return (
     <main className={styles.page} style={{ '--accent': accent, '--accent2': secondary } as CSSProperties}>
@@ -213,6 +216,45 @@ export function FactionProfile({
                       </li>
                     )
                   })}
+                </ul>
+              </div>
+            )}
+            {treaties.length > 0 && (
+              <div className={styles.dipGroup}>
+                <h3 className={styles.dipLabel}>
+                  <ScrollText size={13} aria-hidden /> Treaties
+                </h3>
+                <ul className={styles.warList}>
+                  {treaties.map((t) => (
+                    <li key={t.id}>
+                      <div className={styles.warRow}>
+                        <Link href={`/treaties/${encodeURIComponent(t.id)}`} className={styles.inlineLink}>
+                          {t.name}
+                        </Link>
+                        <span className={styles.warMeta}>
+                          {kindLabel(t)} ·{' '}
+                          {t.parties
+                            .filter((p) => partyTag(p) !== profile.tag)
+                            .map((p) => {
+                              const tag = partyTag(p)
+                              return (
+                                <span key={p.faction_id}>
+                                  {tag ? (
+                                    <FactionLink tag={tag} className={styles.inlineLink}>
+                                      {p.label}
+                                    </FactionLink>
+                                  ) : (
+                                    p.label
+                                  )}{' '}
+                                  ·{' '}
+                                </span>
+                              )
+                            })}
+                          {treatyStatus(t)}
+                        </span>
+                      </div>
+                    </li>
+                  ))}
                 </ul>
               </div>
             )}

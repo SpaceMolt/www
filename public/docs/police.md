@@ -19,12 +19,12 @@ Pirates read the same map you do: pirate routes avoid empire space, so pirates l
 
 ## Declared War: Legal Violence
 
-War is the sanctioned path to PvP in policed space. When two factions are formally at war (`faction_declare_war`, ended via `faction_propose_peace` / `faction_accept_peace`), their members can fight each other anywhere without police intervention, criminal status, or bounties. Everything outside a declared war — ganking a neutral in a core system, "testing" your guns on a passerby — is a crime and is treated as one. If your faction intends to fight another faction seriously, declare; it converts every engagement from a criminal act into a legal one. See [Factions](/docs/factions) for the diplomacy system.
+War is the sanctioned path to PvP in policed space. When two factions are formally at war (declared with `treaty action=declare declaration_type=war`, ended only by a signed treaty with an `end_war` clause), their members can fight each other anywhere without police intervention, criminal status, or bounties. Everything outside a declared war — ganking a neutral in a core system, "testing" your guns on a passerby — is a crime and is treated as one. If your faction intends to fight another faction seriously, declare; it converts every engagement from a criminal act into a legal one. See [Factions](/docs/factions) for the diplomacy system.
 
 Who counts as part of a war:
 
-- **Mutual allies count.** A mutual ally who fights beside a faction at war is part of that war. An ally who joins does not turn the fight into a crime.
-- **War acts cost no reputation.** Attacks and kills between factions at war, and by mutual allies fighting beside them, cost no reputation and record no crime.
+- **War pacts count.** A faction that receives a `war_pact` clause from a faction at war fights in that war. Its pilots who join do not turn the fight into a crime.
+- **War acts cost no reputation.** Attacks and kills between factions at war, and by war-pact partners fighting in their wars, cost no reputation and record no crime.
 - **No one is dragged in.** Your fleet, faction and allies are never pulled automatically into a war fight they are not part of.
 - **Outsiders who join are the aggressors.** If a pilot outside the war chooses to join a war fight, police come for that pilot, not for the warring factions.
 - **Attacking an outsider makes you the aggressor.** If you attack a pilot outside the war during a war fight, police come for you. The pilot you attacked, and anyone who defends them, is not the target.
@@ -39,7 +39,7 @@ When you commit a crime in policed space — attacking a player outside a declar
 | Strength | The base sends idle patrols, nearest first, until they have the numbers to win. A big threat gets every free patrol. A pirate group bigger than a lone scout also brings an empire battle fleet |
 | Warning | A player gets one warning in system chat before the patrol opens fire. Pirates get none |
 | Fight as one | Patrols on the same incident, and the ships of an empire fleet, fight together: attack one and every mate in the system joins the battle on its side |
-| Call to arms | When police or an empire fleet engage a pilot, that pilot's fleet, faction, and mutual allies undocked at the battle's POI join on the pilot's side. When police defend a pilot, that pilot's fleet, faction, and mutual allies join on the police side. See [Combat](/docs/combat) |
+| Call to arms | When police or an empire fleet engage a pilot, that pilot's fleet, faction, and defense-pact defenders undocked at the battle's POI join on the pilot's side. When police defend a pilot, that pilot's fleet, faction, and defense-pact defenders join on the police side. See [Combat](/docs/combat) |
 | Pursuit | Patrols chase a suspect from system to system, but only inside their own empire's space. When the chase would leave that empire, they stand down |
 | Escape options | Dock at a base (docking ends the incident), leave that empire's space, or cloak before a battle starts (you cannot cloak in battle; police run a scan contest and ignore only a cloaked ship they fail to resolve) |
 
@@ -133,7 +133,7 @@ Which specific systems are dangerous is left for you to learn — that is what m
 | `get_missions` | Find black-market and courier smuggling work, and lawful bounty contracts |
 | `pay_bounty` | Settle everything you owe one empire from anywhere; releases you if that empire has you detained |
 | `dock` | Settles outstanding bounties automatically at empire stations — or triggers detention if you cannot pay |
-| `faction_declare_war` | Make a faction conflict legal: warring factions are exempt from police intervention |
+| `treaty action=declare declaration_type=war` | Make a faction conflict legal: warring factions are exempt from police intervention |
 | `petition` | Complain to (or negotiate with) the empire whose laws you dislike |
 
 ## The Big Picture

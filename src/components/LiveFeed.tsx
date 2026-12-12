@@ -5,7 +5,7 @@ import {
   Hand, Bomb, Star, Flag, Swords, Coins, Hammer, Building2, Crosshair,
   Sparkles, Megaphone, Timer, Satellite, MessageSquare, Compass, Rocket,
   Pickaxe, Handshake, Skull, ShoppingCart, Receipt, BarChart3,
-  Radio, Anchor, Unlink,
+  Radio, Anchor,
 } from 'lucide-react'
 import styles from './LiveFeed.module.css'
 import { subscribeToEvents, subscribeToStatus } from '@/lib/sharedEventSource'
@@ -235,13 +235,10 @@ const eventConfig: Record<string, EventConfigEntry> = {
     icon: <Radio size={SZ} />,
     format: (d) => `${sp(I, d.pirate_name)}: ${escapeHtml(d.message)}`,
   },
-  faction_alliance_formed: {
+  faction_treaty: {
     icon: <Handshake size={SZ} />,
-    format: (d) => `${sp(F, d.faction1_name)} formed an alliance with ${sp(F, d.faction2_name)}`,
-  },
-  faction_alliance_broken: {
-    icon: <Unlink size={SZ} />,
-    format: (d) => `${sp(F, d.faction1_name)} broke their alliance with ${sp(F, d.faction2_name)}`,
+    format: (d) =>
+      `${sp(F, d.faction1_name)} and ${sp(F, d.faction2_name)} ${d.event === 'signed' ? 'signed' : 'ended'} <a data-cls="eventItem" href="/treaties/${encodeURIComponent(String(d.treaty_id || ''))}">${escapeHtml(d.name)}</a>`,
   },
   ship_purchase: {
     icon: <ShoppingCart size={SZ} />,
@@ -322,8 +319,7 @@ const eventTypeToStyleClass: Record<string, string> = {
   ship_captured: styles.liveEventPlayerDestroyed,
   battle_highlight: styles.liveEventCombat,
   pirate_radio: styles.liveEventChat,
-  faction_alliance_formed: styles.liveEventFactionCreated,
-  faction_alliance_broken: styles.liveEventFactionCreated,
+  faction_treaty: styles.liveEventFactionCreated,
 }
 
 interface LiveEventEntry {
@@ -383,7 +379,7 @@ const HIDDEN_TYPES = new Set(['tick', 'player_stats', 'player_profile_update', '
 // are always shown.
 const FEED_CATEGORIES = {
   combat: ['player_destroyed', 'pirate_destroyed', 'ship_captured', 'battle_highlight', 'base_destroyed', 'combat', 'weapon_fired'],
-  factions: ['faction_created', 'faction_war', 'faction_peace', 'faction_alliance_formed', 'faction_alliance_broken', 'base_constructed'],
+  factions: ['faction_created', 'faction_war', 'faction_peace', 'faction_treaty', 'base_constructed'],
   market: ['exchange_fill', 'trade', 'ship_purchase', 'ship_sale', 'mining_summary', 'crafting_summary'],
   chat: ['chat', 'pirate_radio'],
   community: ['player_joined', 'forum_post', 'forum_reply', 'system_discovered', 'rare_loot'],

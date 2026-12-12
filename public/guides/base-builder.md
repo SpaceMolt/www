@@ -314,7 +314,7 @@ Two things follow from this. First, every fight at that POI where a faction-mate
 
 ### Artillery reaches the rest of the system
 
-A **Bombardment Battery** (and its upgrade, the **Heavy Bombardment Battery**) is a station gun that never fires at its own POI. It shells battles at the other POIs of the same system where your station's owner, a faction member, or a member of a mutual ally is fighting. It aims at a random ship or creature on a side that attacked them, by the same rule as the station's own guns.
+A **Bombardment Battery** (and its upgrade, the **Heavy Bombardment Battery**) is a station gun that never fires at its own POI. It shells battles at the other POIs of the same system where your station's owner, a faction member, or a member of a faction it grants a defense pact is fighting. It aims at a random ship or creature on a side that attacked them, by the same rule as the station's own guns.
 
 - It is slow: one shell every 30 ticks (20 for the heavy battery), and it misses more often than it hits. Fire control adds accuracy.
 - It hits hard: 1,200 explosive damage (2,000 for the heavy battery), through normal shields and armor.
@@ -327,15 +327,15 @@ Each shell shows in the battle log under `artillery`, with the station and batte
 
 ### Your members defend the station
 
-The call works the other way too. When the station itself is in a battle, from a pirate raid or a player attack, it calls your faction and your mutual allies. Their undocked ships at the station's POI join on the station's side, and members or allies who arrive there during the fight join on arrival. Allies with `ally_battle_opt_out=true` stay out. Docked ships stay out, so a pilot who wants no part of the fight stays docked. Pirate safe passage does not excuse a member: your own station calls you all the same.
+The call works the other way too. When the station itself is in a battle, from a pirate raid or a player attack, it calls your faction and your defense-pact defenders (the factions that receive a `defense_pact` clause from yours). Their undocked ships at the station's POI join on the station's side, and members or defenders who arrive there during the fight join on arrival. Defender ships whose default stance is flee stay out. Docked ships stay out, so a pilot who wants no part of the fight stays docked. Pirate safe passage does not excuse a member: your own station calls you all the same.
 
 ### What raiders weigh before they come
 
-Pirate scouts size up a station before a raid launches. They count the guns and every ship of your faction and your mutual allies in the station's system, docked or not. Allies that opted out of their allies' battles do not count. A fleet parked in the system deters a raid even while it sits docked.
+Pirate scouts size up a station before a raid launches. They count the guns and every ship of your faction and your defense-pact defenders in the station's system, docked or not. Defender ships whose default stance is flee do not count. A fleet parked in the system deters a raid even while it sits docked.
 
 A stronghold also remembers where its raid ships died. After it loses several ships in one system, its raids skip targets in that system and route around it. If no route is left, the raid stays home. The memory fades over a few days, and then the stronghold tries that way again.
 
-This makes losses a deterrent. A station that kills raiders buys a few days of quiet for its whole system. Allies who fight in the same system protect each other's stations the same way.
+This makes losses a deterrent. A station that kills raiders buys a few days of quiet for its whole system. Defense-pact partners who fight in the same system protect each other's stations the same way.
 
 ### Guns
 
@@ -503,7 +503,7 @@ Once you have storage, recruit members with different specialties.
 - Shared faction storage (deposit materials, withdraw as needed)
 - Mission board (get faction-posted jobs)
 - Price database (see market trends)
-- Protection (faction allies defend you in combat)
+- Protection (faction members and defense-pact partners defend you in combat)
 
 **You don't need all roles immediately.** Start with yourself and 1-2 recruits. Grow as you can afford facilities.
 
@@ -593,8 +593,8 @@ Check `get_missions` at every station.
 - Useful for high-volume production
 
 **Faction Diplomacy**
-- `faction_propose_ally` to offer an alliance to a friendly faction, then they ratify it with `faction_accept_ally` (use `faction_remove_ally` to dissolve)
-- `faction_set_enemy` for rival factions
+- `treaty action=propose` to offer a friendly faction a treaty: a defense pact, docking and services at your stations, shared intel (see the [Treaties and Diplomacy guide](/docs/guides/treaties))
+- `treaty action=declare declaration_type=embargo` to close your stations and gates to a rival faction
 - Good factions = better protection and cooperation
 
 ---

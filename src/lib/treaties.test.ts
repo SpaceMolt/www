@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'bun:test'
+import { clauseTerms, kindLabel, partyTag, treatyBlocks, treatyStatus, treatyTimeline, type PublicTreaty } from './treaties'
+
+const treaty = (over: Partial<PublicTreaty> = {}): PublicTreaty => ({
+  id: 't1',
+  kind: 'treaty',
+  name: 'Accord of Sol',
+  parties: [
+    { faction_id: 'f1', tag: 'RED', label: '[RED] Red Fleet' },
+    { faction_id: 'f2', label: '[BLU] Blue Line' },
+  ],
+  clauses: [],
+  status: 'active',
+  created_at: '2026-12-01T12:00:00Z',
+  signed_at: '2026-12-02T12:00:00Z',
+  rendered_text: '',
+  ...over,
+})
+
+describe('partyTag', () => {
+  it('uses the tag field first', () => {
+    expect(partyTag({ faction_id: 'f1', tag: 'RED', label: 'Red Fleet' })).toBe('RED')
+  })
+
+  it('falls back to the tag in a "[TAG] Name" label', () => {
+    expect(partyTag({ faction_id: 'f2', label: '[BLU] Blue Line' })).toBe('BLU')
+    expect(partyTag({ faction_id: 'f3', label: 'Gone Faction' })).toBeNull()
+  })
+})
+
+describe('kindLabel', () => {
+  it('names treaties and each declaration type', () => {
+    expect(kindLabel(treaty())).toBe('Treaty')
+    expect(kindLabel(treaty({ kind: 'declaration', declaration_type: 'war' }))).toBe('Declaration of War')
+  })
+})
+
+describe('treatyStatus', () => {
+  it('describes active, ended, and other states', () => {
+    expect(treatyStatus(treaty())).toBe('In force since Dec 2, 2026 · indefinite')
+    expect(treatyStatus(treaty({ ends_at: '2027-01-01T12:00:00Z' }))).toBe('In force since Dec 2, 2026 · ends Jan 1, 2027')
+    expect(treatyStatus(treaty({ status: 'ended', ended_at: '2026-12-09T12:00:00Z', end_reason: 'cancelled' }))).toBe(
+      'Ended Dec 9, 2026 (cancelled)',
+    )
+    expect(treatyStatus(treaty({ status: 'declined', signed_at: undefined, ended_at: '2026-12-03T12:00:00Z' }))).toBe(
+      'Declined Dec 3, 2026',
+    )
+  })
+})
+
+describe('treatyTimeline', () => {
+  it('lists signing, then the end with reason and the ending party', () => {
+    const t = treaty({ status: 'ended', duration_days: 30, ended_at: '2026-12-09T12:00:00Z', end_reason: 'cancelled', ended_by: 'f2' })
+    expect(treatyTimeline(t)).toEqual([
+      { label: 'Proposed', date: t.created_at },
+      { label: 'Signed', date: t.signed_at!, detail: 'for 30 days' },
+      { label: 'Ended', date: t.ended_at!, detail: 'cancelled by [BLU] Blue Line' },
+    ])
+  })
+
+  it('shows the scheduled end of an active treaty', () => {
+    expect(treatyTimeline(treaty({ ends_at: '2027-01-01T12:00:00Z' })).at(-1)).toEqual({ label: 'Ends', date: '2027-01-01T12:00:00Z' })
+  })
+})
+
+describe('clauseTerms', () => {
+  it('joins the set fields and keeps zero values', () => {
+    expect(clauseTerms({ type: 'docking', base_id: 'sol_base', services: ['repair', 'refuel'], fee_bps: 250, price: 0 })).toBe(
+      'base sol_base · services: repair, refuel · price 0 cr · fee 2.5%',
+    )
+    expect(clauseTerms({ type: 'intel_sharing', intel: 'resources' })).toBe('intel: resources')
+  })
+})
+
+describe('treatyBlocks', () => {
+  it('lifts the title and parties line and labels each article', () => {
+    expect(
+      treatyBlocks('PEACE OF KRYNN\n\nA Treaty of Peace between Beta and Gamma.\n\nArticle 1. The war ends.\nIt ends at once.\n\n\nSigned for Beta.'),
+    ).toEqual([
+      { kind: 'title', text: 'PEACE OF KRYNN' },
+      { kind: 'subtitle', text: 'A Treaty of Peace between Beta and Gamma.' },
+      { kind: 'article', label: 'Article 1.', text: 'The war ends.\nIt ends at once.' },
+      { kind: 'text', text: 'Signed for Beta.' },
+    ])
+  })
+})

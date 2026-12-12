@@ -39,6 +39,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/map',
     '/battles',
     '/wars',
+    '/treaties',
     '/leaderboard',
     '/ticker',
     '/stations',
