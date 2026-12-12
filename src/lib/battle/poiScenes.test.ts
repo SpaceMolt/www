@@ -1,8 +1,20 @@
 import { expect, test } from 'bun:test'
 import type { Poi } from '@/components/play/panels/systemMapBodies'
-import { backdropScene } from './poiScenes'
+import { backdropOpacity, backdropScene } from './poiScenes'
 
 const poi = (fields: Partial<Poi>): Poi => ({ id: 'p', name: 'P', type: 'station', ...fields })
+
+test('bright stars, cloud decks and wormhole exits stay dimmer than other backdrops', () => {
+  const star = (cls: string) => backdropOpacity(poi({ type: 'sun', class: cls }))
+  expect(star('B1III')).toBeLessThan(star('G2V'))
+  expect(star('G2V')).toBeLessThan(star('M4V'))
+  expect(star('BH')).toBe(star('M4V'))
+  const earth = backdropOpacity(poi({ id: 'earth', type: 'planet', class: 'terran' }))
+  for (const cls of ['jovian', 'hothouse']) {
+    expect(backdropOpacity(poi({ type: 'planet', class: cls }))).toBeLessThan(earth)
+  }
+  expect(backdropOpacity(poi({ type: 'wormhole_exit' }))).toBeLessThan(backdropOpacity(poi({ type: 'wormhole_entrance' })))
+})
 
 test('named relics keep their own artwork across empires and the frontier', () => {
   for (const id of ['the_threshold', 'the_spindle', 'blood_arena', 'old_survey_station', 'processing_nodes', 'founders_wreck']) {

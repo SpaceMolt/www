@@ -82,9 +82,8 @@ export function backdropScene(p: Poi): string | undefined {
   return 'outpost'
 }
 
-// Preserve the original replay contrast for the capital systems and Solarian colonies.
+// Capital systems and Solarian colonies share the original landmark opacity.
 const landmarks = new Set([
-  'sol_star',
   'sol_central',
   'main_belt',
   'kuiper_ice_fields',
@@ -104,7 +103,6 @@ const landmarks = new Set([
   'war_materials',
   'furnace_vents',
   'shattered_comet_graves',
-  'haven_star',
   'grand_exchange',
   'commerce_fields',
   'trade_winds',
@@ -123,6 +121,19 @@ const opacity: Record<string, number> = {
   station: 0.5,
   asteroid_belt: 0.6,
   ice_field: 0.6,
+  wormhole_exit: 0.36,
+}
+
+// Broad, luminous disks can fill the whole battle area on a phone. Leave
+// dimmer stars, black holes (BH) and the darker rocky worlds at full strength.
+export function backdropOpacity(p: Poi): number {
+  if (p.type === 'sun') {
+    const cls = p.class ?? 'G2V'
+    if (/^[OBAF]\d/.test(cls)) return 0.34
+    if (cls.startsWith('G') || cls === 'WR' || p.id === 'alzirr_a') return 0.4
+  }
+  if (p.type === 'planet' && (p.class === 'jovian' || p.class === 'hothouse')) return 0.44
+  return landmarks.has(p.id) ? 0.55 : (opacity[p.type] ?? 0.55)
 }
 
 let last: { key: string; layer: HTMLCanvasElement } | undefined
@@ -153,7 +164,7 @@ export function drawPoiScene(ctx: Ctx, p: Poi, width: number, height: number) {
     last = { key, layer: layer.canvas }
   }
   ctx.save()
-  ctx.globalAlpha = landmarks.has(p.id) ? 0.55 : (opacity[p.type] ?? 0.55)
+  ctx.globalAlpha = backdropOpacity(p)
   ctx.drawImage(last.layer, x, 0, w, height)
   ctx.restore()
 }
