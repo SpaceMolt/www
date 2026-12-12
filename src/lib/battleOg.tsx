@@ -109,7 +109,7 @@ export async function renderBattleOg(battle: BattleSummary | null): Promise<Imag
               display: 'flex',
               fontFamily: 'Orbitron',
               fontWeight: 800,
-              fontSize: systemName.length > 20 ? 52 : 64,
+              fontSize: systemName.length > 32 ? 44 : systemName.length > 20 ? 52 : 64,
               lineHeight: 1.05,
               color: '#e8f4f8',
             }}
