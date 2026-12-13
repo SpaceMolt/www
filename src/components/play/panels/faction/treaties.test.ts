@@ -121,8 +121,8 @@ describe('groupTreaties', () => {
   it('splits the list into the panel groups', () => {
     const list = [
       treaty({ id: 'active' }),
-      treaty({ id: 'received', status: 'proposed', proposed_by: 'f_b' }),
-      treaty({ id: 'sent', status: 'proposed' }),
+      treaty({ id: 'received', status: 'proposed', proposed_by: 'f_b', signed_by: ['f_b'] }),
+      treaty({ id: 'sent', status: 'proposed', signed_by: ['f_us'] }),
       treaty({ id: 'embargo', kind: 'declaration', declaration_type: 'embargo' }),
       treaty({ id: 'war', kind: 'declaration', declaration_type: 'war', parties: [{ faction_id: 'f_b', label: 'B' }, { faction_id: 'f_us', label: 'U' }] }),
     ]
@@ -172,7 +172,7 @@ describe('multi-party treaties', () => {
       trio({ id: 'signed', status: 'proposed', proposed_by: 'f_b', signed_by: ['f_b', 'f_us'] }),
       treaty({
         id: 'invite', parties: [{ faction_id: 'f_b', label: 'Beta [BETA]' }, { faction_id: 'f_c', label: 'Gamma [GAMM]' }],
-        amendment: { version: 2, proposed_by: 'f_b', at: '', name: 'T', public: false, clauses: [] }, ...({ signed_by: ['f_b'] } as object),
+        amendment: { version: 2, proposed_by: 'f_b', at: '', name: 'T', public: false, clauses: [] }, signed_by: ['f_b'],
       }),
     ]
     const g = groupTreaties(list, 'f_us')
@@ -190,7 +190,7 @@ describe('multi-party treaties', () => {
   })
 
   it('names a third party as grantor by its tag when editing a treaty of three', () => {
-    const t = trio({ clauses: [{ type: 'docking', grantor: 'f_c', ...({ recipients: ['f_us'] } as object) }] })
+    const t = trio({ clauses: [{ type: 'docking', grantor: 'f_c', recipients: ['f_us'] }] })
     expect(draftFromTreaty(t, 'f_us').clauses[0]).toMatchObject({ grantor: 'GAMM', recipients: 'US' })
   })
 })

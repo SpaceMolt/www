@@ -12,8 +12,8 @@ import fp from '../FactionPanel.module.css'
 import styles from './TreatiesSection.module.css'
 import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
 import {
-  draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, invited, joinedWars, newClause, otherParties, otherParty,
-  partyTag, recipientsOf, resolveFaction, signedBy, splitList, versionParties, type TreatyDraft,
+  draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, newClause, otherParties, otherParty,
+  partyTag, resolveFaction, splitList, type TreatyDraft,
 } from './treaties'
 
 /** Declaring war costs this much from the declaring player's wallet (gameserver WarDeclarationCost). */
@@ -86,7 +86,6 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
     if (!builder) return
     const terms = draftTerms(draft, { us: info.id, them: builder.treaty ? otherParty(builder.treaty, info.id).faction_id : targetId })
     const close = () => setBuilder(null)
-    // The gameserver takes these lists; @spacemolt/lib 23 does not type them yet.
     const others = ids(draft.others)
     if (builder.mode === 'counter' && builder.treaty) {
       const treaty_id = builder.treaty.id
@@ -133,8 +132,8 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       </button>
       <span className={styles.meta}>
         {t.declaration_type === 'proclamation' ? `To all${t.parties.length > 1 ? `, with ${otherParties(t, info.id) || 'others'}` : ''}` : otherParties(t, info.id)} · {t.kind === 'declaration' ? titleCase(t.declaration_type ?? 'declaration') : `v${t.version}`} · {t.clauses.length} clause{t.clauses.length === 1 ? '' : 's'}
-        {(t.status === 'proposed' || t.amendment) && ` · signed ${signedBy(t).length} of ${t.parties.length + invited(t).length}`}
-        {invited(t).length > 0 && ` · inviting ${invited(t).map((p) => p.label).join(', ')}`}
+        {(t.status === 'proposed' || t.amendment) && ` · signed ${(t.signed_by ?? []).length} of ${t.parties.length + (t.invited ?? []).length}`}
+        {(t.invited ?? []).length > 0 && ` · inviting ${(t.invited ?? []).map((p) => p.label).join(', ')}`}
         {t.kind === 'treaty' && ` · ${t.public ? 'public' : 'private'}`}
         {t.amendment && ` · amendment v${t.amendment.version} from ${t.amendment.proposed_by === info.id ? 'us' : 'them'}`}
         {t.ends_at ? ` · ends ${formatDateTime(t.ends_at)}` : t.status === 'active' && t.kind === 'treaty' ? ' · indefinite' : ''}
@@ -178,7 +177,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       <>
         {factionOptions}
         <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} usName={info.name} target={target} onTarget={onTarget}
-          parties={builder.treaty ? [...builder.treaty.parties, ...invited(builder.treaty)].filter((p) => p.faction_id !== info.id).map((p) => partyTag(builder.treaty!, p.faction_id)) : []}
+          parties={builder.treaty ? [...builder.treaty.parties, ...(builder.treaty.invited ?? [])].filter((p) => p.faction_id !== info.id).map((p) => partyTag(builder.treaty!, p.faction_id)) : []}
           declarationType={builder.mode === 'amend' ? builder.treaty?.declaration_type : undefined} keepEnd={builder.keepEnd}
           wars={info.wars ?? []} busy={busy === 'builder'} onSubmit={submitBuilder} onCancel={() => setBuilder(null)} />
       </>
@@ -195,7 +194,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       {list('In force', groups.inForce, (t) => row(t, (
         <>
           {!t.amendment && <ActionButton label="Amend" icon={<FilePen size={12} />} onClick={() => openBuilder('amend', t)} variant="secondary" size="sm" />}
-          {t.amendment && !signedBy(t).includes(info.id) && (
+          {t.amendment && !(t.signed_by ?? []).includes(info.id) && (
             <>
               <ActionButton label="Accept Amendment" icon={<Check size={12} />} onClick={() => accept(t)} loading={busy === `accept:${t.id}`} size="sm" />
               <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />
@@ -284,8 +283,8 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
 
 /** treaty_view: the formal text as plain paragraphs, the clause table, and every version for the parties. */
 function TreatyView({ treaty }: { treaty: TreatyInfo }) {
-  const label = (id: string) => [...treaty.parties, ...invited(treaty)].find((p) => p.faction_id === id)?.label ?? id
-  const to = (c: TreatyInfo['clauses'][number]) => recipientsOf(c).length ? ` to ${recipientsOf(c).map(label).join(', ')}` : ''
+  const label = (id: string) => [...treaty.parties, ...(treaty.invited ?? [])].find((p) => p.faction_id === id)?.label ?? id
+  const to = (c: TreatyInfo['clauses'][number]) => (c.recipients ?? []).length ? ` to ${(c.recipients ?? []).map(label).join(', ')}` : ''
   const all = treaty.parties.length > 2 ? 'All' : 'Both'
   return (
     <>
@@ -331,8 +330,8 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
           {treaty.history?.map((h) => (
             <span key={h.version} className={styles.meta}>
               v{h.version} · {label(h.proposed_by)} · {formatDateTime(h.at)}{h.signed_at && ` · in force from ${formatDateTime(h.signed_at)}`}
-              {versionParties(h, 'add_parties').length > 0 && ` · adds ${versionParties(h, 'add_parties').map(label).join(', ')}`}
-              {versionParties(h, 'left_parties').length > 0 && ` · ${versionParties(h, 'left_parties').map(label).join(', ')} left`} · {h.clauses.length} clause{h.clauses.length === 1 ? '' : 's'}: {h.clauses.map((c) => titleCase(c.type)).join(', ')}
+              {(h.add_parties ?? []).length > 0 && ` · adds ${(h.add_parties ?? []).map(label).join(', ')}`}
+              {(h.left_parties ?? []).length > 0 && ` · ${(h.left_parties ?? []).map(label).join(', ')} left`} · {h.clauses.length} clause{h.clauses.length === 1 ? '' : 's'}: {h.clauses.map((c) => titleCase(c.type)).join(', ')}
             </span>
           ))}
         </div>
