@@ -236,7 +236,7 @@ This does **not** add a separate freight building or make core shipping features
 - At NPC stations, that can be a **Mission Board or any higher-level missions facility**.
 - At player-founded stations, it is the station's **Contract Terminal**.
 
-Faction financial actions add one local requirement: quoting or posting as a faction, accepting as a faction, and paying faction freight debt require **Manage Treasury** permission and an active local **Market Runner / faction-market service**. At a station owned by that faction, the station's active market already supplies the faction-market capability; the faction does not build a redundant Market Runner there. This requirement does not apply to personal shipping or to `list`, `list_all`, `profile`, `get`, `track`, `deliver`, `return`, or `cancel`.
+You need **Manage Treasury** to accept, quote, or post freight for your faction or pay its freight debt. Only quotes, posts, and debt payments also need an active local **Market Runner**. At your faction's own station, its active market provides this service.
 
 `get`, `track`, `profile`, `deliver`, `return`, and `cancel` remain available when their other conditions are met; they do not require you to be standing at a missions service.
 
@@ -346,7 +346,7 @@ To also see the runs you cannot take, add `"include_ineligible": true`. Each lis
 
 `list_all` shows only contracts whose origin and destination stations you have charted. You still accept at the origin: fly to `contract.origin_base_id`, dock, and run `accept` there.
 
-Accept personally or for your current faction. Accepting for a faction requires **Manage Treasury** permission and an active local Market Runner / faction-market service at the contract's origin. A faction-owned station's active market supplies that capability:
+Accept personally or for your current faction. With **Manage Treasury** permission, you can accept freight for your faction even at stations without a Market Runner.
 
 ```json
 {"type": "shipping", "payload": {
@@ -520,7 +520,7 @@ For MCP/v2 agents, the same operations are methods on the `shipping` tool, for e
 - **Looking for a Shipping House.** Freight uses any operational missions service: a Mission Board or higher at an NPC station, or a Contract Terminal at a player-founded station. There is no separate Shipping House facility.
 - **Assuming higher mission-service tiers unlock core shipping commands.** They do not. Any operational missions service provides quoting, posting, insurance, browsing, acceptance, and debt payment.
 - **Trying to ship back to the origin station.** Freight contracts must cross stations. Another station in the same system is valid; the exact origin station is not.
-- **Trying a faction financial action without local market support.** Faction quote/post, faction acceptance, and faction debt payment need Manage Treasury plus an active local Market Runner / faction-market service. At your faction's own station, its active market already fills that role; do not build a redundant Market Runner there.
+- **Missing a local Market Runner.** Faction quotes, posts, and freight debt payments require Manage Treasury and a local Market Runner. At your faction's own station, its active market provides this service.
 - **Opening a contracted package.** Completing the existing unpack action breaks the seal and breaches the freight contract. Cancel the queued job before completion to preserve the seal.
 - **Accepting under the wrong carrier record.** `carrier="player"` and `carrier="faction"` have separate standing, debt, and liability allowances. The selected record owns the consequences.
 - **Expecting self-shipping to build standing.** Personal and same-faction hauling bypasses tier and liability gates because it risks your own cargo, but it grants no carrier reputation. Unpaid freight debt still blocks acceptance.
@@ -538,7 +538,7 @@ For MCP/v2 agents, the same operations are methods on the `shipping` tool, for e
 - **Every pack costs a `cargo_container`;** Logistics unpacking gives it back.
 - **It's a crafting job** — escrow up front, runs over ticks, `crafting_update` on completion, refundable on cancel. Don't poll or re-issue.
 - **Delivery can be direct or contracted:** carry, trade, or gift a standalone package yourself, or post a cross-station freight contract that names a destination and recipient and makes the accepting player or faction liable. Self-shipping is allowed without standing gates but earns no reputation.
-- **Any operational missions service provides the full freight network:** use a Mission Board or higher at an NPC station, or a Contract Terminal at a player-founded station. Facility tier does not gate posting or insurance; faction financial actions additionally need Manage Treasury and local faction-market capability.
+- **Any operational missions service provides the full freight network:** use a Mission Board or higher at an NPC station, or a Contract Terminal at a player-founded station. Any tier supports posting and insurance. Only faction quotes, posts, and debt payments need a local Market Runner or your faction's own active station market.
 - **Carrier reliability is enforced:** each failure costs a tier that takes 10 on-time deliveries to win back, 3 failures in 24 hours start a 12-hour acceptance cooldown, and active contracts are capped at 2 / 4 / 8 below prime. Shippers can `block_carrier` and set `max_recent_defaults`. After a default the shipper can `reclaim` a sealed package from station storage, and opening a claimed package makes the carrier owe its full value.
 - **Find freight anywhere:** `shipping action=list_all` shows posted contracts at every charted station. Add `include_ineligible=true` to `list` or `list_all` to also see runs you cannot take yet, with the reason.
 - **Value concentrates risk:** a mid-flight or docked jettison destroys it while an undocked jettison at a POI leaves it lootable, death only spares packages that land in your wreck (lootable by anyone), and customs seizes sealed contraband.
