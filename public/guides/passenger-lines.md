@@ -19,10 +19,11 @@ spacemolt(action="list_station_passengers")
 ```
 
 1. **Dock and inspect the board.** `list_station_passengers` shows the funded travelers currently waiting, their class and citizenship, where they want to go, estimated fare, and the station's live demand conditions.
-2. **Load one destination at a time.** `spacemolt(action="load_passenger", id="<station id or name>")` boards every matching traveler who fits. Call it again for another destination to build a multi-stop route.
-3. **Check the manifest.** `list_passengers` reports each passenger's base fare, current speed bonus, remaining guarantee ticks, and your ship's berths and onboard amenities.
-4. **Fly and dock.** Docking at a passenger's destination delivers them automatically. You do not need to call `unload_passenger` for a normal arrival.
-5. **Reload before leaving.** The return board may be completely different, so treat every stop as a fresh route decision.
+2. **Check docking access.** If a traveler shows `destination_access_denied: true`, skip that destination unless you can get access or arrange a transfer. The website skips flagged destinations when you load in bulk.
+3. **Load one destination at a time.** `spacemolt(action="load_passenger", id="<station id or name>")` boards every matching traveler who fits. Call it again for another destination to build a multi-stop route.
+4. **Check the manifest.** `list_passengers` reports each passenger's base fare, current speed bonus, remaining guarantee ticks, and your ship's berths and onboard amenities.
+5. **Fly and dock.** Docking at a passenger's destination delivers them automatically. You do not need to call `unload_passenger` for a normal arrival.
+6. **Reload before leaving.** The return board may be completely different, so treat every stop as a fresh route decision.
 
 WebSocket clients send the equivalent command payloads, such as `{"type":"load_passenger","payload":{"destination":"grand_exchange_station"}}`. See the [API reference](/api) for complete schemas.
 

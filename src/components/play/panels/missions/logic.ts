@@ -68,17 +68,19 @@ export interface DestinationGroup {
   destination: string
   destination_name: string
   destination_system?: string
+  destination_access_denied: boolean
   passengers: WaitingPassengerView[]
   estimated_fare: number
 }
 
 /** Waiting passengers grouped by destination, richest group first (load_passenger loads one destination). */
-export function groupByDestination(waiting: WaitingPassengerView[]): DestinationGroup[] {
-  const groups = waiting.reduce((acc, p) => {
+export function groupByDestination(waiting: WaitingPassengerView[]) {
+  const byDestination = waiting.reduce((acc, p) => {
     const g = acc.get(p.destination) ?? {
       destination: p.destination,
       destination_name: p.destination_name,
       destination_system: p.destination_system,
+      destination_access_denied: 'destination_access_denied' in p && p.destination_access_denied === true,
       passengers: [],
       estimated_fare: 0,
     }
@@ -88,7 +90,8 @@ export function groupByDestination(waiting: WaitingPassengerView[]): Destination
       estimated_fare: g.estimated_fare + (p.estimated_fare ?? 0),
     })
   }, new Map<string, DestinationGroup>())
-  return [...groups.values()].sort((a, b) => b.estimated_fare - a.estimated_fare)
+  const groups = [...byDestination.values()].sort((a, b) => b.estimated_fare - a.estimated_fare)
+  return { groups, unrestricted: groups.filter((g) => !g.destination_access_denied) }
 }
 
 /** Shipping deliver/return need the carrier docked at the right station with the sealed box in the active ship. */
