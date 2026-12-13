@@ -1,3 +1,45 @@
+.claimKey {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+  font-size: 0.65rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.claimKey span::before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 1rem;
+  height: 0.65rem;
+  margin-right: 0.4rem;
+  border: 1px dashed var(--plasma-cyan);
+  background: rgba(0, 212, 255, 0.2);
+  border-radius: 2px;
+}
+
+.claimKey span + span::before {
+  background: repeating-linear-gradient(135deg, #67c8ea 0 3px, #e9aa56 3px 6px);
+  border-color: var(--chrome-silver);
+}
+
+.claims {
+  margin-block: 0.5rem;
+  font: 500 0.75rem/1.6 var(--font-jetbrains), monospace;
+  color: var(--chrome-silver);
+  overflow-wrap: anywhere;
+  max-height: 8rem;
+  overflow-y: auto;
+}
+
+.claims strong {
+  display: block;
+  text-transform: uppercase;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+}
+
 .toggle {
   display: inline-flex;
   align-items: center;

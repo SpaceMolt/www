@@ -1,9 +1,13 @@
+import type { FactionClaim } from './factionClaims'
+import { visibleOnDarkMap } from './stationPresentation'
+
 // World-space contours. Compute them once per chart or fog change, never per frame.
 interface Point { x: number; y: number }
 interface Star extends Point {
   empire?: string
   empire_color?: string
   police_level?: number
+  claims?: FactionClaim[]
 }
 
 const STEP = 40 // GU per sample
@@ -54,7 +58,7 @@ function contours(field: Float32Array, width: number, left: number, top: number)
   return rings
 }
 
-export function territoryField(members: Star[], others: Star[]) {
+export function territoryField(members: Star[], others: Star[], shadePolice = true) {
   const xs = members.map(s => s.x), ys = members.map(s => s.y)
   const left = Math.min(...xs) - PAD, top = Math.min(...ys) - PAD
   const width = Math.ceil((Math.max(...xs) + PAD - left) / STEP) + 1
@@ -69,9 +73,15 @@ export function territoryField(members: Star[], others: Star[]) {
   for (let i = 0; i < field.length; i++) {
     const x = left + i % width * STEP, y = top + Math.floor(i / width) * STEP
     let closest = Infinity, outside = Infinity, strength = 0, weight = 0
+    let canLabel = true
     for (const s of members) {
       const d = (x - s.x) ** 2 + (y - s.y) ** 2
-      closest = Math.min(closest, d)
+      if (d < closest) {
+        closest = d
+        // Keep tags out of the shared area, where two names can collide.
+        canLabel = shadePolice || s.claims?.length === 1
+      }
+      if (!shadePolice) continue
       const w = 1 / (d + 10000) ** 2
       strength += w * (s.police_level ?? 30)
       weight += w
@@ -80,7 +90,8 @@ export function territoryField(members: Star[], others: Star[]) {
     const distance = Math.sqrt(closest)
     field[i] = Math.min(REACH - distance, (Math.sqrt(outside) - distance) / 2)
     const space = Math.min(distance, field[i])
-    if (space > center.space) center = { x, y, space }
+    if (canLabel && space > center.space) center = { x, y, space }
+    if (!shadePolice) continue
     // Interpolate each system's police strength, tapering into empty space.
     const level = strength / weight * (1 - Math.max(0, distance - 130) / 1100)
     alpha[i] = 16 + level + (level >= 42.5 ? 15 : 0) + (level >= 67.5 ? 15 : 0) + (level >= 90 ? 15 : 0)
@@ -100,9 +111,70 @@ export function territoryField(members: Star[], others: Star[]) {
   return { left, top, width, height, alpha, center, rings: contours(field, width, left, top) }
 }
 
-function buildRegion(empire: string, members: Star[], others: Star[]) {
-  const color = members[0].empire_color!
-  const { left, top, width, height, alpha, rings, center } = territoryField(members, others)
+// A shared star belongs to every claimant's outline. Split distant holdings
+// so two outposts never require a galaxy-sized sampling grid.
+export function claimGroups<T extends Star>(systems: readonly T[], visible?: (s: T) => boolean) {
+  const factions = new Map<string, { claim: FactionClaim; remaining: Set<T> }>()
+  for (const s of systems) {
+    if (!s.claims?.length || (visible && !visible(s))) continue
+    for (const claim of s.claims) {
+      const id = claim.faction_id
+      if (!factions.has(id)) factions.set(id, { claim, remaining: new Set() })
+      factions.get(id)!.remaining.add(s)
+    }
+  }
+  const groups: { claim: FactionClaim; members: T[] }[] = []
+  const shared = new Map<T, number[]>()
+  for (const id of [...factions.keys()].sort()) {
+    const { claim, remaining } = factions.get(id)!
+    for (const first of remaining) {
+      const members = [first]
+      remaining.delete(first)
+      for (const member of members) {
+        if (member.claims!.length > 1) {
+          if (!shared.has(member)) shared.set(member, [])
+          shared.get(member)!.push(groups.length)
+        }
+        for (const s of remaining) {
+          if (Math.hypot(member.x - s.x, member.y - s.y) > REACH * 2) continue
+          remaining.delete(s)
+          members.push(s)
+        }
+      }
+      groups.push({ claim, members })
+    }
+  }
+  // Clip each intersection once, even when several stars share it.
+  const unique = new Map<string, number[]>()
+  for (const ids of shared.values()) unique.set(ids.join(','), ids)
+  const overlaps = [...unique.values()].sort((a, b) => a.length - b.length)
+  return { groups, overlaps }
+}
+
+// Two repeats along the diagonal make opposite tile edges match. Every
+// claimant gets an equal stripe regardless of the system's police level.
+function stripes(colors: string[]) {
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = colors.length * 8
+  const ctx = tile.getContext('2d')!
+  const gradient = ctx.createLinearGradient(0, 0, tile.width, tile.height)
+  const n = colors.length * 2
+  for (let i = 0; i < n; i++) {
+    const color = colors[i % colors.length]
+    gradient.addColorStop(i / n, color)
+    gradient.addColorStop((i + 1) / n, color)
+  }
+  // Tone down the stripes over the two existing translucent fills.
+  ctx.fillStyle = '#050810'
+  ctx.fillRect(0, 0, tile.width, tile.height)
+  ctx.globalAlpha = 0.62
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, tile.width, tile.height)
+  return ctx.createPattern(tile, 'repeat')!
+}
+
+function buildRegion(members: Star[], others: Star[], claim?: FactionClaim) {
+  const { left, top, width, height, alpha, rings, center } = territoryField(members, others, !claim)
   const path = new Path2D()
   for (const ring of rings) {
     const last = ring[ring.length - 1]
@@ -114,28 +186,37 @@ function buildRegion(empire: string, members: Star[], others: Star[]) {
     path.closePath()
   }
 
-  const image = document.createElement('canvas')
-  image.width = width
-  image.height = height
-  const ctx = image.getContext('2d')!
-  const mask = ctx.createImageData(width, height)
-  alpha.forEach((v, i) => { mask.data[i * 4 + 3] = v })
-  ctx.putImageData(mask, 0, 0)
-  ctx.globalCompositeOperation = 'source-in'
-  ctx.fillStyle = color
-  ctx.fillRect(0, 0, width, height)
+  const color = claim ? visibleOnDarkMap(claim.faction_color) : members[0].empire_color!
+  let image: HTMLCanvasElement | undefined
+  if (!claim) {
+    image = document.createElement('canvas')
+    image.width = width
+    image.height = height
+    const ctx = image.getContext('2d')!
+    const mask = ctx.createImageData(width, height)
+    alpha.forEach((v, i) => { mask.data[i * 4 + 3] = v })
+    ctx.putImageData(mask, 0, 0)
+    ctx.globalCompositeOperation = 'source-in'
+    ctx.fillStyle = color
+    ctx.fillRect(0, 0, width, height)
+  }
   const middle = left + width * STEP / 2
   const side = middle > 0 ? 1 : -1
   const anchor = rings.flat().reduce<Point | undefined>((best, p) =>
     !best || p.x * side > best.x * side ? p : best, undefined)
-  const label = empire === 'outerrim' ? 'OUTER RIM' : empire.toUpperCase()
-  return { path, image, left, top, color, anchor, label, side, center }
+  const empire = members[0].empire
+  const label = claim ? claim.faction_tag || claim.faction_name :
+    empire === 'outerrim' ? 'OUTER RIM' : empire!.toUpperCase()
+  return { path, image, left, top, width, height, color, anchor, label, side, center }
 }
+
+type Region = ReturnType<typeof buildRegion>
 
 export function createTerritoryLayer() {
   let previous: readonly Star[] | undefined
   let visibility = ''
-  let regions: ReturnType<typeof buildRegion>[] = []
+  let regions: Region[] = []
+  let overlaps: { areas: Region[]; pattern: CanvasPattern }[] = []
   return function draw<T extends Star>(
     ctx: CanvasRenderingContext2D,
     systems: readonly T[],
@@ -144,7 +225,7 @@ export function createTerritoryLayer() {
     visible?: (s: T) => boolean,
   ) {
     let mask = ''
-    if (visible) for (const s of systems) if (s.empire) mask += visible(s) ? '1' : '0'
+    if (visible) for (const s of systems) if (s.empire || s.claims?.length) mask += visible(s) ? '1' : '0'
     if (systems !== previous || mask !== visibility) {
       const groups = new Map<string, T[]>()
       for (const s of systems) {
@@ -152,31 +233,63 @@ export function createTerritoryLayer() {
         if (!groups.has(s.empire)) groups.set(s.empire, [])
         groups.get(s.empire)!.push(s)
       }
-      regions = Array.from(groups, ([empire, stars]) =>
-        buildRegion(empire, stars, systems.filter(s => s.empire !== empire || (visible && !visible(s)))),
-      )
+      const others = (members: T[]) => systems.filter(s => !members.includes(s))
+      regions = Array.from(groups.values(), members => buildRegion(members, others(members)))
+      const factions = claimGroups(systems, visible)
+      const holdings = factions.groups.map(({ members, claim }) => buildRegion(members, others(members), claim))
+      regions.push(...holdings)
+      overlaps = factions.overlaps.map(ids => {
+        const areas = ids.map(i => holdings[i])
+        return { areas, pattern: stripes(areas.map(a => a.color)) }
+      })
       previous = systems
       visibility = mask
     }
 
     const origin = project(0, 0)
     const w = ctx.canvas.clientWidth, h = ctx.canvas.clientHeight
-    for (const { path, image, left, top, color, label, anchor, side, center } of regions) {
+    const onScreen = ({ left, top, width, height }: Region) => {
       const corner = project(left, top)
-      if (corner.x > w || corner.y > h ||
-          corner.x + image.width * STEP * zoom < 0 || corner.y + image.height * STEP * zoom < 0) continue
+      return corner.x <= w && corner.y <= h &&
+        corner.x + width * STEP * zoom >= 0 && corner.y + height * STEP * zoom >= 0
+    }
+    const shown = regions.filter(onScreen)
+    ctx.save()
+    ctx.translate(origin.x, origin.y)
+    ctx.scale(zoom, zoom)
+    for (const { path, image, left, top, width, height, color } of shown) {
+      if (image) {
+        ctx.save()
+        ctx.clip(path, 'evenodd')
+        ctx.drawImage(image, left - STEP / 2, top - STEP / 2, width * STEP, height * STEP)
+        ctx.restore()
+      } else {
+        ctx.fillStyle = color
+        ctx.globalAlpha = 0.35
+        ctx.fill(path, 'evenodd')
+        ctx.globalAlpha = 1
+      }
+    }
+    // Intersect the actual paths. Keep stripes at screen scale and draw the
+    // original faction borders last so both run through contested systems.
+    for (const { areas, pattern } of overlaps) {
+      if (!areas.every(onScreen)) continue
       ctx.save()
-      ctx.translate(origin.x, origin.y)
-      ctx.scale(zoom, zoom)
-      ctx.save()
-      ctx.clip(path, 'evenodd')
-      ctx.drawImage(image, left - STEP / 2, top - STEP / 2, image.width * STEP, image.height * STEP)
+      for (const area of areas) ctx.clip(area.path, 'evenodd')
+      ctx.scale(1 / zoom, 1 / zoom)
+      ctx.fillStyle = pattern
+      ctx.globalAlpha = 0.83
+      ctx.fillRect(-origin.x, -origin.y, w, h)
       ctx.restore()
-      ctx.lineWidth = 1.6 / zoom
+    }
+    ctx.lineWidth = 1.6 / zoom
+    for (const { path, image, color } of shown) {
+      if (!image) ctx.setLineDash([5 / zoom, 3 / zoom])
       ctx.strokeStyle = color
       ctx.stroke(path)
-      ctx.restore()
-
+    }
+    ctx.restore()
+    for (const { image, color, label, anchor, side, center } of shown) {
       if (!anchor || zoom < 0.02) continue
       ctx.save()
       ctx.font = 'bold 12px "Orbitron", sans-serif'
@@ -187,7 +300,7 @@ export function createTerritoryLayer() {
       let position: Point | undefined
       if (center.space * zoom > half + 22) {
         position = project(center.x, center.y)
-      } else {
+      } else if (image) {
         // Route the leader out to a free strip between neighboring stars.
         const { x, y } = project(anchor.x, anchor.y)
         const clearance = zoom < 0.1 ? 11 : 16

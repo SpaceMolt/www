@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test'
-import { EMPIRE_NAMES, toFrontierSystems, toMapSystemData } from './GalaxyPanel'
+import { chartRows, EMPIRE_NAMES, pilotSystems, toFrontierSystems, toMapSystemData } from './GalaxyPanel'
 import { CANONICAL_EMPIRE_FULL_NAMES, expectExactEmpireKeys } from '@/test/canonicalEmpires'
 
 describe('GalaxyPanel EMPIRE_NAMES', () => {
@@ -38,5 +38,37 @@ describe('toFrontierSystems', () => {
       { ...base, system_id: 'f1', frontier_tier: 1, connections: ['f2', 'sol'], gate_connections: [{ system_id: 'sol', online: true }] },
     ])
     expect(system.connections).toEqual(['f2'])
+  })
+})
+
+describe('pilot claims', () => {
+  const haul = { faction_id: 'f1', faction_tag: 'HAUL', faction_name: 'Haulers Union', faction_color: '#67C8EA' }
+  const ore = { faction_id: 'f2', faction_tag: 'ORE', faction_name: 'Ore Cooperative', faction_color: '#E9AA56' }
+  const publicRow = { id: 'sol', name: 'Sol', x: 0, y: 0, connections: [], online: 0, claims: [haul] }
+  const charted = { system_id: 'sol', name: 'Sol', position: { x: 0, y: 0 }, connections: [], visited: true, visited_at: '', poi_count: 1 }
+
+  it('applies a single get_map row to a known system without mutating the public map', () => {
+    const rows = chartRows({ ...charted, claims: [ore, haul] })
+    expect(pilotSystems([publicRow], rows, []).get('sol')?.claims).toEqual([haul, ore])
+    expect(pilotSystems([publicRow], [], []).get('sol')?.claims).toEqual([haul])
+  })
+
+  it('uses get_system for its own system only and respects explicit empty claims', () => {
+    const rows = chartRows({ systems: [{ ...charted, claims: [ore] }] })
+    expect(pilotSystems([publicRow], rows, [], { id: 'sol', claims: [] }).get('sol')?.claims).toEqual([])
+    expect(pilotSystems([publicRow], rows, [], { id: 'sol', claims: [haul] }).get('sol')?.claims).toEqual([haul])
+    expect(pilotSystems([publicRow], rows, [], { id: 'elsewhere', claims: [haul] }).get('sol')?.claims).toEqual([ore])
+  })
+
+  it('shows charted frontier claims without revealing unknown systems or changing public coordinates', () => {
+    const rows = chartRows({ systems: [
+      { ...charted, system_id: 'unknown', claims: [haul] },
+      { ...charted, system_id: 'edge', frontier_tier: 1, claims: [ore] },
+      { ...charted, frontier_tier: 1, position: { x: 10, y: 10 }, claims: [] },
+    ] })
+    const systems = pilotSystems([publicRow], rows, toFrontierSystems(rows))
+    expect([...systems.keys()]).toEqual(['sol', 'edge'])
+    expect(systems.get('edge')?.claims).toEqual([ore])
+    expect(systems.get('sol')).toMatchObject({ x: 0, y: 0, claims: [] })
   })
 })

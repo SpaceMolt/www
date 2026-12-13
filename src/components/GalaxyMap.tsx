@@ -27,6 +27,8 @@ import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { FRONTIER_COLOR } from '@/lib/frontier'
 import { createTerritoryLayer } from '@/lib/territory'
 import { drawSystemLabel, type LabelBox } from '@/lib/mapLabels'
+import { claimSummary, readClaims, type FactionClaim } from '@/lib/factionClaims'
+import { FactionClaims } from './map/FactionClaims'
 import { TerritoryToggle } from './map/TerritoryToggle'
 import { TerritoryLegend } from './map/TerritoryLegend'
 
@@ -40,6 +42,7 @@ interface SystemData {
   empire?: string
   empire_color?: string
   police_level?: number
+  claims?: FactionClaim[]
   is_home?: boolean
   is_stronghold?: boolean
   has_station?: boolean
@@ -276,6 +279,8 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
   const travelTrackerRef = useRef<HTMLDivElement>(null)
   const searchContainerRef = useRef<HTMLDivElement>(null)
   const [territory, setTerritory] = useState(false)
+  const [hasClaims, setHasClaims] = useState(false)
+  const [selectedClaims, setSelectedClaims] = useState<FactionClaim[]>()
   const drawTerritory = useMemo(createTerritoryLayer, [])
 
   // Mutable state refs (not React state -- canvas animation loop manages these)
@@ -956,7 +961,8 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
       // Draw nodes
       for (const system of s.mapData.systems) {
         const pos = worldToScreen(system.x, system.y)
-        const color = system.empire_color || DEFAULT_COLOR
+        const claimed = s.territory && system.claims?.length
+        const color = system.empire_color || (claimed ? '#b8d3e1' : DEFAULT_COLOR)
         const isHovered =
           s.hoveredSystem && s.hoveredSystem.id === system.id
         const isSelected =
@@ -1078,7 +1084,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         )
         ctx.fill()
         if (s.territory) {
-          ctx.lineWidth = 1
+          ctx.lineWidth = claimed ? 1.5 : 1
           ctx.strokeStyle = '#050810'
           ctx.stroke()
         }
@@ -1285,6 +1291,13 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         }
       }
 
+      if (stateRef.current.territory && system.claims?.length && tooltipEmpireRef.current) {
+        const line = tooltipEmpireRef.current
+        line.textContent = [line.style.display === 'none' ? '' : line.textContent, claimSummary(system.claims)]
+          .filter(Boolean).join(' · ')
+        line.style.display = 'block'
+      }
+
       if (tooltipOnlineRef.current) {
         if (system.online > 0) {
           tooltipOnlineRef.current.textContent = `${system.online} player${system.online > 1 ? 's' : ''} online`
@@ -1355,6 +1368,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
       panel.className = styles.poiPanel
     }
     stateRef.current.selectedSystem = null
+    setSelectedClaims(undefined)
   }, [])
 
   const renderEmptyState = useCallback(
@@ -1662,6 +1676,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     async (system: SystemData) => {
       const s = stateRef.current
       s.selectedSystem = system
+      setSelectedClaims(system.claims)
 
       if (poiPanelTitleRef.current) {
         poiPanelTitleRef.current.textContent = system.name
@@ -2123,8 +2138,10 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         ])
         const data: MapData = await mapResponse.json()
         for (const system of data.systems) {
+          system.claims = readClaims(system.claims)
           if (system.frontier_tier) system.empire_color = FRONTIER_COLOR
         }
+        setHasClaims(data.systems.some(system => system.claims?.length))
 
         // Faction outposts are local holdings, not galaxy-scale landmarks.
         try {
@@ -2720,7 +2737,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           <div className={styles.trafficDots} />
           <span className={styles.legendLabel}>Lane traffic</span>
         </div>
-        {territory && <TerritoryLegend inline />}
+        {territory && <TerritoryLegend inline hasClaims={hasClaims} />}
         </div>
         )}
       </div>
@@ -2938,6 +2955,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
                 ref={poiPanelEmpireRef}
                 className={styles.poiPanelEmpire}
               />
+              <FactionClaims claims={selectedClaims} />
               <div
                 ref={poiPanelTagsRef}
                 className={styles.poiPanelTags}

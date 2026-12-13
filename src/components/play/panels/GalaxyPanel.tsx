@@ -5,11 +5,12 @@ import { Compass, Home, Crosshair } from 'lucide-react'
 import { fetchStations, type MapSystem, type MapSystemInfo, type RouteStep } from '@spacemolt/lib'
 import { fixedStations, splitStationRegistry } from '@/lib/stationPresentation'
 import { FRONTIER_COLOR } from '@/lib/frontier'
+import { claimSummary, readClaims, type FactionClaim } from '@/lib/factionClaims'
 import { createTerritoryLayer } from '@/lib/territory'
 import { drawSystemLabel, type LabelBox } from '@/lib/mapLabels'
 import { TerritoryLegend } from '@/components/map/TerritoryLegend'
-import { drawGateLanes, gatesFromLinks, joinGates, type MapGate, type MapGateLink } from '@/lib/gateLanes'
-import { useAccountStore, useCurrentTick, useLocationState, useMap, usePlayer } from '@/lib/spacemolt'
+import { drawGateLanes, gatesFromLinks, joinGates, type MapGate } from '@/lib/gateLanes'
+import { useAccountStore, useCurrentTick, useLocationState, useMap, usePlayer, useSystem } from '@/lib/spacemolt'
 import { alongBearing, bearingTo, dropOut, isSameAim, plotLabel, trackTrail, PATHFINDER_SPEED, type DriveControl } from '../pathfinder'
 import { loadRoutes, rememberRoutes, saveRoutes, type SavedRoute } from '@/components/intel/useIntelData'
 import type { TelescopeControl } from '../telescope'
@@ -35,7 +36,10 @@ function stringArrayField(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 }
 
-export function toMapSystemData(raw: MapSystem & { police_level?: unknown }): MapSystemData | null {
+type PublicSystem = MapSystem & { police_level?: unknown; claims?: unknown }
+type GetMapSystem = MapSystemInfo & { claims?: unknown }
+
+export function toMapSystemData(raw: PublicSystem): MapSystemData | null {
   const id = stringField(raw.id)
   const name = stringField(raw.name)
   if (!id || !name) return null
@@ -47,6 +51,7 @@ export function toMapSystemData(raw: MapSystem & { police_level?: unknown }): Ma
     empire: stringField(raw.empire),
     empire_color: stringField(raw.empire_color),
     police_level: typeof raw.police_level === 'number' && Number.isFinite(raw.police_level) ? raw.police_level : undefined,
+    ...(Array.isArray(raw.claims) && { claims: readClaims(raw.claims) }),
     is_home: booleanField(raw.is_home),
     is_stronghold: booleanField(raw.is_stronghold),
     connections: stringArrayField(raw.connections),
@@ -57,18 +62,17 @@ export function toMapSystemData(raw: MapSystem & { police_level?: unknown }): Ma
 /** A gate makes frontier public; /api/map then lists it with its tier. */
 const frontierFields = (frontier_tier: number) => (frontier_tier > 0 ? { empire_color: FRONTIER_COLOR, frontier_tier } : {})
 
-const NO_SYSTEMS: MapSystemData[] = []
-const NO_GATES: MapGate[] = []
+const NO_CHART: GetMapSystem[] = []
 
-/** A get_map entry, with the fields the typed spec in @spacemolt/lib does not carry yet. */
-type GetMapSystem = MapSystemInfo & { frontier_tier?: number; gate_connections?: MapGateLink[] }
+export const chartRows = (response: GetMapSystem | { systems: GetMapSystem[] }) =>
+  'systems' in response ? response.systems : [response]
 
 /**
  * Keeps the frontier get_map entries, which /api/map leaves out while they are
  * private. Gates are drawn apart, so they leave the lane list.
  */
 export function toFrontierSystems(systems: GetMapSystem[]): MapSystemData[] {
-  return systems.flatMap(({ system_id, name, position, connections, frontier_tier, gate_connections = [] }) =>
+  return systems.flatMap(({ system_id, name, position, connections, frontier_tier, gate_connections = [], claims }) =>
     frontier_tier
       ? [{
           id: system_id,
@@ -77,10 +81,36 @@ export function toFrontierSystems(systems: GetMapSystem[]): MapSystemData[] {
           y: position.y,
           empire_color: FRONTIER_COLOR,
           frontier_tier,
+          ...(Array.isArray(claims) && { claims: readClaims(claims) }),
           connections: connections.filter((id) => !gate_connections.some((gate) => gate.system_id === id)),
         }]
       : [],
   )
+}
+
+// Keep pilot data out of the shared public cache. Claims only decorate systems
+// already visible on this map. An explicit empty array clears an older claim.
+export function pilotSystems(
+  publicRows: readonly PublicSystem[],
+  chart: GetMapSystem[],
+  frontier: MapSystemData[],
+  current?: { id: string; claims?: unknown },
+) {
+  const systems = new Map<string, MapSystemData>()
+  for (const row of publicRows) {
+    const system = toMapSystemData(row)
+    if (system) systems.set(system.id, system)
+  }
+  for (const row of chart) {
+    const system = systems.get(row.system_id)
+    if (system && Array.isArray(row.claims)) system.claims = readClaims(row.claims)
+  }
+  for (const row of frontier) {
+    if (!systems.has(row.id)) systems.set(row.id, { ...row })
+  }
+  const here = current && systems.get(current.id)
+  if (here && Array.isArray(current?.claims)) here.claims = readClaims(current.claims)
+  return systems
 }
 
 /**
@@ -88,22 +118,22 @@ export function toFrontierSystems(systems: GetMapSystem[]): MapSystemData[] {
  * newly charted system joins the map. Keyed by pilot, so a character switch never shows the last
  * pilot's charts. HUD reads it once for the galaxy map and the telescope.
  */
-export function useFrontierMap(): { systems: MapSystemData[]; gates: MapGate[] } {
+export function usePilotMap() {
   const store = useAccountStore()
   const playerId = usePlayer()?.id
   const systemId = useLocationState()?.system_id
-  const [frontier, setFrontier] = useState<{ playerId?: string; systems: MapSystemData[]; gates: MapGate[] }>({
-    systems: NO_SYSTEMS,
-    gates: NO_GATES,
-  })
+  const map = useMap()
+  // useSystem filters out the transit variant of get_system.
+  const system = useSystem().data?.system
+  const current = system?.id === systemId ? system : undefined
+  const [pilot, setPilot] = useState<{ playerId: string; rows: GetMapSystem[] }>()
   useEffect(() => {
     if (!playerId) return
     let cancelled = false
     store.account.commands.spacemolt.get_map().then(
       ({ structuredContent }) => {
-        if (!cancelled && structuredContent && 'systems' in structuredContent) {
-          const systems: GetMapSystem[] = structuredContent.systems
-          setFrontier({ playerId, systems: toFrontierSystems(systems), gates: gatesFromLinks(systems) })
+        if (!cancelled && structuredContent) {
+          setPilot({ playerId, rows: chartRows(structuredContent) })
         }
       },
       () => {},
@@ -112,8 +142,21 @@ export function useFrontierMap(): { systems: MapSystemData[]; gates: MapGate[] }
       cancelled = true
     }
   }, [store.account, playerId, systemId])
-  return frontier.playerId === playerId ? frontier : { systems: NO_SYSTEMS, gates: NO_GATES }
+  const chart = pilot && pilot.playerId === playerId ? pilot.rows : NO_CHART
+  const frontier = useMemo(() => toFrontierSystems(chart), [chart])
+  const currentClaims = current && 'claims' in current && Array.isArray(current.claims) ? current.claims : undefined
+  const data = useMemo(() => {
+    if (!map.data) return
+    const here = systemId && currentClaims ? { id: systemId, claims: currentClaims } : undefined
+    const systemsById = pilotSystems(map.data.systems, chart, frontier, here)
+    // get_map follows this pilot's arrivals, so its gate state is fresher than the cached /api/map.
+    const gates = joinGates(gatesFromLinks(chart), map.data.map.gates ?? [])
+    return { systems: [...systemsById.values()], systemsById, gates }
+  }, [map.data, chart, frontier, currentClaims, systemId])
+  return { data, frontier, current, currentClaims, error: map.error }
 }
+
+export type PilotMap = ReturnType<typeof usePilotMap>
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -125,6 +168,7 @@ export interface MapSystemData {
   empire?: string
   empire_color?: string
   police_level?: number
+  claims?: FactionClaim[]
   is_home?: boolean
   is_stronghold?: boolean
   has_station?: boolean
@@ -150,6 +194,10 @@ interface MapData {
   systems: MapSystemData[]
   systemsById: Map<string, MapSystemData>
   gates: MapGate[]
+}
+
+function hasTooltip(system: MapSystemData, territory: boolean) {
+  return !!(system.empire || system.is_home || system.has_station || system.has_outpost || system.is_stronghold || (territory && system.claims?.length))
 }
 
 export interface GalaxyPanelHandle {
@@ -290,17 +338,15 @@ interface GalaxyPanelProps {
   drive?: DriveControl
   /** The telescope overlay, when the ship has a telescope fitted. */
   telescope?: TelescopeControl
-  /** The pilot's charted frontier, from useFrontierMap. */
-  frontier: { systems: MapSystemData[]; gates: MapGate[] }
+  map: PilotMap
 }
 
 /** Longer than the galaxy is wide: a heading into the void runs off the map. */
 const VOID_REACH_GU = 100_000
 
-export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(function GalaxyPanel({ territory, onSystemSelect, plannedRoute, onPlannedRouteChange, autoTravelProgress, highlightedSystems, drive, telescope, frontier: { systems: frontierSystems, gates: frontierGates } }, ref) {
+export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(function GalaxyPanel({ territory, onSystemSelect, plannedRoute, onPlannedRouteChange, autoTravelProgress, highlightedSystems, drive, telescope, map }, ref) {
   const player = usePlayer()
   const location = useLocationState()
-  const map = useMap()
   const drawTerritory = useMemo(createTerritoryLayer, [])
   const territoryRef = useRef(territory)
   territoryRef.current = territory
@@ -966,7 +1012,9 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
       // Draw nodes
       for (const system of s.mapData.systems) {
         const pos = worldToScreen(system.x, system.y)
-        const color = system.empire_color || DEFAULT_COLOR
+        const claimed = territoryRef.current && system.claims?.length
+        const systemColor = system.empire_color || DEFAULT_COLOR
+        const color = claimed && systemColor === DEFAULT_COLOR ? '#b8d3e1' : systemColor
         const isHovered =
           s.hoveredSystem && s.hoveredSystem.id === system.id
         const isHomeSystem = system.is_home === true
@@ -1097,6 +1145,11 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
           0,
           Math.PI * 2,
         )
+        if (claimed) {
+          ctx.strokeStyle = '#050810'
+          ctx.lineWidth = 2
+          ctx.stroke()
+        }
         ctx.fill()
 
         // Home system outer rings (capitals — extra prominent)
@@ -1194,8 +1247,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
         }
 
         // System name label — hide when tooltip is showing (system has extra info)
-        const hasExtraInfo = !!(system.empire || system.is_home || system.has_station || system.has_outpost || system.is_stronghold)
-        const tooltipShowing = isHovered && hasExtraInfo
+        const tooltipShowing = isHovered && hasTooltip(system, territoryRef.current)
         if (labelBoxes && !isHovered) {
           drawSystemLabel(ctx, system, pos, labelBoxes, system.empire ? system.police_level : undefined)
         } else if ((s.zoom > 0.15 || isHovered || isHighlighted) && !tooltipShowing) {
@@ -1234,8 +1286,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
       if (!tooltip) return
 
       // Only show tooltip for systems with info beyond just the name
-      const hasExtraInfo = system && !!(system.empire || system.is_home || system.has_station || system.has_outpost || system.is_stronghold)
-      if (!system || !hasExtraInfo) {
+      if (!system || !hasTooltip(system, territoryRef.current)) {
         tooltip.className = styles.tooltip
         return
       }
@@ -1262,6 +1313,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
       if (tooltipTagsRef.current) {
         const tags: string[] = []
         if (territoryRef.current && system.empire && system.police_level != null) tags.push(`Police ${system.police_level}`)
+        if (territoryRef.current && system.claims?.length) tags.push(claimSummary(system.claims))
         if (system.is_home) tags.push('Capital')
         if (system.has_station) tags.push('Station')
         if (system.has_outpost) tags.push('Faction outpost')
@@ -1439,26 +1491,16 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
   // The player's faction decides which outposts show, and it can load after the stations.
   useEffect(applyStationFlags, [player?.faction_id, applyStationFlags])
 
-  // Galaxy topology from useMap() (module-level cache, survives player
-  // switches). Adapts the loosely-typed MapSystem entries into MapSystemData
-  // and hands them to the canvas's mutable stateRef (not React state — the
-  // animation loop reads/writes it directly for performance).
+  // Only the pilot's map, never the public cache, gets station flags.
   useEffect(() => {
     if (!map.data) return
     const s = stateRef.current
-    const publicSystems = map.data.systems
-      .map(toMapSystemData)
-      .filter((sys): sys is MapSystemData => sys !== null)
-    const publicIds = new Set(publicSystems.map(({ id }) => id))
-    const systems = publicSystems.concat(frontierSystems.filter(({ id }) => !publicIds.has(id)))
-    // get_map follows this pilot's arrivals, so its gate state is fresher than the cached /api/map.
-    const { gates = [] } = map.data.map as { gates?: MapGate[] }
-    s.mapData = { systems, systemsById: new Map(systems.map((sys) => [sys.id, sys])), gates: joinGates(frontierGates, gates) }
+    s.mapData = map.data
     applyStationFlags()
 
     const currentId = currentSystemIdRef.current
     if (currentId && !hasCenteredRef.current) {
-      const currentSystem = systems.find((sys) => sys.id === currentId)
+      const currentSystem = map.data.systemsById.get(currentId)
       if (currentSystem) {
         snapToSystem(currentSystem)
         hasCenteredRef.current = true
@@ -1467,7 +1509,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
 
     if (loadingRef.current) loadingRef.current.style.display = 'none'
     render()
-  }, [map.data, frontierSystems, frontierGates, applyStationFlags, snapToSystem, render])
+  }, [map.data, applyStationFlags, snapToSystem, render])
 
   useEffect(() => {
     if (map.error && loadingRef.current) {
@@ -1916,7 +1958,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
     <div ref={containerRef} className={styles.mapContainer}>
       {/* Canvas */}
       <canvas ref={canvasRef} className={styles.canvas} />
-      {territory && !drive?.plotting && !telescope?.on && <TerritoryLegend />}
+      {territory && !drive?.plotting && !telescope?.on && <TerritoryLegend hasClaims={map.data?.systems.some(s => s.claims?.length)} />}
 
       {/* Tooltip */}
       <div ref={tooltipRef} className={styles.tooltip}>

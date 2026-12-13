@@ -7,6 +7,7 @@
 // plus the public GET /api/map galaxy topology.
 
 import type { MapGate } from './gateLanes'
+import type { FactionClaim } from './factionClaims'
 import type { PublicMobileBase } from './mobileBases'
 
 // ── Public galaxy topology (GET /api/map) ──────────────────────────────
@@ -19,6 +20,7 @@ export interface IntelMapSystem {
   empire?: string
   empire_color?: string
   police_level?: number
+  claims?: FactionClaim[]
   is_home?: boolean
   is_stronghold?: boolean
   /** Non-cloaked players in the system right now — the public map counts these too. */
@@ -217,6 +219,7 @@ export interface IntelSystemInfo {
   empire?: string
   description?: string
   police_level?: number
+  claims?: FactionClaim[]
   security_status?: string
   is_stronghold?: boolean
   frontier_tier?: number

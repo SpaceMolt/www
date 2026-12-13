@@ -9,6 +9,7 @@ import {
   minefieldRings,
   shouldDimSystemForTrailFocus,
   shouldShowSystemLabel,
+  systemVisibility,
 } from './IntelMapCanvas'
 import { CANONICAL_EMPIRE_FULL_NAMES, expectExactEmpireKeys } from '@/test/canonicalEmpires'
 import type { KnownWormhole, PublicStation, TrailSegment, TransitMarker } from '@/lib/intelTypes'
@@ -22,6 +23,20 @@ describe('IntelMapCanvas EMPIRE_NAMES', () => {
     for (const [id, canonicalName] of Object.entries(CANONICAL_EMPIRE_FULL_NAMES)) {
       expect(EMPIRE_NAMES[id]).toBe(canonicalName)
     }
+  })
+})
+
+describe('Recon territory visibility', () => {
+  const explored = new Set(['known'])
+  const intel = new Set(['frontier'])
+  const layers = { fog: true, intel: true }
+
+  it('hides uncharted claims on the map, tooltip and system panel', () => {
+    expect(systemVisibility('unknown', layers, explored, intel)).toBe('unknown')
+    expect(systemVisibility('known', layers, explored, intel)).toBe('explored')
+    expect(systemVisibility('frontier', layers, explored, intel)).toBe('intel')
+    expect(systemVisibility('frontier', { ...layers, intel: false }, explored, intel)).toBe('unknown')
+    expect(systemVisibility('unknown', { ...layers, fog: false }, explored, intel)).toBe('explored')
   })
 })
 

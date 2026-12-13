@@ -15,7 +15,7 @@ import { PanelNav, panelShortcuts } from './PanelNav'
 import { LeftSidebar, type MapView, type NavActions, type SidebarTab } from './LeftSidebar'
 import { RightPane } from './RightPane'
 import { ActionBanner } from './ActionBanner'
-import { buildRouteViaWaypoints, GalaxyPanel, useFrontierMap, type GalaxyPanelHandle, type MapSystemData, type PlannedRoute } from './panels/GalaxyPanel'
+import { buildRouteViaWaypoints, GalaxyPanel, usePilotMap, type GalaxyPanelHandle, type MapSystemData, type PlannedRoute } from './panels/GalaxyPanel'
 import { SystemMap } from './panels/SystemMap'
 import mapStyles from './panels/SystemMap.module.css'
 import { CombatPanel } from './panels/CombatPanel'
@@ -226,8 +226,8 @@ export function HUD() {
   // Plot mode ends with the drive: it must not come back on its own after an autopilot run.
   useEffect(() => { if (!hasDrive || pilotBusy) setPlotting(false) }, [hasDrive, pilotBusy])
 
-  const frontier = useFrontierMap()
-  const telescope = useTelescope(frontier.systems)
+  const pilotMap = usePilotMap()
+  const telescope = useTelescope(pilotMap.frontier)
   const sighted = telescope?.rays.filter((r) => !r.pinned) ?? []
 
   const handleBeginTravel = useCallback(() => {
@@ -301,7 +301,7 @@ export function HUD() {
   if (loop.isActive) badges.autopilot = 1
 
   const galaxy = (
-    <GalaxyPanel ref={galaxyRef} territory={territory && mapView === 'galaxy'} onSystemSelect={handleSystemSelect} plannedRoute={plannedRoute} onPlannedRouteChange={handleRouteEdit} autoTravelProgress={autoTravel.progress} highlightedSystems={highlightedSystems} drive={drive} telescope={telescope} frontier={frontier} />
+    <GalaxyPanel ref={galaxyRef} territory={territory && mapView === 'galaxy'} onSystemSelect={handleSystemSelect} plannedRoute={plannedRoute} onPlannedRouteChange={handleRouteEdit} autoTravelProgress={autoTravel.progress} highlightedSystems={highlightedSystems} drive={drive} telescope={telescope} map={pilotMap} />
   )
 
   // Picking a system or a route in the sidebar is galaxy-map work.
@@ -354,7 +354,7 @@ export function HUD() {
 
         {/* Main Content: Left Sidebar + Panel + Right Pane */}
         <div className={styles.main}>
-          <LeftSidebar galaxyRef={galaxyRef} exploreSystem={exploreSystem} onExploreSystemChange={exploreOnGalaxy} plannedRoute={plannedRoute} onPlannedRouteChange={planOnGalaxy} navRef={navRef} onMapViewChange={followSidebar} activeTab={sidebarTab} onTabChange={setSidebarTab} autoTravelActive={pilotBusy} onHighlightedSystemsChange={setHighlightedSystems} mobileOpen={navOpen} onMobileClose={() => setNavOpen(false)} />
+          <LeftSidebar pilotMap={pilotMap} galaxyRef={galaxyRef} exploreSystem={exploreSystem} onExploreSystemChange={exploreOnGalaxy} plannedRoute={plannedRoute} onPlannedRouteChange={planOnGalaxy} navRef={navRef} onMapViewChange={followSidebar} activeTab={sidebarTab} onTabChange={setSidebarTab} autoTravelActive={pilotBusy} onHighlightedSystemsChange={setHighlightedSystems} mobileOpen={navOpen} onMobileClose={() => setNavOpen(false)} />
           <div className={styles.panel}>
             <ActionBanner autoTravelActive={autoTravel.isActive} />
             {!autoTravel.isActive && <TravelProgress drive={drive} />}

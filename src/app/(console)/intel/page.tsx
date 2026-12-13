@@ -11,7 +11,7 @@ import { parseAsBoolean, parseAsInteger, parseAsString, parseAsStringLiteral, us
 import { useGameAuth } from '@/lib/useGameAuth'
 import { resolveFaction, useIntelData } from '@/components/intel/useIntelData'
 import { findPlayer } from '@/lib/matchesPlayer'
-import { IntelMapCanvas, type IntelMapCanvasHandle } from '@/components/intel/IntelMapCanvas'
+import { IntelMapCanvas, type IntelMapCanvasHandle, systemVisibility } from '@/components/intel/IntelMapCanvas'
 import { AgentSidebar } from '@/components/intel/AgentSidebar'
 import { SystemDetailPanel } from '@/components/intel/SystemDetailPanel'
 import { LayerToggles, TRAIL_WINDOW_MAX_MINUTES } from '@/components/intel/LayerToggles'
@@ -173,10 +173,6 @@ function IntelContent() {
     [data.agents, selectedSystem],
   )
 
-  const selectedSystemName = selectedSystem
-    ? data.systemsById.get(selectedSystem)?.name
-    : undefined
-
   if (!isLoaded) {
     return (
       <div className={styles.centerState}>
@@ -199,6 +195,8 @@ function IntelContent() {
       </div>
     )
   }
+
+  const showClaims = (id: string) => systemVisibility(id, layers, data.exploredSet, data.intelSet) !== 'unknown'
 
   return (
     <div className={styles.page}>
@@ -244,7 +242,9 @@ function IntelContent() {
         />
 
         <ReconIntro />
-        {layers.territory && <TerritoryLegend />}
+        {layers.territory && (
+          <TerritoryLegend hasClaims={data.systems.some((s) => s.claims?.length && showClaims(s.id))} />
+        )}
 
         <LayerToggles
           layers={layers}
@@ -315,7 +315,8 @@ function IntelContent() {
         <SystemDetailPanel
           key={selectedSystem}
           systemId={selectedSystem}
-          systemName={selectedSystemName}
+          mapSystem={data.systemsById.get(selectedSystem)}
+          showClaims={showClaims(selectedSystem)}
           minefield={layers.mines ? data.minefields.get(selectedSystem) : undefined}
           authHeaders={authHeaders}
           agentsInSystem={agentsInSelectedSystem}

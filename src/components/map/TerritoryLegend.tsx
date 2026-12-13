@@ -1,6 +1,6 @@
 import styles from './Territory.module.css'
 
-export function TerritoryLegend({ inline = false }: { inline?: boolean }) {
+export function TerritoryLegend({ inline = false, hasClaims = false }: { inline?: boolean; hasClaims?: boolean }) {
   return (
     <div className={inline ? styles.inline : styles.legend}>
       Police level
@@ -12,6 +12,12 @@ export function TerritoryLegend({ inline = false }: { inline?: boolean }) {
           </span>
         ))}
       </div>
+      {hasClaims && (
+        <div className={styles.claimKey}>
+          <span>Faction claim</span>
+          <span>Contested</span>
+        </div>
+      )}
     </div>
   )
 }
