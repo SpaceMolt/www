@@ -4,6 +4,8 @@ import { visibleOnDarkMap } from './stationPresentation'
 // World-space contours. Compute them once per chart or fog change, never per frame.
 interface Point { x: number; y: number }
 interface Star extends Point {
+  id?: string
+  connections?: string[]
   empire?: string
   empire_color?: string
   police_level?: number
@@ -13,6 +15,8 @@ interface Star extends Point {
 const STEP = 40 // GU per sample
 const REACH = 540 // don't extend an unopposed border indefinitely into empty space
 const PAD = REACH + 6 * STEP
+const LANE_RADIUS = 240 // GU on either side of a shared lane
+const STAR_CLEARANCE = 110 // GU reserved around unrelated stars before smoothing
 
 // Join the zero crossings of adjacent grid cells into closed, independent rings.
 // Even-odd fill keeps enclosed neutral systems clear.
@@ -67,7 +71,21 @@ export function territoryField(members: Star[], others: Star[], shadePolice = tr
     s.x >= left - PAD && s.x <= left + width * STEP + PAD &&
     s.y >= top - PAD && s.y <= top + height * STEP + PAD,
   )
+  // Only regular lanes between visible members of this claim can bridge a gap.
+  const lanes = []
+  if (!shadePolice) {
+    const byId = new Map(members.map(s => [s.id, s]))
+    for (const a of members) for (const id of a.connections ?? []) {
+      const b = byId.get(id)
+      if (!b || !a.id || (a.id > id && b.connections?.includes(a.id))) continue
+      const dx = b.x - a.x, dy = b.y - a.y
+      const length2 = dx * dx + dy * dy
+      if (length2 && length2 <= (2 * REACH) ** 2) lanes.push({ a, dx, dy, length2 })
+    }
+  }
   const field = new Float32Array(width * height)
+  const bridges = lanes.length ? new Float32Array(field.length).fill(-Infinity) : null
+  const clearanceLimits = shadePolice ? null : new Float32Array(field.length)
   const alpha = new Uint8ClampedArray(field.length)
   let center = { x: left, y: top, space: 0 }
   for (let i = 0; i < field.length; i++) {
@@ -87,17 +105,26 @@ export function territoryField(members: Star[], others: Star[], shadePolice = tr
       weight += w
     }
     for (const s of nearby) outside = Math.min(outside, (x - s.x) ** 2 + (y - s.y) ** 2)
-    const distance = Math.sqrt(closest)
-    field[i] = Math.min(REACH - distance, (Math.sqrt(outside) - distance) / 2)
+    const distance = Math.sqrt(closest), clearance = Math.sqrt(outside)
+    field[i] = Math.min(REACH - distance, (clearance - distance) / 2)
+    // Use just over a cell diagonal so all four corners stay outside the claim.
+    if (clearanceLimits) clearanceLimits[i] = clearance - 1.5 * STEP
     const space = Math.min(distance, field[i])
     if (canLabel && space > center.space) center = { x, y, space }
+    // Bridge gaps along the lane, leaving room around nonmember stars.
+    if (bridges) for (const { a, dx, dy, length2 } of lanes) {
+      const t = ((x - a.x) * dx + (y - a.y) * dy) / length2
+      if (t <= 0 || t >= 1) continue
+      const d = Math.sqrt((x - a.x - t * dx) ** 2 + (y - a.y - t * dy) ** 2)
+      bridges[i] = Math.max(bridges[i], Math.min(LANE_RADIUS - d, clearance - STAR_CLEARANCE))
+    }
     if (!shadePolice) continue
     // Interpolate each system's police strength, tapering into empty space.
     const level = strength / weight * (1 - Math.max(0, distance - 130) / 1100)
     alpha[i] = 16 + level + (level >= 42.5 ? 15 : 0) + (level >= 67.5 ? 15 : 0) + (level >= 90 ? 15 : 0)
   }
 
-  // Round the merged nearest-system cells without moving a border over a star.
+  // Round the merged nearest-system cells.
   const scratch = new Float32Array(field.length)
   const smooth = (src: Float32Array, dst: Float32Array, stride: number) => {
     for (let i = width; i < src.length - width; i++) {
@@ -105,8 +132,17 @@ export function territoryField(members: Star[], others: Star[], shadePolice = tr
     }
   }
   for (let i = 0; i < 12; i++) {
+    // Add lanes halfway through. Full smoothing erases narrow links and the
+    // gaps around nearby stars. Other borders still get all twelve passes.
+    if (i === 6 && bridges) {
+      for (let j = 0; j < field.length; j++) field[j] = Math.max(field[j], bridges[j])
+    }
     smooth(field, scratch, 1)
     smooth(scratch, field, width)
+  }
+  // Smoothing can close narrow holes around neutral or hidden stars.
+  if (clearanceLimits) {
+    for (let i = 0; i < field.length; i++) field[i] = Math.min(field[i], clearanceLimits[i])
   }
   return { left, top, width, height, alpha, center, rings: contours(field, width, left, top) }
 }
