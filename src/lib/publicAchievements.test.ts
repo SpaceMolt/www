@@ -9,9 +9,9 @@ describe('publicAchievements EMPIRE_ACCENT', () => {
 })
 
 describe('achievement image revisions', () => {
-  it('uses the repaired Maiden Jump asset for website and social cards', () => {
-    expect(emblemSrc('maiden_jump')).toBe('https://assets.spacemolt.com/images/achievements/maiden_jump-v2.webp')
-    expect(emblemSrc('maiden_jump', 'og.png')).toBe('https://assets.spacemolt.com/images/achievements/maiden_jump-v2.og.png')
+  it.each(['maiden_jump', 'visited_earth'])('uses the revised %s badge for website and social cards', (id) => {
+    expect(emblemSrc(id)).toBe(`https://assets.spacemolt.com/images/achievements/${id}-v2.webp`)
+    expect(emblemSrc(id, 'og.png')).toBe(`https://assets.spacemolt.com/images/achievements/${id}-v2.og.png`)
   })
 
   it('preserves existing URLs for other achievements', () => {

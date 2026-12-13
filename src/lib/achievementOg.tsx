@@ -105,7 +105,7 @@ export async function renderAchievementOg(input: AchievementOgInput): Promise<Im
               src={emblem}
               width={216}
               height={216}
-              style={{ flexShrink: 0, filter: `drop-shadow(0 0 50px ${accent}66)` }}
+              style={{ flexShrink: 0, borderRadius: '50%', boxShadow: `0 0 50px ${accent}66` }}
               alt=""
             />
           ) : (
