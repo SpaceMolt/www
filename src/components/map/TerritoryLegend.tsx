@@ -16,6 +16,7 @@ export function TerritoryLegend({ inline = false, hasClaims = false }: { inline?
         <div className={styles.claimKey}>
           <span>Faction claim</span>
           <span>Contested</span>
+          <div>Brighter colors mean<br />more control.</div>
         </div>
       )}
     </div>

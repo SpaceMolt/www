@@ -60,6 +60,14 @@ describe('pilot claims', () => {
     expect(pilotSystems([publicRow], rows, [], { id: 'elsewhere', claims: [haul] }).get('sol')?.claims).toEqual([ore])
   })
 
+  it('keeps the latest control from each source, including zero, outside the public cache', () => {
+    const rows = chartRows({ ...charted, claims: [{ ...haul, control: 60 }] })
+    const current = { id: 'sol', claims: [{ ...haul, control: 0 }] }
+    expect(pilotSystems([publicRow], rows, []).get('sol')?.claims?.[0].control).toBe(60)
+    expect(pilotSystems([publicRow], rows, [], current).get('sol')?.claims).toEqual(current.claims)
+    expect(publicRow.claims).toEqual([haul])
+  })
+
   it('shows charted frontier claims without revealing unknown systems or changing public coordinates', () => {
     const rows = chartRows({ systems: [
       { ...charted, system_id: 'unknown', claims: [haul] },
