@@ -37,7 +37,8 @@ Two factions can hold many treaties at the same time.
    - Omit `duration_days` to keep the end date. A number starts a new term when the amendment takes effect. `0` makes the treaty indefinite.
    - An amendment cannot add or change a signing payment of an existing party. Keep the signed ones as they are.
    - Blank `name`, `preamble` and `closing` keep the current ones. `public=true` publishes a private treaty. A public treaty stays public.
-   - Everyone can read each version of a public treaty that took effect, on its page. Drafts and open amendments stay private to the parties.
+   - On a public treaty page, use **Compare versions** under **History** to compare any two versions that took effect. For claims, the comparison lists only systems that gained or lost a term.
+   - In the faction panel, parties and invited factions can also compare an open amendment with a signed version. The public page hides drafts and open amendments.
 7. **Add a party (accession).** `treaty action=amend treaty_id=<id> add_faction_ids=[...]` invites new factions, with any new terms.
    - Each invited faction gets a `treaty_invited` notice. It sees the treaty in `list` and can `view` it.
    - It can accept, decline or counter, like a party. It is not a party yet: it gets nothing and pays nothing.

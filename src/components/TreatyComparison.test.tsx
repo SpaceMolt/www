@@ -1,0 +1,70 @@
+import { expect, test } from 'bun:test'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { TreatyComparison } from './TreatyComparison'
+import { treatyDiff, type Version } from '@/lib/treatyDiff'
+
+const first: Version = { name: 'Accord', version: 1, signed_at: '2026-12-01T00:00:00Z', clauses: [] }
+const party = { faction_id: 'a', label: 'Alpha' }
+const label = (id: string) => id
+
+test('only compares effective versions and a separately visible amendment', () => {
+  const draft = { ...first, version: 2, signed_at: undefined, name: 'Skipped draft' }
+  const versions = [first, draft]
+  expect(renderToStaticMarkup(<TreatyComparison versions={versions} parties={[]} />)).toBe('')
+  const amendment = { ...draft, version: 4, name: 'Renewal', add_parties: ['a'] }
+  const html = renderToStaticMarkup(<TreatyComparison versions={[...versions, amendment]} amendment={amendment} parties={[party]} />)
+  expect(html).toContain('v4 (pending)')
+  expect(html).toContain('Renewal')
+  expect(html).toContain('Party · Alpha')
+  expect(html).not.toContain('v2')
+  expect(html).not.toContain('Skipped draft')
+})
+
+test('defaults to the last two signed versions and labels departed public parties', () => {
+  const versions = [first, { ...first, version: 3, name: 'Union' }, { ...first, version: 5, left: [party] }]
+  const html = renderToStaticMarkup(<TreatyComparison versions={versions} parties={[]} />)
+  expect(html).toContain('Union')
+  expect(html).toContain('Party · Alpha')
+})
+
+test('matches regrouped claims by ID and keeps only names of changed systems', () => {
+  const claim = { type: 'claim', systems: ['a', 'b', 'c'], system_names: ['A', 'B', 'C'] }
+  const diff = treatyDiff([
+    { ...first, clauses: [claim] },
+    { ...first, version: 3, clauses: [
+      { type: 'claim', systems: ['c'] },
+      { type: 'claim', systems: ['d', 'a'], system_names: ['D', 'New A'] },
+    ] },
+  ], 0, 1, label)
+  expect(diff.removed).toEqual(['Claim · B'])
+  expect(diff.added).toEqual(['Claim · D'])
+})
+
+test('nets accessions and departures and tracks a restarted term across kept dates', () => {
+  const signed = { ...first, public: false, duration_days: 10 }
+  const history = [
+    signed,
+    { ...signed, version: 3, added: [party], keep_ends_at: true, signed_at: '2026-12-04T00:00:00Z' },
+    { ...signed, version: 4, left: [party], public: true, signed_at: '2026-12-05T00:00:00Z' },
+  ]
+  expect(treatyDiff(history, 0, 1, label).changes).toEqual([])
+  expect(treatyDiff(history, 0, 2, label)).toEqual({
+    changes: [
+      { field: 'Visibility', before: 'Private', after: 'Public' },
+      { field: 'Ends', before: '2026-12-11T00:00:00.000Z', after: '2026-12-15T00:00:00.000Z' },
+    ],
+    added: [], removed: [],
+  })
+})
+
+test('counts duplicate payments and ignores recipient and service order', () => {
+  const payment = { type: 'tribute', credits: 10 }
+  const access = { type: 'service_access', recipients: ['a', 'b'], services: ['x', 'y'] }
+  const diff = treatyDiff([
+    { ...first, clauses: [payment, payment, access] },
+    { ...first, version: 2, clauses: [{ ...access, recipients: ['b', 'a'], services: ['y', 'x'] }, payment] },
+  ], 0, 1, label)
+  expect(diff.added).toEqual([])
+  expect(diff.removed).toEqual(['Tribute · 10 cr'])
+  expect(diff.changes.map(c => c.field)).toEqual(['Tribute order'])
+})

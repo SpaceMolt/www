@@ -19,6 +19,8 @@ export interface TreatyClause {
   grantor?: string
   /** Parties that receive a granted term; absent is every party but the grantor. */
   recipients?: string[]
+  systems?: string[]
+  system_names?: string[]
   base_id?: string
   gate_id?: string
   services?: string[]
@@ -161,6 +163,8 @@ export function treatyTimeline(t: PublicTreaty): TimelineEntry[] {
 /** The clause's specifics as one line, for the clause table. */
 export function clauseTerms(c: TreatyClause): string {
   return [
+    c.systems?.map((id, i) => c.system_names?.[i] || id).join(', '),
+    c.war_id && `war ${c.war_id}`,
     c.base_id && `base ${c.base_id}`,
     c.gate_id && `gate ${c.gate_id}`,
     c.services?.length && `services: ${c.services.join(', ')}`,
