@@ -8,7 +8,7 @@ export interface Guide {
   title: string
   excerpt: string
   content: string
-  /** Hero image URL on the CDN, present when images/guides/<slug>.jpg exists. */
+  /** Hero image URL when the CDN manifest lists artwork for this guide. */
   image?: string
 }
 
@@ -45,9 +45,10 @@ function parseGuide(slug: string, raw: string): Guide {
   return { slug, title, excerpt, content: raw }
 }
 
-/** Hero image convention: images/guides/<slug>.jpg on the CDN (optional per guide). */
+/** Prefer refreshed artwork because the CDN caches each filename for a year. */
 function guideImage(slug: string): string | undefined {
-  return hasImage(`guides/${slug}.jpg`) ? imageUrl(`guides/${slug}.jpg`) : undefined
+  const key = [`guides/${slug}-v2.jpg`, `guides/${slug}.jpg`].find(hasImage)
+  return key ? imageUrl(key) : undefined
 }
 
 function readGuide(slug: string): Guide | undefined {
