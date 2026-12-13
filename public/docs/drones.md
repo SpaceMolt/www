@@ -70,7 +70,7 @@ Conditions are boolean function calls or comparisons of a function against a lit
 | `mem("key")` | Read a memory string for comparison |
 | `enemy_nearby()` | A non-allied, undocked, uncloaked player is at the drone's POI. Allies are your fleet, your faction and defense-pact partners; in a battle, your side |
 | `pirate_nearby()` | A pirate NPC is at the drone's POI |
-| `in_battle()` | A battle is active in the drone's system |
+| `in_battle()` | A battle is active at the drone's POI |
 | `owner_hull_pct()` | Your hull percentage — only meaningful when you're at the drone's POI |
 | `resource_available()` | The POI has minable resources (optionally a specific resource ID) |
 | `ally_hull_below(N)` | A same-faction player at the POI is under N% hull |
