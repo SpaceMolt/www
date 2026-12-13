@@ -1831,8 +1831,10 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
   )
 
   const handleSearchSelect = useCallback(
-    (system: SystemData) => {
+    (systemId: string) => {
       const s = stateRef.current
+      const system = s.systemsById.get(systemId)
+      if (!system) return
       // Animate to the system
       s.targetViewX = -system.x
       s.targetViewY = -system.y
@@ -2815,7 +2817,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
                       <button
                         key={system.id}
                         className={styles.searchResult}
-                        onClick={() => handleSearchSelect(system)}
+                        onClick={() => handleSearchSelect(system.id)}
                       >
                         <span className={styles.searchResultName}>{system.name}</span>
                         {system.online > 0 && (

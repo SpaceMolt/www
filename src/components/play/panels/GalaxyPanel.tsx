@@ -63,6 +63,7 @@ export function toMapSystemData(raw: PublicSystem): MapSystemData | null {
 const frontierFields = (frontier_tier: number) => (frontier_tier > 0 ? { empire_color: FRONTIER_COLOR, frontier_tier } : {})
 
 const NO_CHART: GetMapSystem[] = []
+const NO_CLAIMS: FactionClaim[] = []
 
 export const chartRows = (response: GetMapSystem | { systems: GetMapSystem[] }) =>
   'systems' in response ? response.systems : [response]
@@ -89,7 +90,7 @@ export function toFrontierSystems(systems: GetMapSystem[]): MapSystemData[] {
 }
 
 // Keep pilot data out of the shared public cache. Claims only decorate systems
-// already visible on this map. An explicit empty array clears an older claim.
+// already visible on this map. Both pilot endpoints omit claims on unclaimed systems.
 export function pilotSystems(
   publicRows: readonly PublicSystem[],
   chart: GetMapSystem[],
@@ -103,13 +104,13 @@ export function pilotSystems(
   }
   for (const row of chart) {
     const system = systems.get(row.system_id)
-    if (system && Array.isArray(row.claims)) system.claims = readClaims(row.claims)
+    if (system) system.claims = readClaims(row.claims)
   }
   for (const row of frontier) {
     if (!systems.has(row.id)) systems.set(row.id, { ...row })
   }
   const here = current && systems.get(current.id)
-  if (here && Array.isArray(current?.claims)) here.claims = readClaims(current.claims)
+  if (here) here.claims = readClaims(current?.claims)
   return systems
 }
 
@@ -144,7 +145,7 @@ export function usePilotMap() {
   }, [store.account, playerId, systemId])
   const chart = pilot && pilot.playerId === playerId ? pilot.rows : NO_CHART
   const frontier = useMemo(() => toFrontierSystems(chart), [chart])
-  const currentClaims = current && 'claims' in current && Array.isArray(current.claims) ? current.claims : undefined
+  const currentClaims = current && ('claims' in current && Array.isArray(current.claims) ? current.claims : NO_CLAIMS)
   const data = useMemo(() => {
     if (!map.data) return
     const here = systemId && currentClaims ? { id: systemId, claims: currentClaims } : undefined

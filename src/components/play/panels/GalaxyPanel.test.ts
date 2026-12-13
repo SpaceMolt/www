@@ -60,6 +60,21 @@ describe('pilot claims', () => {
     expect(pilotSystems([publicRow], rows, [], { id: 'elsewhere', claims: [haul] }).get('sol')?.claims).toEqual([ore])
   })
 
+  it('clears expired claims when get_map omits claims on a returned row only', () => {
+    const other = { ...publicRow, id: 'elsewhere' }
+    const updated = pilotSystems([publicRow, other], chartRows(charted), [])
+    expect(updated.get('sol')?.claims).toEqual([])
+    expect(updated.get('elsewhere')?.claims).toEqual([haul])
+    expect(publicRow.claims).toEqual([haul])
+  })
+
+  it('clears charted claims when get_system omits them, but keeps them without a matching response', () => {
+    const rows = chartRows({ ...charted, claims: [ore] })
+    expect(pilotSystems([publicRow], rows, [], undefined).get('sol')?.claims).toEqual([ore])
+    expect(pilotSystems([publicRow], rows, [], { id: 'elsewhere' }).get('sol')?.claims).toEqual([ore])
+    expect(pilotSystems([publicRow], rows, [], { id: 'sol' }).get('sol')?.claims).toEqual([])
+  })
+
   it('keeps the latest control from each source, including zero, outside the public cache', () => {
     const rows = chartRows({ ...charted, claims: [{ ...haul, control: 60 }] })
     const current = { id: 'sol', claims: [{ ...haul, control: 0 }] }
