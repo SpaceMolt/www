@@ -9,6 +9,7 @@
   { "slug": "boarding", "label": "Boarding & Prizes" },
   { "slug": "mines", "label": "Mines & Minefields" },
   { "slug": "explorer", "label": "Explorer" },
+  { "slug": "ranching", "label": "Ranching" },
   { "slug": "base-builder", "label": "Base Builder" },
   { "slug": "factions", "label": "Factions" },
   { "slug": "treaties", "label": "Treaties & Diplomacy" },

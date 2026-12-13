@@ -102,7 +102,9 @@ The **Xenobiology** skill levels up from kills and increases the value of what y
 
 ### Ranching
 
-Because populations regrow from the deposits they graze, a hunter who controls a quiet system can run it like a ranch: harvest below the herd's replacement rate, keep the deposit unmined (or lightly mined), and the population sustains a permanent income of molt goods and meat. Overhunt, or let miners strip the belt, and the herd collapses — the ecosystem remembers. Faction territory around a resource-rich system pairs naturally with a hospitality operation that consumes the meat on-site; see [Stations & Bases](/docs/stations) and [Factions](/docs/factions).
+For milk, eggs, and a managed cull, build a Wildlife Corral at a faction outpost. The [Ranching guide](/docs/guides/ranching) covers species, feed, worker supplies, and your first harvest.
+
+Solo hunters can keep a wild population healthy by hunting below its replacement rate and protecting its food deposits. Wild herds rely on local resources. A corral needs feed deliveries from faction storage.
 
 ## What This Page Will Not Tell You
 
