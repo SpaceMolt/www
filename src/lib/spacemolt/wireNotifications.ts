@@ -181,7 +181,10 @@ export function wireNotifications(account: Account, store: UiStore): () => void 
     account.on('base_raid_update', (raid) =>
       log('info', `${raid.base_name} under attack by ${raid.attacker_name}: ${raid.damage} damage, ${raid.current_health}/${raid.max_health} left`),
     ),
-    account.on('base_destroyed', (base) => log('danger', `${base.base_name} was destroyed by ${base.attacker_name}`)),
+    account.on('base_destroyed', (base) => {
+      const detail = base.attacker_name ? `by ${base.attacker_name}` : `in ${base.system_id}`
+      log('danger', `${base.base_name} was destroyed ${detail}`)
+    }),
     account.on('station_repaired', (base) => log('success', `${base.base_name} is fully repaired`)),
     account.on('facility_rent_warning', (warning) => log('warning', warning.message)),
     account.on('pirate_radio', (radio) => log('chat', `Pirate radio: ${str(radio.message)}`)),

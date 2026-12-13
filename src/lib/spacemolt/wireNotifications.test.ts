@@ -15,6 +15,16 @@ async function fixture() {
 }
 
 describe('battle notifications', () => {
+  test('beacon losses omit attribution while station losses keep it', async () => {
+    const f = await fixture()
+    try {
+      f.send('base_destroyed', { base_name: 'OWN Claim Beacon', attacker_name: '', system_id: 'sol' })
+      expect(f.store.getState().eventLog[0]?.text).toBe('OWN Claim Beacon was destroyed in sol')
+      f.send('base_destroyed', { base_name: 'Outpost', attacker_name: 'Pilot' })
+      expect(f.store.getState().eventLog[0]?.text).toBe('Outpost was destroyed by Pilot')
+    } finally { f.close() }
+  })
+
   test('spectator alerts preserve participation and pending recovery', async () => {
     const f = await fixture()
     try {
