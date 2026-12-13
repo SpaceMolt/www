@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { territoryField } from './territory'
+import { territoryField, territoryFields } from './territory'
 
 const outer = { x: -400, y: 0, police_level: 30 }
 const core = { x: 400, y: 0, police_level: 100 }
@@ -17,6 +17,57 @@ function includes({ rings }: ReturnType<typeof territoryField>, point: { x: numb
   }
   return inside
 }
+
+describe('faction borders', () => {
+  const north = { faction_id: 'n', faction_tag: 'N', faction_name: 'North', faction_color: '#9042f5' }
+  const south = { ...north, faction_id: 's', faction_tag: 'S', faction_name: 'South' }
+  const systems = [
+    { id: 'gsc_0019', x: 2831, y: 4755, connections: ['arneb'], claims: [north] },
+    { id: 'arneb', x: 3275, y: 4797, claims: [north] },
+    { id: 'diphda', x: 2713, y: 5207, connections: ['thuban'], claims: [south] },
+    { id: 'thuban', x: 3203, y: 5060, claims: [south] },
+  ]
+
+  test('neighboring lanes have a clean divide even with identical faction colors', () => {
+    const { groups, overlaps } = territoryFields(systems)
+    expect(overlaps).toHaveLength(0)
+    expect(groups).toHaveLength(2)
+    for (const s of systems) {
+      const owners = groups.filter(g => includes(g.field, s)).map(g => g.claim?.faction_id)
+      expect(owners).toEqual([s.claims[0].faction_id])
+    }
+    for (let x = 2870; x <= 3170; x += 10) {
+      let gap = 0
+      for (let y = 4800; y <= 5060; y += 5) {
+        const count = groups.filter(g => includes(g.field, { x, y })).length
+        expect(count).toBeLessThan(2)
+        if (!count) gap += 5
+      }
+      expect(gap).toBeLessThanOrEqual(40)
+    }
+  })
+
+  test('an empire and a neighboring faction lane also stay separate', () => {
+    const map = systems.map(s => s.claims[0] === north
+      ? { ...s, claims: [], empire: 'nebula', empire_color: '#9042f5' }
+      : s)
+    const { groups } = territoryFields(map)
+    expect(groups).toHaveLength(2)
+    expect(groups[0].field.alpha.some(Boolean)).toBe(true)
+    for (let y = 4800; y <= 5060; y += 5) {
+      expect(groups.filter(g => includes(g.field, { x: 3040, y })).length).toBeLessThan(2)
+    }
+  })
+
+  test('a shared star only permits overlap near that star', () => {
+    const shared = { id: 'shared', x: 2330, y: 4930, claims: [north, south] }
+    const { groups } = territoryFields([...systems, shared])
+    expect(groups.filter(g => includes(g.field, shared))).toHaveLength(2)
+    for (let y = 4800; y <= 5060; y += 5) {
+      expect(groups.filter(g => includes(g.field, { x: 3070, y })).length).toBeLessThan(2)
+    }
+  })
+})
 
 describe('territory field', () => {
   test('keeps Bluerift and Goldcrest connected past unclaimed Deepwell', () => {

@@ -17,6 +17,7 @@ const REACH = 540 // don't extend an unopposed border indefinitely into empty sp
 const PAD = REACH + 6 * STEP
 const LANE_RADIUS = 240 // GU on either side of a shared lane
 const STAR_CLEARANCE = 110 // GU reserved around unrelated stars before smoothing
+const BORDER_INSET = 6 // GU on each side of a boundary between rival claims
 
 // Join the zero crossings of adjacent grid cells into closed, independent rings.
 // Even-odd fill keeps enclosed neutral systems clear.
@@ -62,9 +63,11 @@ function contours(field: Float32Array, width: number, left: number, top: number)
   return rings
 }
 
-export function territoryField(members: Star[], others: Star[], shadePolice = true) {
+function sampleTerritory(members: Star[], others: Star[], shadePolice: boolean) {
   const xs = members.map(s => s.x), ys = members.map(s => s.y)
-  const left = Math.min(...xs) - PAD, top = Math.min(...ys) - PAD
+  // Neighboring claims need samples at identical world coordinates.
+  const start = (min: number) => Math.floor((min - PAD) / STEP) * STEP
+  const left = start(Math.min(...xs)), top = start(Math.min(...ys))
   const width = Math.ceil((Math.max(...xs) + PAD - left) / STEP) + 1
   const height = Math.ceil((Math.max(...ys) + PAD - top) / STEP) + 1
   const nearby = others.filter(s =>
@@ -85,9 +88,9 @@ export function territoryField(members: Star[], others: Star[], shadePolice = tr
   }
   const field = new Float32Array(width * height)
   const bridges = lanes.length ? new Float32Array(field.length).fill(-Infinity) : null
-  const clearanceLimits = shadePolice ? null : new Float32Array(field.length)
+  const clearances = new Float32Array(field.length)
   const alpha = new Uint8ClampedArray(field.length)
-  let center = { x: left, y: top, space: 0 }
+  const labelSpace = new Float32Array(field.length)
   for (let i = 0; i < field.length; i++) {
     const x = left + i % width * STEP, y = top + Math.floor(i / width) * STEP
     let closest = Infinity, outside = Infinity, strength = 0, weight = 0
@@ -107,10 +110,8 @@ export function territoryField(members: Star[], others: Star[], shadePolice = tr
     for (const s of nearby) outside = Math.min(outside, (x - s.x) ** 2 + (y - s.y) ** 2)
     const distance = Math.sqrt(closest), clearance = Math.sqrt(outside)
     field[i] = Math.min(REACH - distance, (clearance - distance) / 2)
-    // Use just over a cell diagonal so all four corners stay outside the claim.
-    if (clearanceLimits) clearanceLimits[i] = clearance - 1.5 * STEP
-    const space = Math.min(distance, field[i])
-    if (canLabel && space > center.space) center = { x, y, space }
+    clearances[i] = clearance
+    if (canLabel) labelSpace[i] = distance
     // Bridge gaps along the lane, leaving room around nonmember stars.
     if (bridges) for (const { a, dx, dy, length2 } of lanes) {
       const t = ((x - a.x) * dx + (y - a.y) * dy) / length2
@@ -141,10 +142,25 @@ export function territoryField(members: Star[], others: Star[], shadePolice = tr
     smooth(scratch, field, width)
   }
   // Smoothing can close narrow holes around neutral or hidden stars.
-  if (clearanceLimits) {
-    for (let i = 0; i < field.length; i++) field[i] = Math.min(field[i], clearanceLimits[i])
+  // Use just over a cell diagonal so all four corners stay outside the claim.
+  if (!shadePolice) {
+    for (let i = 0; i < field.length; i++) field[i] = Math.min(field[i], clearances[i] - 1.5 * STEP)
+  }
+  return { left, top, width, height, alpha, field, clearances, labelSpace }
+}
+
+function traceTerritory(sample: ReturnType<typeof sampleTerritory>, field = sample.field) {
+  const { left, top, width, height, alpha, labelSpace } = sample
+  let center = { x: left, y: top, space: 0 }
+  for (let i = 0; i < field.length; i++) {
+    const space = Math.min(labelSpace[i], field[i])
+    if (space > center.space) center = { x: left + i % width * STEP, y: top + Math.floor(i / width) * STEP, space }
   }
   return { left, top, width, height, alpha, center, rings: contours(field, width, left, top) }
+}
+
+export function territoryField(members: Star[], others: Star[], shadePolice = true) {
+  return traceTerritory(sampleTerritory(members, others, shadePolice))
 }
 
 // A shared star belongs to every claimant's outline. Split distant holdings
@@ -187,6 +203,52 @@ export function claimGroups<T extends Star>(systems: readonly T[], visible?: (s:
   return { groups, overlaps }
 }
 
+export function territoryFields<T extends Star>(systems: readonly T[], visible?: (s: T) => boolean) {
+  const empires = new Map<string, T[]>()
+  for (const s of systems) {
+    if (!s.empire || !s.empire_color || (visible && !visible(s))) continue
+    if (!empires.has(s.empire)) empires.set(s.empire, [])
+    empires.get(s.empire)!.push(s)
+  }
+  const factions = claimGroups(systems, visible)
+  const groups = [
+    ...Array.from(empires.values(), members => ({ members, claim: undefined })),
+    ...factions.groups,
+  ]
+  const samples = groups.map(({ members, claim }) =>
+    sampleTerritory(members, systems.filter(s => !members.includes(s)), !claim))
+  // Compare the original fields so a third owner sees the same boundary
+  // regardless of which pair we visit first. Only visit intersecting grids.
+  const clipped = samples.map(s => s.field.slice())
+  for (let i = 0; i < groups.length; i++) for (let j = i + 1; j < groups.length; j++) {
+    const a = samples[i], b = samples[j]
+    const dx = (a.left - b.left) / STEP, dy = (a.top - b.top) / STEP
+    const x0 = Math.max(0, -dx), x1 = Math.min(a.width, b.width - dx)
+    const y0 = Math.max(0, -dy), y1 = Math.min(a.height, b.height - dy)
+    if (x0 >= x1 || y0 >= y1) continue
+    const shared = groups[i].members.filter(s => groups[j].members.includes(s))
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const p = y * a.width + x, q = (y + dy) * b.width + x + dx
+      // Leave wider gaps untouched. Split closer edges at equal influence.
+      if (a.field[p] + b.field[q] <= -2 * BORDER_INSET) continue
+      const boundary = (a.field[p] - b.field[q]) / 2
+      // Keep both fills only where a shared star beats every nonshared star.
+      let joint = -Infinity
+      for (const s of shared) {
+        const distance = Math.hypot(a.left + x * STEP - s.x, a.top + y * STEP - s.y)
+        const outside = Math.min(a.clearances[p], b.clearances[q])
+        joint = Math.max(joint, (outside - distance) / 2)
+      }
+      clipped[i][p] = Math.min(clipped[i][p], Math.max(joint, boundary - BORDER_INSET))
+      clipped[j][q] = Math.min(clipped[j][q], Math.max(joint, -boundary - BORDER_INSET))
+    }
+  }
+  return {
+    groups: groups.map((group, i) => ({ ...group, field: traceTerritory(samples[i], clipped[i]) })),
+    overlaps: factions.overlaps.map(ids => ids.map(i => i + empires.size)),
+  }
+}
+
 // Two repeats along the diagonal make opposite tile edges match. Every
 // claimant gets an equal stripe regardless of the system's police level.
 function stripes(colors: string[]) {
@@ -217,8 +279,8 @@ function stripes(colors: string[]) {
   return ctx.createPattern(tile, 'repeat')!
 }
 
-function buildRegion(members: Star[], others: Star[], claim?: FactionClaim) {
-  const { left, top, width, height, alpha, rings, center } = territoryField(members, others, !claim)
+function buildRegion(members: Star[], field: ReturnType<typeof territoryField>, claim?: FactionClaim) {
+  const { left, top, width, height, alpha, rings, center } = field
   const path = new Path2D()
   for (const ring of rings) {
     const last = ring[ring.length - 1]
@@ -271,19 +333,10 @@ export function createTerritoryLayer() {
     let mask = ''
     if (visible) for (const s of systems) if (s.empire || s.claims?.length) mask += visible(s) ? '1' : '0'
     if (systems !== previous || mask !== visibility) {
-      const groups = new Map<string, T[]>()
-      for (const s of systems) {
-        if (!s.empire || !s.empire_color || (visible && !visible(s))) continue
-        if (!groups.has(s.empire)) groups.set(s.empire, [])
-        groups.get(s.empire)!.push(s)
-      }
-      const others = (members: T[]) => systems.filter(s => !members.includes(s))
-      regions = Array.from(groups.values(), members => buildRegion(members, others(members)))
-      const factions = claimGroups(systems, visible)
-      const holdings = factions.groups.map(({ members, claim }) => buildRegion(members, others(members), claim))
-      regions.push(...holdings)
-      overlaps = factions.overlaps.map(ids => {
-        const areas = ids.map(i => holdings[i])
+      const territories = territoryFields(systems, visible)
+      regions = territories.groups.map(({ members, field, claim }) => buildRegion(members, field, claim))
+      overlaps = territories.overlaps.map(ids => {
+        const areas = ids.map(i => regions[i])
         return { areas, pattern: stripes(areas.map(a => a.color)) }
       })
       previous = systems
@@ -326,8 +379,12 @@ export function createTerritoryLayer() {
       ctx.fillRect(-origin.x, -origin.y, w, h)
       ctx.restore()
     }
-    ctx.lineWidth = 1.6 / zoom
+    // Keep neighboring dashes distinct even when two factions use the same color.
+    ctx.lineWidth = 3 / zoom
+    ctx.strokeStyle = '#050810'
+    for (const { path, image } of shown) if (!image) ctx.stroke(path)
     for (const { path, image, color } of shown) {
+      ctx.lineWidth = (image ? 1.6 : 1.25) / zoom
       if (!image) ctx.setLineDash([5 / zoom, 3 / zoom])
       ctx.strokeStyle = color
       ctx.stroke(path)
@@ -342,8 +399,15 @@ export function createTerritoryLayer() {
       ctx.strokeStyle = ctx.fillStyle = color
       const half = ctx.measureText(label).width / 2 + 6
       let position: Point | undefined
-      if (center.space * zoom > half + 22) {
-        position = project(center.x, center.y)
+      if (center.space * zoom > half + (image ? 22 : 16)) {
+        const { x, y } = project(center.x, center.y)
+        // Leave the row below each star free for its name.
+        for (const dy of [0, -16, 16]) {
+          if (!image && systems.some(s => Math.abs(origin.y + s.y * zoom + 22 - y - dy) < 18 &&
+            Math.abs(origin.x + s.x * zoom - x) < half + 45)) continue
+          position = { x, y: y + dy }
+          break
+        }
       } else if (image) {
         // Route the leader out to a free strip between neighboring stars.
         const { x, y } = project(anchor.x, anchor.y)
