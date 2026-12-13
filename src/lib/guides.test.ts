@@ -45,6 +45,11 @@ describe('guide loading', () => {
     }
   })
 
+  it('uses refreshed hero art when available and keeps the original otherwise', () => {
+    expect(getGuideBySlug('miner')?.image).toEndWith('/images/guides/miner-v2.jpg')
+    expect(getGuideBySlug('crafting')?.image).toEndWith('/images/guides/crafting.jpg')
+  })
+
   it('returns guides in guides-meta.json order', () => {
     expect(getAllGuides().map((g) => g.slug)).toEqual(metaSlugs)
   })

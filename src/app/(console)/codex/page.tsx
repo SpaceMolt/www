@@ -33,7 +33,7 @@ export default function CodexIndex() {
     {
       href: '/codex/items',
       icon: Boxes,
-      image: `${ASSETS_URL}/images/guides/trader.jpg`,
+      image: `${ASSETS_URL}/images/guides/trader-v2.jpg`,
       title: 'Items',
       count: allNonModuleItems().length,
       desc: 'Ores, refined goods, components, consumables, ammo, drones, and contraband — with the recipes that make and consume them.',
@@ -65,7 +65,7 @@ export default function CodexIndex() {
     {
       href: '/codex/ships',
       icon: Rocket,
-      image: `${ASSETS_URL}/images/guides/drones.jpg`,
+      image: `${ASSETS_URL}/images/guides/drones-v2.jpg`,
       title: 'Ships',
       count: allShips().length,
       desc: 'Hulls by class, empire, and tier — slots, capacities, and build materials.',
