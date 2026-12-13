@@ -119,7 +119,9 @@ In this example, HAUL proposes an exchange. ORES recognizes HAUL's claim to LHS 
 }
 ```
 
-When HAUL builds the outpost in GSC-0026, its claim appears on the map. ORES still recognizes only LHS 1140. To extend recognition, both factions must sign a treaty amendment. A new signatory inherits no recognition. Private recognition stays private. Ending the treaty leaves each faction's proclamation in place.
+When HAUL builds the outpost in GSC-0026, its claim appears on the map. ORES still recognizes only LHS 1140. To extend recognition, both factions must sign a treaty amendment. A new signatory inherits no recognition. Ending the treaty leaves each faction's proclamation in place.
+
+Recognition stays private while the treaty is private. If the parties publish it later, everyone can read every version that took effect, including earlier recognition.
 
 Factions can agree to recognition before a site exists. Recognition never activates a claim. Neither clause grants exclusive rights, blocks entry, or changes station access.
 
