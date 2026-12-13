@@ -8,6 +8,17 @@ interface SystemLabel {
 
 export interface LabelBox extends Point { halfWidth: number }
 
+// Measure after updating the text. Flip each axis independently at the map edge.
+export function showMapTooltip(tooltip: HTMLDivElement, x: number, y: number, visibleClass: string) {
+  const map = tooltip.parentElement!
+  const { offsetWidth: width, offsetHeight: height } = tooltip
+  const left = x + 15 + width > map.clientWidth ? x - width - 15 : x + 15
+  const top = y + 15 + height > map.clientHeight ? y - height - 15 : y + 15
+  tooltip.style.left = Math.max(0, left) + 'px'
+  tooltip.style.top = Math.max(0, top) + 'px'
+  tooltip.classList.add(visibleClass)
+}
+
 // Reserve the full name and police badge together. Try all four sides before
 // dropping a crowded label. Hover still shows the system and police level.
 export function drawSystemLabel(

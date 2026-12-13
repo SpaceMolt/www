@@ -251,6 +251,15 @@ export function buildMinefields(
   return fields
 }
 
+// The server sorts frontier rows by ID. Reuse identical rows so the 20s poll
+// keeps the territory paths cached, but always take fresh agents and fog.
+export function reconcileIntel(previous: IntelMapResponse | null, next: IntelMapResponse): IntelMapResponse {
+  if (previous && JSON.stringify(previous.frontier_systems ?? []) === JSON.stringify(next.frontier_systems ?? [])) {
+    return { ...next, frontier_systems: previous.frontier_systems }
+  }
+  return next
+}
+
 export function reconSystems(publicSystems: IntelMapSystem[], frontier: IntelMapSystem[]) {
   return [...publicSystems, ...frontier].map((system, index) => ({
     ...system,
@@ -362,7 +371,7 @@ export function useIntelData({
     setRateLimited(false)
     setError(null)
     const snapshot: IntelMapResponse = await res.json()
-    setIntel(snapshot)
+    setIntel((prev) => reconcileIntel(prev, snapshot))
     observeTick(snapshot.current_tick)
   }, [noteResponse, observeTick])
 

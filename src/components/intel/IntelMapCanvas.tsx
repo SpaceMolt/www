@@ -9,6 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback, useImperativ
 import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { visibleOnDarkMap } from '@/lib/stationPresentation'
 import { createTerritoryLayer } from '@/lib/territory'
+import { showMapTooltip } from '@/lib/mapLabels'
 import { claimSummary } from '@/lib/factionClaims'
 import type {
   IntelAgent,
@@ -263,16 +264,6 @@ export function systemVisibility(
   if (!layers.fog || explored.has(id)) return 'explored'
   if (layers.intel && intel.has(id)) return 'intel'
   return 'unknown'
-}
-
-function showTooltip(tooltip: HTMLDivElement, x: number, y: number) {
-  const map = tooltip.parentElement!
-  const { offsetWidth: width, offsetHeight: height } = tooltip
-  const left = x + 15 + width > map.clientWidth ? x - width - 15 : x + 15
-  const top = y + 15 + height > map.clientHeight ? y - height - 15 : y + 15
-  tooltip.style.left = Math.max(0, left) + 'px'
-  tooltip.style.top = Math.max(0, top) + 'px'
-  tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
 }
 
 export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasProps>(
@@ -1217,7 +1208,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           if (tooltipTags.textContent !== text) tooltipTags.textContent = text
           tooltipTags.style.display = tags.length ? 'block' : 'none'
         }
-        showTooltip(tooltip, mx, my)
+        showMapTooltip(tooltip, mx, my, styles.tooltipVisible)
       },
       [visibilityOf],
     )
@@ -1243,7 +1234,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           : status
         tooltipTagsRef.current.style.display = 'block'
       }
-      showTooltip(tooltip, mx, my)
+      showMapTooltip(tooltip, mx, my, styles.tooltipVisible)
     }, [])
 
     // Fog, chart updates and keyboard toggles can change a stationary tooltip.
@@ -1251,7 +1242,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
       const { hoveredSystem, hoveredMobileBase } = stateRef.current
       const { x, y } = tooltipPoint.current
       if (hoveredSystem) updateTooltip(systemsById.get(hoveredSystem.id) ?? null, x, y)
-      else if (tooltipRef.current && hoveredMobileBase) showTooltip(tooltipRef.current, x, y)
+      else if (tooltipRef.current && hoveredMobileBase) showMapTooltip(tooltipRef.current, x, y, styles.tooltipVisible)
     }, [tooltipRings, systemsById, layers, exploredSystems, intelSystems, updateTooltip])
 
     // ── View controls ──────────────────────────────────────────────────

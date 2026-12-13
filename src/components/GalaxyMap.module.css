@@ -109,6 +109,9 @@
 /* Tooltip — positioned in canvas-local coordinates */
 .tooltip {
   position: absolute;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  overflow-wrap: anywhere;
   pointer-events: none;
   background: rgba(10, 14, 23, 0.95);
   border: 1px solid var(--hull-grey);
@@ -1396,10 +1399,6 @@ a.poiFactionBadge:hover {
 
 .mapEmbed .canvas {
   cursor: grab;
-}
-
-.mapEmbed .tooltip {
-  /* keep fixed for viewport-relative mouse coords */
 }
 
 .mapEmbed .legend {

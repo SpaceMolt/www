@@ -7,7 +7,7 @@ import { fixedStations, splitStationRegistry } from '@/lib/stationPresentation'
 import { FRONTIER_COLOR } from '@/lib/frontier'
 import { claimSummary, readClaims, type FactionClaim } from '@/lib/factionClaims'
 import { createTerritoryLayer } from '@/lib/territory'
-import { drawSystemLabel, type LabelBox } from '@/lib/mapLabels'
+import { drawSystemLabel, showMapTooltip, type LabelBox } from '@/lib/mapLabels'
 import { TerritoryLegend } from '@/components/map/TerritoryLegend'
 import { drawGateLanes, gatesFromLinks, joinGates, type MapGate } from '@/lib/gateLanes'
 import { useAccountStore, useCurrentTick, useLocationState, useMap, usePlayer, useSystem } from '@/lib/spacemolt'
@@ -1327,9 +1327,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
         }
       }
 
-      tooltip.style.left = mx + 15 + 'px'
-      tooltip.style.top = my + 15 + 'px'
-      tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+      showMapTooltip(tooltip, mx, my, styles.tooltipVisible)
     },
     [],
   )
@@ -1510,6 +1508,13 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
     if (loadingRef.current) loadingRef.current.style.display = 'none'
     render()
   }, [map.data, applyStationFlags, snapToSystem, render])
+
+  useEffect(() => {
+    const { hoveredSystem, pointer } = stateRef.current
+    if (hoveredSystem && pointer) {
+      updateTooltip(map.data?.systemsById.get(hoveredSystem.id) ?? null, pointer.x, pointer.y)
+    }
+  }, [territory, map.data, updateTooltip])
 
   useEffect(() => {
     if (map.error && loadingRef.current) {
@@ -1694,7 +1699,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
         s.targetViewY = s.viewY
         render(ctx)
       } else {
-        const pos = canvasCoords(e.clientX, e.clientY)
+        const pos = s.pointer
         const system = findSystemAt(pos.x, pos.y)
         if (system !== s.hoveredSystem) {
           s.hoveredSystem = system

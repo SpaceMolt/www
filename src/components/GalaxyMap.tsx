@@ -26,7 +26,7 @@ import { layoutMobileBaseMarkers, mobileBaseColor, mobileBaseMarkerAt } from './
 import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { FRONTIER_COLOR } from '@/lib/frontier'
 import { createTerritoryLayer } from '@/lib/territory'
-import { drawSystemLabel, type LabelBox } from '@/lib/mapLabels'
+import { drawSystemLabel, showMapTooltip, type LabelBox } from '@/lib/mapLabels'
 import { claimSummary, readClaims, type FactionClaim } from '@/lib/factionClaims'
 import { FactionClaims } from './map/FactionClaims'
 import { TerritoryToggle } from './map/TerritoryToggle'
@@ -288,6 +288,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     territory: false,
     mapData: null as MapData | null,
     systemsById: new Map<string, SystemData>(),
+    pointer: null as { x: number; y: number } | null,
     hoveredSystem: null as SystemData | null,
     hoveredMobileBase: null as PublicMobileBase | null,
     selectedSystem: null as SystemData | null,
@@ -343,9 +344,6 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
   // Starts open (matches SSR markup), then collapses on small screens where
   // the full legend would cover a third of the map.
   const [legendOpen, setLegendOpen] = useState(true)
-  useEffect(() => {
-    stateRef.current.territory = territory
-  }, [territory])
   useEffect(() => {
     if (window.matchMedia('(max-width: 768px)').matches) setLegendOpen(false)
   }, [])
@@ -1304,9 +1302,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         }
       }
 
-      tooltip.style.left = mx + 15 + 'px'
-      tooltip.style.top = my + 15 + 'px'
-      tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+      showMapTooltip(tooltip, mx, my, styles.tooltipVisible)
     },
     [],
   )
@@ -1340,12 +1336,30 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
       }
       if (tooltipBattleRef.current) tooltipBattleRef.current.style.display = 'none'
 
-      tooltip.style.left = mx + 15 + 'px'
-      tooltip.style.top = my + 15 + 'px'
-      tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+      showMapTooltip(tooltip, mx, my, styles.tooltipVisible)
     },
     [],
   )
+
+  const refreshHover = useCallback(() => {
+    const s = stateRef.current
+    if (!s.pointer || s.isDragging) return
+    const { x, y } = s.pointer
+    const base = findMobileBaseAt(x, y)
+    const system = base ? null : findSystemAt(x, y)
+    if (system !== s.hoveredSystem || base?.base_id !== s.hoveredMobileBase?.base_id) {
+      s.hoveredSystem = system
+      s.hoveredMobileBase = base
+      render()
+    }
+    if (base) updateMobileBaseTooltip(base, x, y)
+    else updateTooltip(system, x, y)
+  }, [findMobileBaseAt, findSystemAt, render, updateMobileBaseTooltip, updateTooltip])
+
+  useEffect(() => {
+    stateRef.current.territory = territory
+    refreshHover()
+  }, [territory, refreshHover])
 
   // ── POI Panel ──────────────────────────────────────────────────────
 
@@ -2175,6 +2189,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         s.mapData = data
         s.systemsById = new Map(data.systems.map((system) => [system.id, system]))
 
+        refreshHover()
         updateStats(data)
         if (loadingRef.current)
           loadingRef.current.style.display = 'none'
@@ -2219,6 +2234,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         )
         const activityData = await response.json()
         mergeActivityInto(s.mapData, activityData)
+        refreshHover()
         updateStats(s.mapData)
         render(ctx)
       } catch {
@@ -2302,6 +2318,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     }
 
     function onMouseMove(e: MouseEvent) {
+      s.pointer = toCanvas(e.clientX, e.clientY)
       if (s.isDragging) {
         const dx = e.clientX - s.dragStart.x
         const dy = e.clientY - s.dragStart.y
@@ -2311,16 +2328,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         s.targetViewY = s.viewY
         render(ctx)
       } else {
-        const pos = toCanvas(e.clientX, e.clientY)
-        const base = findMobileBaseAt(pos.x, pos.y)
-        const system = base ? null : findSystemAt(pos.x, pos.y)
-        if (system !== s.hoveredSystem || base?.base_id !== s.hoveredMobileBase?.base_id) {
-          s.hoveredSystem = system
-          s.hoveredMobileBase = base
-          render(ctx)
-        }
-        if (base) updateMobileBaseTooltip(base, pos.x, pos.y)
-        else updateTooltip(system, pos.x, pos.y)
+        refreshHover()
       }
     }
 
@@ -2351,6 +2359,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
 
     function onMouseLeave() {
       s.isDragging = false
+      s.pointer = null
       s.hoveredSystem = null
       s.hoveredMobileBase = null
       if (tooltipRef.current) {
@@ -2601,11 +2610,10 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     generateStars,
     handleActivityEvent,
     parseUrlState,
+    refreshHover,
     render,
     router,
     showPOIPanel,
-    updateMobileBaseTooltip,
-    updateTooltip,
     updateUrlState,
   ])
 
