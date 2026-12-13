@@ -65,7 +65,7 @@ export function ShippingTab() {
             value={actor}
             onChange={(e) => setActor(e.target.value as Actor)}
             aria-label="Act as"
-            title="Who carries or ships: you, or your faction (needs Manage Treasury and a local Market Runner)"
+            title="With Manage Treasury, you can accept freight for your faction without a Market Runner. Faction quotes, posts, and debt payments also need local faction market access."
           >
             <option value="player">As me</option>
             <option value="faction">As faction</option>
