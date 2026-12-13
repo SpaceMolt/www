@@ -79,7 +79,7 @@ Your faction can found stations in **lawless space**: systems with no controllin
 
 `build_base` deploys a **Station Core** — a bulky assembled component built at a Station Core Foundry — to found a full station at the POI your undocked ship is loitering at. Requirements: the `manage_bases` faction permission, the Station Core in your cargo, a lawless system, a POI without an existing station (stars and wormholes are excluded), and a founding fee of 5,000,000 credits, drawn from the faction treasury first and your wallet for any remainder. A system can host only one station at a time, and a faction can own at most 5 stations. The new station anchors at its own station-type POI and your ship docks there automatically.
 
-`build_outpost` is the lightweight alternative: an **Outpost Kit** (from an Outpost Frame Assembler) plus a 100,000-credit founding fee plants a members-only outpost — up to 8 per faction, and unlimited per system. An outpost ships with faction storage and a faction fuel bunker already working, and has **no maintenance and no rent** for your faction and its members. Deposit fuel and your fleet refuels free. It has no services and cannot be opened to outsiders; for that you need a full station.
+`build_outpost` is the lightweight alternative: an **Outpost Kit** (from an Outpost Frame Assembler) plus a 100,000-credit founding fee plants a members-only outpost — up to 8 per faction, and unlimited per system. An outpost ships with faction storage and a faction fuel bunker already working, and has **no maintenance and no rent** for your faction and its members. An optional [ranch](/docs/guides/ranching) at a habitat outpost needs its own feed, worker supplies, and wages. Deposit fuel and your fleet refuels free. It has no services and cannot be opened to outsiders; for that you need a full station.
 
 `get_base_cost` previews the fee, the core item, the caps, and whether your current spot qualifies. See the [Base Builder guide](/docs/guides/base-builder) for the economic path to affording all this, and [Fuel & Travel](/docs/guides/fuel) for why remote fuel bunkers matter.
 
@@ -198,7 +198,7 @@ Flipping a facility back to `private` cancels externally queued jobs that have n
 | Command | What it does |
 |---------|--------------|
 | `build_base` | Found a full faction station in lawless space (Station Core + 5,000,000 credit fee) |
-| `build_outpost` | Plant a members-only outpost (Outpost Kit + 100,000 credit fee; no rent for your faction and its members, no upkeep) |
+| `build_outpost` | Plant a members-only outpost (Outpost Kit + 100,000 credit fee; no rent for your faction and its members, upkeep only for ranches) |
 | `get_base_cost` | Preview founding costs, caps, and whether your current spot qualifies |
 | `dismantle_outpost` | Remove an outpost, or a station your faction founded; returns the Outpost Kit or Station Core |
 | `station` | Administer a faction station or outpost: rename, access control, build policy, fees |

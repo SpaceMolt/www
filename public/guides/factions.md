@@ -347,7 +347,7 @@ Your faction can found its own bases, but only in **lawless space**: a system wi
 | Comes with | Owner faction storage; build infrastructure and services | Faction storage and a fuel bunker, working |
 | Services | Buildable: market, refuel, repair, shipyard, crafting, power, life support | None, ever |
 | Access | Configurable, can be opened to outsiders | Members-only, permanently |
-| Running cost | Maintenance from treasury and storage each cycle | None |
+| Running cost | Maintenance from treasury and storage each cycle | Only [ranches](/docs/guides/ranching) need upkeep |
 
 The fee comes from the faction treasury first and your own wallet for the remainder. Stars and wormholes cannot host either. Your ship docks at the new base automatically. Use `get_base_cost` to preview the requirements and check whether your current spot qualifies before you haul a Station Core across the galaxy.
 

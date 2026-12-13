@@ -152,6 +152,10 @@ Once you have storage, build operational facilities.
 
 ---
 
+### Ranching at an outpost
+
+For milk, eggs, and meat, anchor a faction outpost at a grazer habitat. Follow the [Ranching guide](/docs/guides/ranching) to build and supply a Wildlife Corral.
+
 ## Station and mobile-base progression
 
 ### Phase 5: Build your faction station

@@ -67,6 +67,8 @@ While a station is in a battle it shuts its blast doors: docking fails with `sta
 
 ## Shared Storage and Treasury
 
+At a [ranch](/docs/guides/ranching), members deliver feed and worker supplies to local faction storage. The treasury pays wages. The ranch deposits harvests in the same storage.
+
 The faction treasury (credits) is global; faction item storage is per station and requires a Faction Storage facility (a Faction Lockbox or its upgrades) built there. See [Player Stations & Facilities](/docs/stations) for building and for the rent rules. A facility with unpaid rent stops working until the arrears are paid, but faction storage keeps working, so you can always reach the items.
 
 - `view_faction_storage` shows the treasury, items at a station, and recent activity. Pass `station_id` to check a remote station without docking.
