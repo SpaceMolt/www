@@ -15,7 +15,6 @@ interface Star extends Point {
 const STEP = 40 // GU per sample
 const REACH = 540 // don't extend an unopposed border indefinitely into empty space
 const PAD = REACH + 6 * STEP
-const DEFAULT_STRIPE = 0.62 // Legacy stripe opacity, also the midpoint of the control scale
 const LANE_RADIUS = 240 // GU on either side of a shared lane
 const STAR_CLEARANCE = 110 // GU reserved around unrelated stars before smoothing
 const BORDER_INSET = 6 // GU on each side of a boundary between rival claims
@@ -96,7 +95,7 @@ function sampleTerritory(members: Star[], others: Star[], factionId?: string) {
   // Even at zero control a claim stays visible until it lapses.
   const opacity = factionId && members.map(s => {
     const control = s.claims?.find(c => c.faction_id === factionId)?.control
-    return 255 * (control === undefined ? DEFAULT_STRIPE : 0.24 + 0.76 * control / 100)
+    return 255 * (control === undefined ? 0.35 : 0.14 + 0.42 * control / 100)
   })
   for (let i = 0; i < field.length; i++) {
     const x = left + i % width * STEP, y = top + Math.floor(i / width) * STEP
@@ -342,7 +341,6 @@ export function createTerritoryLayer() {
     for (const area of shown) {
       ctx.save()
       ctx.clip(area.path, 'evenodd')
-      if (area.claim) ctx.globalAlpha = 0.35 / DEFAULT_STRIPE
       shade(ctx, area)
       ctx.restore()
     }

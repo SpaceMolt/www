@@ -7,6 +7,7 @@ import {
   Sparkles, Satellite, Compass, ChevronDown, ChevronRight,
 } from 'lucide-react'
 import styles from './GalaxyMap.module.css'
+import { usePublicClaimPoll, refreshPublicClaims } from '@/lib/usePublicClaimPoll'
 import { subscribeToEvents } from '@/lib/sharedEventSource'
 import {
   displayedPublicTransitOpacity,
@@ -279,7 +280,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
   const travelTrackerRef = useRef<HTMLDivElement>(null)
   const searchContainerRef = useRef<HTMLDivElement>(null)
   const [territory, setTerritory] = useTerritoryPreference('map')
-  const [hasClaims, setHasClaims] = useState(false)
+  const [hasClaims, setHasClaims] = useState<boolean>()
   const [selectedClaims, setSelectedClaims] = useState<FactionClaim[]>()
   const drawTerritory = useMemo(createTerritoryLayer, [])
 
@@ -1361,6 +1362,21 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     refreshHover()
   }, [territory, refreshHover])
 
+  usePublicClaimPoll(hasClaims !== undefined, fresh => {
+    const s = stateRef.current
+    if (!s.mapData) return
+    const systems = refreshPublicClaims(s.mapData.systems, fresh)
+    if (systems === s.mapData.systems) return
+    s.mapData.systems = systems
+    s.systemsById = new Map(systems.map(system => [system.id, system]))
+    setHasClaims(systems.some(system => system.claims?.length))
+    if (s.selectedSystem) {
+      s.selectedSystem = s.systemsById.get(s.selectedSystem.id) ?? null
+      setSelectedClaims(s.selectedSystem?.claims)
+    }
+    refreshHover()
+  })
+
   // ── POI Panel ──────────────────────────────────────────────────────
 
   const closePOIPanel = useCallback(() => {
@@ -2068,7 +2084,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
 
     // ── Fetch Map Data ───────────────────────────────────────────
     // Static data (galaxy topology + stations) is fetched once on mount.
-    // Only activity data (online counts, battles, strongholds, transits) is polled.
+    // Claims and activity refresh separately at their respective cache lifetimes.
 
     // Cached station system IDs -- populated once, reused by activity merges
     let stationSystemIds: Set<string> = new Set()
@@ -2130,6 +2146,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     }
 
     // Fetch static galaxy data and stations once on mount
+    let cancelled = false
     async function fetchStaticData() {
       try {
         const [mapResponse, stationsResponse, activityResponse] = await Promise.all([
@@ -2137,12 +2154,12 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           fetch(`${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/stations`),
           fetch(`${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/map/activity`),
         ])
+        if (!mapResponse.ok) throw new Error(`map fetch failed (${mapResponse.status})`)
         const data: MapData = await mapResponse.json()
         for (const system of data.systems) {
           system.claims = readClaims(system.claims)
           if (system.frontier_tier) system.empire_color = FRONTIER_COLOR
         }
-        setHasClaims(data.systems.some(system => system.claims?.length))
 
         // Faction outposts are local holdings, not galaxy-scale landmarks.
         try {
@@ -2186,7 +2203,9 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           // Activity data is optional -- map still works without it
         }
 
+        if (cancelled) return
         s.mapData = data
+        setHasClaims(data.systems.some(system => system.claims?.length))
         s.systemsById = new Map(data.systems.map((system) => [system.id, system]))
 
         refreshHover()
@@ -2216,13 +2235,14 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
 
         render(ctx)
       } catch (err) {
+        if (cancelled) return
         console.error('Failed to fetch map data:', err)
         if (loadingRef.current)
           loadingRef.current.textContent = 'Failed to load galaxy data'
       }
     }
 
-    // Poll only activity data every 15 seconds (matches max-age=15 cache header)
+    // Poll activity data every 15 seconds (matches max-age=15 cache header)
     async function fetchActivityData() {
       if (!s.mapData) return
       // Don't poll while the tab is backgrounded — it shares the server's
@@ -2586,6 +2606,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
 
     // ── Cleanup ──────────────────────────────────────────────────
     return () => {
+      cancelled = true
       canvas.removeEventListener('mousedown', onMouseDown)
       canvas.removeEventListener('mousemove', onMouseMove)
       canvas.removeEventListener('mouseup', onMouseUp)

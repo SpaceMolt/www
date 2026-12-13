@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { claimSummary, readClaims } from './factionClaims'
-import { claimGroups, territoryField } from './territory'
+import { refreshPublicClaims } from './usePublicClaimPoll'
+import { claimGroups, createTerritoryLayer, territoryField } from './territory'
 
 const haul = { faction_id: 'f1', faction_tag: 'HAUL', faction_name: 'Haulers Union', faction_color: '#67C8EA' }
 const ore = { faction_id: 'f2', faction_tag: 'ORE', faction_name: 'Ore Cooperative', faction_color: '#E9AA56' }
@@ -31,6 +32,48 @@ describe('faction claims', () => {
     }
   })
 
+  test('refreshes public scores without replacing live activity or invalidating unchanged territory', () => {
+    const system = { id: 'sol', online: 12, has_station: true, claims: [{ ...haul, control: 70 }] }
+    const systems = [system, { id: 'krynn', online: 5, claims: [ore] }]
+    const fresh = [{ id: 'krynn' }, { id: 'sol', online: 0, claims: [{ ...haul, control: 0 }] }]
+    const next = refreshPublicClaims(systems, fresh)
+    expect(next).not.toBe(systems)
+    expect(next[0]).toEqual({ ...system, claims: fresh[1].claims })
+    expect(next[1].claims).toEqual([])
+    expect(system.claims[0].control).toBe(70)
+    expect(refreshPublicClaims(next, fresh)).toBe(next)
+  })
+
+  test('draws the same control at the same opacity in solid territory and contested stripes', () => {
+    const { document, Path2D } = globalThis
+    const alphas: number[] = [], stack: number[] = []
+    const noop = () => {}
+    const ctx = {
+      canvas: { clientWidth: 100, clientHeight: 100 }, globalAlpha: 1,
+      save() { stack.push(this.globalAlpha) },
+      restore() { this.globalAlpha = stack.pop()! },
+      drawImage() { alphas.push(this.globalAlpha) },
+      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: noop, fillRect: noop, translate: noop, scale: noop, transform: noop,
+      getTransform: noop, setTransform: noop, clip: noop, setLineDash: noop, stroke: noop,
+    }
+    Object.assign(globalThis, {
+      document: { createElement: () => ({ getContext: () => ctx }) },
+      Path2D: class { moveTo = noop; quadraticCurveTo = noop; closePath = noop; rect = noop },
+    })
+    try {
+      const star = { x: 0, y: 0, claims: [{ ...haul, control: 0 }, { ...ore, control: 100 }] }
+      createTerritoryLayer()(ctx as unknown as CanvasRenderingContext2D, [star], () => ({ x: 0, y: 0 }), 0.01)
+      expect(alphas).toHaveLength(4)
+      expect(alphas.slice(0, 2)).toEqual(alphas.slice(2))
+    } finally {
+      if (document) globalThis.document = document
+      else Reflect.deleteProperty(globalThis, 'document')
+      if (Path2D) globalThis.Path2D = Path2D
+      else Reflect.deleteProperty(globalThis, 'Path2D')
+    }
+  })
+
   test('matches adjacent overlaps by ID independently of claim order, police levels and extra fields', () => {
     const a = { x: 0, y: 0, police_level: 100, claims: readClaims([ore, haul]) }
     const b = { x: 600, y: 0, police_level: 0, claims: readClaims([{ ...haul, strength: 10 }, ore]) }
@@ -41,7 +84,7 @@ describe('faction claims', () => {
     expect(overlaps).toEqual([[0, 2]])
     expect(claimGroups([a, b, c], s => s === c)).toEqual({ groups: [{ claim: haul, members: [c] }], overlaps: [] })
     const legacy = territoryField([a, b], [c], haul.faction_id)
-    expect(new Set(legacy.alpha)).toEqual(new Set([Math.round(255 * 0.62)]))
+    expect(new Set(legacy.alpha)).toEqual(new Set([Math.round(255 * 0.35)]))
   })
 
   test('shades each faction independently at adjacent contested stars without moving borders', () => {

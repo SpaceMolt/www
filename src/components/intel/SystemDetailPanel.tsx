@@ -426,7 +426,7 @@ export function SystemDetailPanel({
               </div>
             )}
 
-            {showClaims && <FactionClaims claims={detail.system.claims ?? mapSystem?.claims} />}
+            {showClaims && <FactionClaims claims={mapSystem?.claims ?? detail.system.claims} />}
 
             {minefield && (
               <section className={styles.section}>
