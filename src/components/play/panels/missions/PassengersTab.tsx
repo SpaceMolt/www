@@ -207,7 +207,7 @@ export function PassengersTab() {
                 {g.passengers.length} waiting: {g.passengers.map((p) => `${p.name} (${p.class})`).join(', ')}
               </span>
               {g.destination_access_denied && (
-                <div className={`${css.hint} ${css.warn}`}>You lack docking access at this destination. Arrange a transfer or request access.</div>
+                <div className={`${css.meta} ${css.warn}`}>You lack docking access at this destination. Arrange a transfer or request access.</div>
               )}
               <button
                 type="button"
