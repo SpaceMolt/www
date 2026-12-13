@@ -29,7 +29,7 @@ import { createTerritoryLayer } from '@/lib/territory'
 import { drawSystemLabel, showMapTooltip, type LabelBox } from '@/lib/mapLabels'
 import { claimSummary, readClaims, type FactionClaim } from '@/lib/factionClaims'
 import { FactionClaims } from './map/FactionClaims'
-import { TerritoryToggle } from './map/TerritoryToggle'
+import { TerritoryToggle, useTerritoryPreference } from './map/TerritoryToggle'
 import { TerritoryLegend } from './map/TerritoryLegend'
 
 // ── Types ──────────────────────────────────────────────────────────────
@@ -278,7 +278,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
   const scrollHintTimerRef = useRef<ReturnType<typeof setTimeout>>(null)
   const travelTrackerRef = useRef<HTMLDivElement>(null)
   const searchContainerRef = useRef<HTMLDivElement>(null)
-  const [territory, setTerritory] = useState(false)
+  const [territory, setTerritory] = useTerritoryPreference('map')
   const [hasClaims, setHasClaims] = useState(false)
   const [selectedClaims, setSelectedClaims] = useState<FactionClaim[]>()
   const drawTerritory = useMemo(createTerritoryLayer, [])

@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { AlertTriangle, CircleHelp, Compass, Globe, Keyboard, LockOpen, Orbit, X } from 'lucide-react'
 import { useAccountStore, useCommandMutation, useLocationState, useModules, usePendingAction, usePlayer, useShip } from '@/lib/spacemolt'
-import { TerritoryToggle } from '@/components/map/TerritoryToggle'
+import { TerritoryToggle, useTerritoryPreference } from '@/components/map/TerritoryToggle'
 import { bearingArg, PATHFINDER_DRIVE, type DriveControl } from './pathfinder'
 import { useTelescope } from './useTelescope'
 import { useStationServices } from './hooks/useGates'
@@ -183,7 +183,7 @@ export function HUD() {
   const [exploreSystem, setExploreSystem] = useState<MapSystemData | null>(null)
   const [plannedRoute, setPlannedRoute] = useState<PlannedRoute | null>(null)
   const [mapView, setMapView] = useState<MapView>('galaxy')
-  const [territory, setTerritory] = useState(false)
+  const [territory, setTerritory] = useTerritoryPreference('play')
   const navRef = useRef<NavActions | null>(null)
   // A jump that starts on the system map plays on the galaxy map, then the system map comes back.
   const returnToSystem = useRef(false)
