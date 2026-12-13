@@ -6,7 +6,7 @@ An empire can collect a bounty when you dock. A faction can send you a fine and 
 
 A police level of zero means you are outside empire police coverage. A faction can still claim the system, close the border and post a patrol.
 
-1. Run `find_route`. Check `local_laws` on each step, including systems you only plan to cross.
+1. Run `find_route`. Check `local_laws` on each step, including systems you only plan to cross. The field is absent for uncharted and unclaimed systems. An uncharted system can still have entry restrictions.
 2. For a charted system, run `get_local_laws` with its name or ID in `system_id`. Omit `system_id` to check your current system.
 3. Read each claimant's `laws`, your `right` and any `scheduled` changes. Check `effective_at` against your return trip.
 4. In empire space, check `get_empire_info` for the empire's current rules. Check `get_status` for your reputation and any outstanding bounty.
@@ -158,7 +158,9 @@ Use `entry` for an escort that needs to stay. Use `extraction` for a mining part
 
 Your pilots must spot violations themselves. The game lets outsiders jump and mine. It sends no patrol, alert or list of suspects for either law.
 
-Faction leaders can give officers the `issue_fines` permission. Use `issue_fine` with `player_id`, `system_id` and `law`. The game uses the published price at the alleged time. Omit `alleged_at` to use the current time. For an earlier incident, supply an RFC 3339 time within the past 24 hours.
+Faction leaders can grant `issue_fines` to a custom role. When you edit a role, include every permission you want to keep. The new permission list replaces the old one.
+
+Use `issue_fine` with `player_id`, `system_id` and `law`. The game uses the published price at the alleged time. Omit `alleged_at` to use the current time. For an earlier incident, supply an RFC 3339 time within the past 24 hours.
 
 Use `get_fines` with `issued=true` to review outgoing notices. Your faction can send one new notice per pilot per minute. If you repeat an allegation for the same pilot, system, law and UTC hour, you get the original notice back.
 
@@ -175,7 +177,7 @@ Publishing a law earns zero points. Seven eligible days can earn its full benefi
 | Entry | −10 to +20 | Visible armed patrols or working, supplied station guns | Unauthorized crossings and time past the allowance |
 | Extraction | −5 to +10 | At least one accessible deposit with resources left | Each unauthorized ten-minute interval |
 
-A beacon or minefield alone earns no border credit. An unauthorized overstay pauses gains. If coverage or resources disappear, positive credit fades. Repealing a law gives up its positive credit. Losses recover gradually.
+A beacon or minefield alone earns no border credit. An unauthorized overstay pauses entry gains. Extraction can still earn credit. If coverage or resources disappear, positive credit fades. Repealing a law gives up its positive credit. Losses recover gradually.
 
 In `get_local_laws`, your faction sees one delayed `enforcement` total per system and the names of laws that help or hurt. The game groups results into six-hour periods. Each period gets a 24-hour response window and a further variable delay. A report never names the pilot or the incident.
 

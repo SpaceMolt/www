@@ -62,7 +62,9 @@ A declaration is one-sided. It starts at once, and the target does not need to a
 
 War, embargo and proclamation declarations are always public. A grant is private unless you set `public=true`.
 
-To change your own grant, proclamation or embargo, use `treaty action=amend treaty_id=<id>`. The change takes effect at once. For an embargo, only the reason (`preamble`) changes. A war declaration cannot be amended.
+To change your own grant, solo proclamation or embargo, use `treaty action=amend treaty_id=<id>`. The change takes effect at once, except for new local restrictions and higher fines. Those require **24 hours of public notice**. For an embargo, only the reason (`preamble`) changes. A war declaration cannot be amended.
+
+To give another faction permission to cross, stay or extract resources, use a `territorial_access` clause in a signed treaty. See [Laws and enforcement](/docs/guides/laws) for the permit levels, notice period and examples.
 
 **Proclamations with several authors.** Only `free_text` proclamations can have co-signers. Before inviting another author, replace all claims in a separate amendment with at least one `free_text` clause. An empty `clauses` list keeps the existing terms.
 
