@@ -1,8 +1,21 @@
 import { describe, it, expect } from 'bun:test'
-import { EMPIRE_NAMES, publicPOIPresentation } from './GalaxyMap'
+import { EMPIRE_NAMES, publicMapScale, publicPOIPresentation } from './GalaxyMap'
 import { layoutMobileBaseMarkers, mobileBaseColor, mobileBaseFanOffset, mobileBaseMarkerAt } from './mobileBaseMarkers'
 import type { PublicMobileBase } from '@/lib/mobileBases'
 import { CANONICAL_EMPIRE_FULL_NAMES, expectExactEmpireKeys } from '@/test/canonicalEmpires'
+
+describe('galaxy map activity', () => {
+  it('keeps smaller fleet formations visible across the overview without count badges', () => {
+    const overview = publicMapScale(0.05)
+    expect(publicMapScale(0.001).traffic).toBeGreaterThan(0)
+    expect(overview.traffic).toBeGreaterThan(0)
+    expect(overview.traffic).toBeLessThan(1)
+    expect(overview.markers).toBeLessThan(1)
+    expect(overview.counts).toBe(false)
+    expect(publicMapScale(0.08).counts).toBe(false)
+    expect(publicMapScale(0.25)).toEqual({ traffic: 1, markers: 1, counts: true })
+  })
+})
 
 describe('GalaxyMap EMPIRE_NAMES', () => {
   it('has exactly the 5 canonical empire ids as keys (no stray, typo\'d, or missing keys)', () => {

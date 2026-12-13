@@ -27,6 +27,7 @@ export const TRAIL_WINDOW_MAX_MINUTES = 168 * 60
 const LAYER_LABELS: { key: keyof IntelLayerState; label: string }[] = [
   { key: 'fog', label: 'Fog of war' },
   { key: 'intel', label: 'Faction intel' },
+  { key: 'territory', label: 'Territory' },
   { key: 'names', label: 'System names' },
   { key: 'stations', label: 'Stations + My Outposts' },
   { key: 'trails', label: 'Trails' },

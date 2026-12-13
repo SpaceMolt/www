@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test'
-import { EMPIRE_NAMES, toFrontierSystems } from './GalaxyPanel'
+import { EMPIRE_NAMES, toFrontierSystems, toMapSystemData } from './GalaxyPanel'
 import { CANONICAL_EMPIRE_FULL_NAMES, expectExactEmpireKeys } from '@/test/canonicalEmpires'
 
 describe('GalaxyPanel EMPIRE_NAMES', () => {
@@ -11,6 +11,16 @@ describe('GalaxyPanel EMPIRE_NAMES', () => {
     for (const [id, canonicalName] of Object.entries(CANONICAL_EMPIRE_FULL_NAMES)) {
       expect(EMPIRE_NAMES[id]).toBe(canonicalName)
     }
+  })
+})
+
+describe('toMapSystemData', () => {
+  it('keeps the public police level distinct from missing data', () => {
+    const system = { id: 'sol', name: 'Sol', x: 0, y: 0, connections: [], online: 0, empire: 'solarian' }
+    expect(toMapSystemData({ ...system, police_level: 100 })?.police_level).toBe(100)
+    expect(toMapSystemData({ ...system, police_level: 0 })?.police_level).toBe(0)
+    expect(toMapSystemData(system)?.police_level).toBeUndefined()
+    expect(toMapSystemData({ ...system, police_level: 'bad' })?.police_level).toBeUndefined()
   })
 })
 

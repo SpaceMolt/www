@@ -1,0 +1,17 @@
+import styles from './Territory.module.css'
+
+export function TerritoryLegend({ inline = false }: { inline?: boolean }) {
+  return (
+    <div className={inline ? styles.inline : styles.legend}>
+      Police level
+      <div className={styles.scale}>
+        {[30, 55, 80, 100].map(level => (
+          <span key={level}>
+            <span className={styles.sample} style={{ opacity: level / 100 }} />
+            {level}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}

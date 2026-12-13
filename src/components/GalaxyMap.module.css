@@ -35,12 +35,17 @@
   cursor: grabbing;
 }
 
-/* Title chip (fullPage only) — small overlay identifier, no page header */
-.titleChip {
+/* The full page pairs the title with the territory toggle. */
+.mapTools {
   position: absolute;
   top: 0.9rem;
   left: 1rem;
   z-index: 100;
+  display: flex;
+  gap: 0.6rem;
+}
+
+.titleChip {
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -203,6 +208,17 @@
   padding: 0.75rem 1rem;
   font-size: 0.75rem;
   z-index: 100;
+  max-height: calc(100% - 11rem);
+  overflow: auto;
+}
+
+.trafficDots {
+  width: 3px;
+  height: 3px;
+  margin-inline: 4px;
+  background: #67e8f9;
+  border-radius: 50%;
+  box-shadow: -5px 0 #67e8f9, 5px 0 #67e8f9;
 }
 
 .legendToggle {
@@ -1221,6 +1237,18 @@ a.poiFactionBadge:hover {
   font-size: 0.65rem;
   color: var(--chrome-silver);
   flex-shrink: 0;
+}
+
+.mapPage {
+  container-type: inline-size;
+}
+
+@container (max-width: 1000px) {
+  .controlHint { display: none; }
+}
+
+@container (max-width: 620px) {
+  .titleChip { display: none; }
 }
 
 /* Mobile */

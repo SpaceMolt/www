@@ -17,6 +17,7 @@ import { SystemDetailPanel } from '@/components/intel/SystemDetailPanel'
 import { LayerToggles, TRAIL_WINDOW_MAX_MINUTES } from '@/components/intel/LayerToggles'
 import { ReconIntro } from '@/components/intel/ReconIntro'
 import { SystemSearch } from '@/components/map/SystemSearch'
+import { TerritoryLegend } from '@/components/map/TerritoryLegend'
 import type { BattleHeatScope, IntelAgent, IntelLayerState, IntelMapSystem } from '@/lib/intelTypes'
 import styles from './page.module.css'
 
@@ -56,6 +57,7 @@ function IntelContent() {
   const [layers, setLayers] = useState<IntelLayerState>({
     fog: true,
     intel: true,
+    territory: false,
     names: true,
     stations: true,
     trails: true,
@@ -242,6 +244,7 @@ function IntelContent() {
         />
 
         <ReconIntro />
+        {layers.territory && <TerritoryLegend />}
 
         <LayerToggles
           layers={layers}

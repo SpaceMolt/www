@@ -18,6 +18,7 @@ export interface IntelMapSystem {
   y: number
   empire?: string
   empire_color?: string
+  police_level?: number
   is_home?: boolean
   is_stronghold?: boolean
   /** Non-cloaked players in the system right now — the public map counts these too. */
@@ -485,6 +486,7 @@ export interface TransitMarker {
 export interface IntelLayerState {
   fog: boolean
   intel: boolean
+  territory: boolean
   names: boolean
   stations: boolean
   trails: boolean

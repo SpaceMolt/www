@@ -8,6 +8,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useImperativeHandle, useMemo, forwardRef } from 'react'
 import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { visibleOnDarkMap } from '@/lib/stationPresentation'
+import { createTerritoryLayer } from '@/lib/territory'
 import type {
   IntelAgent,
   IntelBattleHeat,
@@ -509,6 +510,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
 
     // ── Rendering ──────────────────────────────────────────────────────
 
+    const drawTerritory = useMemo(createTerritoryLayer, [])
+
     const drawStarfield = useCallback((ctx: CanvasRenderingContext2D) => {
       const canvas = canvasRef.current
       if (!canvas) return
@@ -818,6 +821,9 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
 
         drawStarfield(ctx)
         drawGrid(ctx)
+        if (layersRef.current.territory) {
+          drawTerritory(ctx, allSystems, worldToScreen, s.zoom, (system) => visibilityOf(system.id) !== 'unknown')
+        }
 
         // Connections — dimmed when either endpoint is unknown under fog
         const byId = systemsByIdRef.current
@@ -1127,6 +1133,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
       [
         drawStarfield,
         drawGrid,
+        drawTerritory,
         drawTrails,
         drawMobileBases,
         drawTransits,
@@ -1170,6 +1177,9 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           if (vis === 'explored' && layersRef.current.fog) tags.push('Explored')
           if (vis === 'intel') tags.push('Faction intel')
           if (vis === 'unknown') tags.push('No intel')
+          if (layersRef.current.territory && vis !== 'unknown' && system.police_level !== undefined) {
+            tags.push(`Police level ${system.police_level}`)
+          }
           if (system.frontier_tier) tags.push(`Frontier tier ${system.frontier_tier}`)
           if (agentsHere && agentsHere.length > 0) {
             tags.push(`${agentsHere.length} agent${agentsHere.length === 1 ? '' : 's'}`)

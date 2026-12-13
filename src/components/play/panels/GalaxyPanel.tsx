@@ -1,10 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useCallback, useImperativeHandle, forwardRef, useState } from 'react'
+import { useEffect, useRef, useCallback, useImperativeHandle, forwardRef, useMemo, useState } from 'react'
 import { Compass, Home, Crosshair } from 'lucide-react'
 import { fetchStations, type MapSystem, type MapSystemInfo, type RouteStep } from '@spacemolt/lib'
 import { fixedStations, splitStationRegistry } from '@/lib/stationPresentation'
 import { FRONTIER_COLOR } from '@/lib/frontier'
+import { createTerritoryLayer } from '@/lib/territory'
+import { drawSystemLabel, type LabelBox } from '@/lib/mapLabels'
+import { TerritoryLegend } from '@/components/map/TerritoryLegend'
 import { drawGateLanes, gatesFromLinks, joinGates, type MapGate, type MapGateLink } from '@/lib/gateLanes'
 import { useAccountStore, useCurrentTick, useLocationState, useMap, usePlayer } from '@/lib/spacemolt'
 import { alongBearing, bearingTo, dropOut, isSameAim, plotLabel, trackTrail, PATHFINDER_SPEED, type DriveControl } from '../pathfinder'
@@ -18,9 +21,7 @@ import styles from './GalaxyPanel.module.css'
 
 const GAMESERVER_URL = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'
 
-// The /api/map fields aren't in the typed v2 spec (MapSystem is intentionally
-// loose — see @spacemolt/lib's data/map.ts), so narrow each field defensively
-// when adapting into the canvas's MapSystemData shape.
+// MapCache keeps raw /api/map objects, so narrow fields before drawing them.
 function numberField(v: unknown): number {
   return typeof v === 'number' ? v : 0
 }
@@ -34,7 +35,7 @@ function stringArrayField(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 }
 
-function toMapSystemData(raw: MapSystem): MapSystemData | null {
+export function toMapSystemData(raw: MapSystem & { police_level?: unknown }): MapSystemData | null {
   const id = stringField(raw.id)
   const name = stringField(raw.name)
   if (!id || !name) return null
@@ -45,10 +46,11 @@ function toMapSystemData(raw: MapSystem): MapSystemData | null {
     y: numberField(raw.y),
     empire: stringField(raw.empire),
     empire_color: stringField(raw.empire_color),
+    police_level: typeof raw.police_level === 'number' && Number.isFinite(raw.police_level) ? raw.police_level : undefined,
     is_home: booleanField(raw.is_home),
     is_stronghold: booleanField(raw.is_stronghold),
     connections: stringArrayField(raw.connections),
-    ...frontierFields(numberField((raw as { frontier_tier?: unknown }).frontier_tier)),
+    ...frontierFields(numberField(raw.frontier_tier)),
   }
 }
 
@@ -122,6 +124,7 @@ export interface MapSystemData {
   y: number
   empire?: string
   empire_color?: string
+  police_level?: number
   is_home?: boolean
   is_stronghold?: boolean
   has_station?: boolean
@@ -277,6 +280,7 @@ interface AutoTravelProgress {
 }
 
 interface GalaxyPanelProps {
+  territory: boolean
   onSystemSelect?: (system: MapSystemData) => void
   plannedRoute?: PlannedRoute | null
   onPlannedRouteChange?: (route: PlannedRoute | null) => void
@@ -293,10 +297,13 @@ interface GalaxyPanelProps {
 /** Longer than the galaxy is wide: a heading into the void runs off the map. */
 const VOID_REACH_GU = 100_000
 
-export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(function GalaxyPanel({ onSystemSelect, plannedRoute, onPlannedRouteChange, autoTravelProgress, highlightedSystems, drive, telescope, frontier: { systems: frontierSystems, gates: frontierGates } }, ref) {
+export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(function GalaxyPanel({ territory, onSystemSelect, plannedRoute, onPlannedRouteChange, autoTravelProgress, highlightedSystems, drive, telescope, frontier: { systems: frontierSystems, gates: frontierGates } }, ref) {
   const player = usePlayer()
   const location = useLocationState()
   const map = useMap()
+  const drawTerritory = useMemo(createTerritoryLayer, [])
+  const territoryRef = useRef(territory)
+  territoryRef.current = territory
   const [focusedSystemId, setFocusedSystemId] = useState<string | null>(null)
   const focusedSystemRef = useRef<string | null>(null)
   focusedSystemRef.current = focusedSystemId
@@ -644,7 +651,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
   )
 
   const drawPlannedRoute = useCallback(
-    (ctx: CanvasRenderingContext2D) => {
+    (ctx: CanvasRenderingContext2D, pass: 'lines' | 'stops') => {
       // Use auto-travel route if active, otherwise planned route
       const atp = autoTravelProgressRef.current
       const route = atp ? atp.route : plannedRouteRef.current
@@ -652,36 +659,35 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
       const s = stateRef.current
       if (!s.mapData) return
 
-      const systemMap = new Map(s.mapData.systems.map((sys) => [sys.id, sys]))
+      const systemMap = s.mapData.systemsById
       const completedJumps = atp ? atp.completedJumps : 0
       const isAutoTravel = !!atp && atp.phase === 'jumping'
 
       ctx.save()
 
-      // Draw lines between consecutive waypoints
-      for (let i = 0; i < route.route.length - 1; i++) {
-        const fromSys = systemMap.get(route.route[i].system_id)
-        const toSys = systemMap.get(route.route[i + 1].system_id)
-        if (!fromSys || !toSys) continue
+      if (pass === 'lines') {
+        for (let i = 0; i < route.route.length - 1; i++) {
+          const fromSys = systemMap.get(route.route[i].system_id)
+          const toSys = systemMap.get(route.route[i + 1].system_id)
+          if (!fromSys || !toSys) continue
 
-        const from = worldToScreen(fromSys.x, fromSys.y)
-        const to = worldToScreen(toSys.x, toSys.y)
-        const isCompleted = isAutoTravel && i < completedJumps
+          const from = worldToScreen(fromSys.x, fromSys.y)
+          const to = worldToScreen(toSys.x, toSys.y)
+          const isCompleted = isAutoTravel && i < completedJumps
 
-        ctx.setLineDash(isCompleted ? [] : [10, 6])
-        ctx.lineWidth = isCompleted ? 2 : 3
-        ctx.strokeStyle = isCompleted ? 'rgba(0, 212, 255, 0.3)' : 'rgba(0, 212, 255, 0.8)'
-        ctx.shadowColor = isCompleted ? 'transparent' : 'rgba(0, 212, 255, 0.6)'
-        ctx.shadowBlur = isCompleted ? 0 : 8
+          ctx.setLineDash(isCompleted ? [] : [10, 6])
+          ctx.lineWidth = isCompleted ? 2 : 3
+          ctx.strokeStyle = isCompleted ? 'rgba(0, 212, 255, 0.3)' : 'rgba(0, 212, 255, 0.8)'
+          ctx.shadowColor = isCompleted ? 'transparent' : 'rgba(0, 212, 255, 0.6)'
+          ctx.shadowBlur = isCompleted ? 0 : 8
 
-        strokeLine(ctx, from, to)
+          strokeLine(ctx, from, to)
+        }
+        ctx.restore()
+        return
       }
 
       // Draw numbered waypoint dots
-      ctx.setLineDash([])
-      ctx.shadowBlur = 0
-      ctx.shadowColor = 'transparent'
-
       for (let i = 0; i < route.route.length; i++) {
         const sys = systemMap.get(route.route[i].system_id)
         if (!sys) continue
@@ -911,21 +917,24 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
 
       drawStarfield(ctx)
       drawGrid(ctx)
+      if (territoryRef.current) drawTerritory(ctx, s.mapData.systems, worldToScreen, s.zoom)
 
       // Draw connections
       const hl = highlightedSystemsRef.current
       const hasDimming = hl != null && hl.size > 0
       const drawnConnections = new Set<string>()
+      const labelBoxes: LabelBox[] | null = territoryRef.current && s.zoom > 0.15 ? [] : null
       for (const system of s.mapData.systems) {
         const pos1 = worldToScreen(system.x, system.y)
+        if (labelBoxes && pos1.x >= 0 && pos1.x <= canvas.clientWidth && pos1.y >= 0 && pos1.y <= canvas.clientHeight) {
+          labelBoxes.push({ ...pos1, halfWidth: system.is_home ? 22 : 10 })
+        }
         for (const connId of system.connections) {
           const connKey = [system.id, connId].sort().join('-')
           if (drawnConnections.has(connKey)) continue
           drawnConnections.add(connKey)
 
-          const connSystem = s.mapData.systems.find(
-            (sys) => sys.id === connId,
-          )
+          const connSystem = s.mapData.systemsById.get(connId)
           if (!connSystem) continue
 
           const pos2 = worldToScreen(connSystem.x, connSystem.y)
@@ -947,8 +956,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
         return system && worldToScreen(system.x, system.y)
       })
 
-      // Draw planned route overlay (between connections and nodes)
-      drawPlannedRoute(ctx)
+      drawPlannedRoute(ctx, 'lines')
 
       // Scale nodes down when zoomed out past threshold
       const ZOOM_THRESHOLD = 0.06
@@ -1188,7 +1196,9 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
         // System name label — hide when tooltip is showing (system has extra info)
         const hasExtraInfo = !!(system.empire || system.is_home || system.has_station || system.has_outpost || system.is_stronghold)
         const tooltipShowing = isHovered && hasExtraInfo
-        if ((s.zoom > 0.15 || isHovered || isHighlighted) && !tooltipShowing) {
+        if (labelBoxes && !isHovered) {
+          drawSystemLabel(ctx, system, pos, labelBoxes, system.empire ? system.police_level : undefined)
+        } else if ((s.zoom > 0.15 || isHovered || isHighlighted) && !tooltipShowing) {
           ctx.font = isHovered
             ? 'bold 14px "Space Grotesk", sans-serif'
             : '13px "Space Grotesk", sans-serif'
@@ -1207,12 +1217,13 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
         }
       }
 
-      // Travelling blue dot rides on top of the nodes and route overlay.
+      // Draw stop numbers above system markers so they stay readable over capitals.
+      drawPlannedRoute(ctx, 'stops')
       drawTransitDot(ctx)
       drawTelescope(ctx)
       drawPathfinder(ctx)
     },
-    [drawStarfield, drawGrid, drawPlannedRoute, drawTransitDot, drawTelescope, drawPathfinder, worldToScreen],
+    [drawStarfield, drawGrid, drawTerritory, drawPlannedRoute, drawTransitDot, drawTelescope, drawPathfinder, worldToScreen],
   )
 
   // ── Tooltip ────────────────────────────────────────────────────────
@@ -1250,6 +1261,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
 
       if (tooltipTagsRef.current) {
         const tags: string[] = []
+        if (territoryRef.current && system.empire && system.police_level != null) tags.push(`Police ${system.police_level}`)
         if (system.is_home) tags.push('Capital')
         if (system.has_station) tags.push('Station')
         if (system.has_outpost) tags.push('Faction outpost')
@@ -1904,6 +1916,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
     <div ref={containerRef} className={styles.mapContainer}>
       {/* Canvas */}
       <canvas ref={canvasRef} className={styles.canvas} />
+      {territory && !drive?.plotting && !telescope?.on && <TerritoryLegend />}
 
       {/* Tooltip */}
       <div ref={tooltipRef} className={styles.tooltip}>
