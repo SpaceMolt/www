@@ -43,7 +43,7 @@ export function PassengersTab() {
 
   const passengers = aboard.data?.passengers ?? []
   const berths = aboard.data?.berths
-  const groups = groupByDestination(station.data?.waiting ?? [])
+  const { groups, unrestricted } = groupByDestination(station.data?.waiting ?? [])
   const handoff = target.trim()
 
   const unload = async (id: string) => {
@@ -70,7 +70,7 @@ export function PassengersTab() {
   // load_passenger takes one destination per call; walk the groups richest-first until berths run out.
   const loadAll = async () => {
     await run('all', async () => {
-      for (const g of groups) await load(g.destination)
+      for (const g of unrestricted) await load(g.destination)
     })
     refreshAll()
   }
@@ -188,9 +188,10 @@ export function PassengersTab() {
             </div>
           )}
           {groups.length === 0 && <div className={shared.emptyState}>Nobody is waiting for a ride here.</div>}
-          {groups.length > 1 && (
+          {unrestricted.length > 1 && (
             <button type="button" className={shared.accentBtn} disabled={pending || loadingAll || !berths} onClick={loadAll}>
-              {loadingAll ? <span className={shared.spinner} /> : <LogIn size={12} />} Load all destinations
+              {loadingAll ? <span className={shared.spinner} /> : <LogIn size={12} />}
+              {unrestricted.length === groups.length ? 'Load all destinations' : 'Load unrestricted destinations'}
             </button>
           )}
           {groups.map((g) => (
@@ -205,6 +206,9 @@ export function PassengersTab() {
               <span className={css.meta}>
                 {g.passengers.length} waiting: {g.passengers.map((p) => `${p.name} (${p.class})`).join(', ')}
               </span>
+              {g.destination_access_denied && (
+                <div className={`${css.hint} ${css.warn}`}>You lack docking access at this destination. Arrange a transfer or request access.</div>
+              )}
               <button
                 type="button"
                 className={shared.accentBtn}

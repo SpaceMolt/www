@@ -56,11 +56,19 @@ const waiting = (name: string, destination: string, fare: number): WaitingPassen
 })
 
 test('groupByDestination groups and orders by total fare', () => {
-  const groups = groupByDestination([waiting('a', 'sol', 10), waiting('b', 'haven', 50), waiting('c', 'sol', 30)])
+  const { groups, unrestricted } = groupByDestination([waiting('a', 'sol', 10), waiting('b', 'haven', 50), waiting('c', 'sol', 30)])
+  expect(unrestricted).toEqual(groups)
   expect(groups.map((g) => [g.destination, g.passengers.length, g.estimated_fare])).toEqual([
     ['haven', 1, 50],
     ['sol', 2, 40],
   ])
+})
+
+test('groupByDestination keeps restricted fares visible but excludes them from bulk loading', () => {
+  const restricted = { ...waiting('a', 'private', 20), destination_access_denied: true }
+  const { groups, unrestricted } = groupByDestination([restricted, waiting('b', 'sol', 10)])
+  expect(groups[0].destination_access_denied).toBe(true)
+  expect(unrestricted.map((g) => g.destination)).toEqual(['sol'])
 })
 
 test('settleBlock needs the right dock and the package aboard', () => {
