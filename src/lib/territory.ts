@@ -159,13 +159,21 @@ function stripes(colors: string[]) {
   const ctx = tile.getContext('2d')!
   const gradient = ctx.createLinearGradient(0, 0, tile.width, tile.height)
   const n = colors.length * 2
+  const background = '#050810'
+  // Separate equal colors without giving any claimant a wider stripe.
+  const gap = new Set(colors).size < colors.length ? 0.25 : 0
   for (let i = 0; i < n; i++) {
     const color = colors[i % colors.length]
+    const end = (i + 1 - gap) / n
     gradient.addColorStop(i / n, color)
-    gradient.addColorStop((i + 1) / n, color)
+    gradient.addColorStop(end, color)
+    if (gap) {
+      gradient.addColorStop(end, background)
+      gradient.addColorStop((i + 1) / n, background)
+    }
   }
   // Tone down the stripes over the two existing translucent fills.
-  ctx.fillStyle = '#050810'
+  ctx.fillStyle = background
   ctx.fillRect(0, 0, tile.width, tile.height)
   ctx.globalAlpha = 0.62
   ctx.fillStyle = gradient
