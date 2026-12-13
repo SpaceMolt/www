@@ -21,7 +21,7 @@ it('reuses only unchanged frontier systems between Recon polls', () => {
   expect(next.frontier_systems).toBe(first.frontier_systems)
   expect(next).toEqual(poll)
 
-  for (const change of [{ claims: [] }, { connections: ['b'] }, { name: 'New' }]) {
+  for (const change of [{ claims: [] }, { claims: [{ ...claim, control: 0 }] }, { connections: ['b'] }, { name: 'New' }]) {
     const update = { ...poll, frontier_systems: [{ ...system, ...change }] }
     expect(reconcileIntel(first, update).frontier_systems).toBe(update.frontier_systems)
   }

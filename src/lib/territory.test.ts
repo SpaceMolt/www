@@ -76,7 +76,7 @@ describe('territory field', () => {
     const lhs = { id: 'lhs_1140', x: -973, y: 2606, connections: ['goldcrest'] }
     const deepwell = { x: -832, y: 2085 }
     const others = [deepwell, { x: -1117, y: 1773 }, { x: -325, y: 1917 }, { x: -534, y: 1263 }]
-    const field = territoryField([bluerift, goldcrest, lhs], others, false)
+    const field = territoryField([bluerift, goldcrest, lhs], others, 'f1')
     expect(field.rings).toHaveLength(1)
     for (let i = 0; i <= 20; i++) {
       expect(includes(field, {
@@ -97,13 +97,17 @@ describe('territory field', () => {
   })
 
   test('only bridges a shared lane and keeps an intervening system clear', () => {
-    const a = { id: 'a', x: -250, y: 0 }
-    const b = { id: 'b', x: 250, y: 0 }
+    const claim = { faction_id: 'f1', faction_name: 'Haulers', faction_tag: 'HAUL', faction_color: '#67C8EA' }
+    const a = { id: 'a', x: -250, y: 0, claims: [{ ...claim, control: 10 }] }
+    const b = { id: 'b', x: 250, y: 0, claims: [{ ...claim, control: 90 }] }
     const nearby = [{ x: 0, y: -150 }, { x: 0, y: 150 }]
     const linked = [a, { ...b, connections: ['a'] }]
-    expect(includes(territoryField([a, b], nearby, false), center)).toBe(false)
-    expect(includes(territoryField(linked, nearby, false), center)).toBe(true)
-    expect(includes(territoryField(linked, [center], false), center)).toBe(false)
+    expect(includes(territoryField([a, b], nearby, claim.faction_id), center)).toBe(false)
+    const field = territoryField(linked, nearby, claim.faction_id)
+    expect(includes(field, center)).toBe(true)
+    const middle = Math.floor(field.height / 2) * field.width + Math.floor(field.width / 2)
+    expect(field.alpha[middle - 1]).toBeLessThan(field.alpha[middle + 1])
+    expect(includes(territoryField(linked, [center], claim.faction_id), center)).toBe(false)
   })
 
   test('keeps a neutral or hidden star outside tightly packed faction claims after smoothing', () => {
@@ -114,7 +118,7 @@ describe('territory field', () => {
       { id: 'c', x: -100, y: -174 },
     ]
     for (const members of [pair, triangle]) {
-      const field = territoryField(members, [center], false)
+      const field = territoryField(members, [center], 'f1')
       expect(includes(field, center)).toBe(false)
       for (const member of members) expect(includes(field, member)).toBe(true)
     }

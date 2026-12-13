@@ -8,6 +8,7 @@
 // the shared SSE feed cover the whole fleet.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { usePublicClaimPoll, refreshPublicClaims } from '@/lib/usePublicClaimPoll'
 import { useVisiblePoll } from '@/lib/useVisiblePoll'
 import { subscribeToEvents } from '@/lib/sharedEventSource'
 import type {
@@ -519,6 +520,10 @@ export function useIntelData({
   }, [loadAll])
 
   // ── Polling (visibility-aware) ───────────────────────────────────────
+
+  usePublicClaimPoll(enabled && !loading && publicSystems.length > 0, fresh => {
+    setPublicSystems(previous => refreshPublicClaims(previous, fresh))
+  })
 
   useVisiblePoll(() => {
     if (!enabled) return
