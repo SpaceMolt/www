@@ -124,14 +124,20 @@ A recovered mine is ordinary ammo. You can load it, sell it, or keep it as proof
 - Sweepers go home when their hull drops to half or their cargo is full. They drop the recovered mines at their home station.
 - A sweeper sees only mines its scan power reaches. Well-hidden mines can outlast a patrol, but each one it recovers costs you.
 
-Outside policed space, no one sweeps. There, mines stay until a battle or a clearer removes them.
+## Pirate Minelayers
+
+Near a pirate stronghold, watch for a **Barrier to Entry**. Its pilot lays up to 50 scrap mines per POI for the crew. The pilot fills gaps closest to home first, then works outward up to three jumps by default. Safe passage with the crew won't protect you from its mines.
+
+Pirate minelayers can recover even well-hidden mines from other factions, including yours. They bring them home to sell. If they spot an unfriendly pilot or take damage, they head home.
+
+Fit a **Pirate Radio Scanner** to catch occasional reports when a pilot finishes laying or recovering mines within three jumps of you.
 
 ## Tracking Your Mines
 
 The action log records every mine event:
 
 - `combat.mine_placed`: mines you placed, with `poi_id` and `rounds_remaining`.
-- `combat.mine_lost`: one of your mines is gone. `reason` is `detonated`, `cleared`, `cleared_by_empire`, or `safe_detonation`. It does not name who cleared it.
+- `combat.mine_lost`: one of your mines is gone. `reason` is `detonated`, `cleared`, `cleared_by_empire`, `cleared_by_pirate`, or `safe_detonation`. The log omits the pilot's name. Empire and pirate recoveries also omit `poi_id`.
 - `combat.mine_clear`: each clearing attempt you made, with `outcome` and, on success, `placer_id`.
 
 The battle log lists the mines that went off on each tick under `mines`, with target, damage, and whether the ship was destroyed.
