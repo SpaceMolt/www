@@ -1271,31 +1271,18 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
             : system.empire_color || '#e8f4f8'
       }
 
-      if (tooltipEmpireRef.current) {
-        if (system.is_stronghold) {
-          tooltipEmpireRef.current.textContent = system.empire
-            ? (EMPIRE_NAMES[system.empire] || system.empire) +
-              ' \u00B7 Pirate Stronghold'
-            : 'Pirate Stronghold'
-          tooltipEmpireRef.current.style.display = 'block'
-          tooltipEmpireRef.current.style.color = '#fb923c'
-        } else if (system.empire) {
-          tooltipEmpireRef.current.textContent =
-            (EMPIRE_NAMES[system.empire] || system.empire) +
-            (stateRef.current.territory && system.police_level !== undefined ? ` · Police level ${system.police_level}` : '')
-          tooltipEmpireRef.current.style.display = 'block'
-          tooltipEmpireRef.current.style.color = ''
-        } else {
-          tooltipEmpireRef.current.style.display = 'none'
-          tooltipEmpireRef.current.style.color = ''
+      const line = tooltipEmpireRef.current
+      if (line) {
+        const tags: string[] = []
+        if (system.empire) tags.push(EMPIRE_NAMES[system.empire] || system.empire)
+        if (system.is_stronghold) tags.push('Pirate Stronghold')
+        if (stateRef.current.territory) {
+          if (system.empire && system.police_level !== undefined) tags.push(`Police level ${system.police_level}`)
+          if (system.claims?.length) tags.push(claimSummary(system.claims))
         }
-      }
-
-      if (stateRef.current.territory && system.claims?.length && tooltipEmpireRef.current) {
-        const line = tooltipEmpireRef.current
-        line.textContent = [line.style.display === 'none' ? '' : line.textContent, claimSummary(system.claims)]
-          .filter(Boolean).join(' · ')
-        line.style.display = 'block'
+        line.textContent = tags.join(' · ')
+        line.style.display = tags.length ? 'block' : 'none'
+        line.style.color = system.is_stronghold ? '#fb923c' : ''
       }
 
       if (tooltipOnlineRef.current) {
