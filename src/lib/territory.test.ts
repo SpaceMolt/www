@@ -55,6 +55,20 @@ describe('territory field', () => {
     expect(includes(territoryField(linked, [center], false), center)).toBe(false)
   })
 
+  test('keeps a neutral or hidden star outside tightly packed faction claims after smoothing', () => {
+    const pair = [{ id: 'a', x: -170, y: 0, connections: ['b'] }, { id: 'b', x: 170, y: 0 }]
+    const triangle = [
+      { id: 'a', x: 200, y: 0, connections: ['b', 'c'] },
+      { id: 'b', x: -100, y: 174, connections: ['c'] },
+      { id: 'c', x: -100, y: -174 },
+    ]
+    for (const members of [pair, triangle]) {
+      const field = territoryField(members, [center], false)
+      expect(includes(field, center)).toBe(false)
+      for (const member of members) expect(includes(field, member)).toBe(true)
+    }
+  })
+
   test('cuts out a neutral or hidden system, even inside an empire', () => {
     const members = [outer, core, { x: 0, y: 400 }, { x: 0, y: -400 }]
     const field = territoryField(members, [center])

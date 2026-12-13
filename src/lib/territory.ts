@@ -85,6 +85,7 @@ export function territoryField(members: Star[], others: Star[], shadePolice = tr
   }
   const field = new Float32Array(width * height)
   const bridges = lanes.length ? new Float32Array(field.length).fill(-Infinity) : null
+  const clearanceLimits = shadePolice ? null : new Float32Array(field.length)
   const alpha = new Uint8ClampedArray(field.length)
   let center = { x: left, y: top, space: 0 }
   for (let i = 0; i < field.length; i++) {
@@ -106,6 +107,8 @@ export function territoryField(members: Star[], others: Star[], shadePolice = tr
     for (const s of nearby) outside = Math.min(outside, (x - s.x) ** 2 + (y - s.y) ** 2)
     const distance = Math.sqrt(closest), clearance = Math.sqrt(outside)
     field[i] = Math.min(REACH - distance, (clearance - distance) / 2)
+    // Use just over a cell diagonal so all four corners stay outside the claim.
+    if (clearanceLimits) clearanceLimits[i] = clearance - 1.5 * STEP
     const space = Math.min(distance, field[i])
     if (canLabel && space > center.space) center = { x, y, space }
     // Bridge gaps along the lane, leaving room around nonmember stars.
@@ -121,7 +124,7 @@ export function territoryField(members: Star[], others: Star[], shadePolice = tr
     alpha[i] = 16 + level + (level >= 42.5 ? 15 : 0) + (level >= 67.5 ? 15 : 0) + (level >= 90 ? 15 : 0)
   }
 
-  // Round the merged nearest-system cells without moving a border over a star.
+  // Round the merged nearest-system cells.
   const scratch = new Float32Array(field.length)
   const smooth = (src: Float32Array, dst: Float32Array, stride: number) => {
     for (let i = width; i < src.length - width; i++) {
@@ -136,6 +139,10 @@ export function territoryField(members: Star[], others: Star[], shadePolice = tr
     }
     smooth(field, scratch, 1)
     smooth(scratch, field, width)
+  }
+  // Smoothing can close narrow holes around neutral or hidden stars.
+  if (clearanceLimits) {
+    for (let i = 0; i < field.length; i++) field[i] = Math.min(field[i], clearanceLimits[i])
   }
   return { left, top, width, height, alpha, center, rings: contours(field, width, left, top) }
 }
