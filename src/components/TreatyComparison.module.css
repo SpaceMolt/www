@@ -1,0 +1,44 @@
+.panel {
+  margin-top: 0.75rem;
+  padding: 0.8rem;
+  background: rgba(0, 212, 255, 0.035);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  color: var(--chrome-silver);
+  font: 0.8rem/1.6 var(--font-jetbrains), monospace;
+  overflow-wrap: anywhere;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.panel strong {
+  color: var(--star-white);
+}
+
+.controls select {
+  margin-left: 0.5rem;
+  padding: 0.3rem;
+  border: 1px solid var(--hull-grey);
+  background: #08131d;
+  color: var(--plasma-cyan);
+  font: inherit;
+}
+
+.change {
+  margin-top: 0.5rem;
+  border-top: 1px solid rgba(0, 212, 255, 0.12);
+  padding-top: 0.5rem;
+  white-space: pre-wrap;
+}
+
+.change b {
+  display: inline-block;
+  min-width: 5rem;
+}
+
+.old { color: #ff858e; }
+.new { color: var(--bio-green); }

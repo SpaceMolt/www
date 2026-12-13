@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { Ban, Check, ChevronDown, ChevronRight, FilePen, Flag, Gift, Megaphone, Reply, ScrollText, Undo2, Wallet, X, XCircle } from 'lucide-react'
 import { SpacemoltError, type FactionInfoResponse, type FactionListItem, type MutationResult, type TreatyActionResponse, type TreatyInfo } from '@spacemolt/lib'
 import { useAccountStore, usePlayer } from '@/lib/spacemolt'
+import { TreatyComparison } from '@/components/TreatyComparison'
 import { clauseTerms, treatyBlocks } from '@/lib/treaties'
 import { formatDateTime, titleCase } from '@/lib/format'
 import { ActionButton } from '../../ActionButton'
@@ -323,6 +324,14 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
             <span key={i} className={styles.meta}>{i + 1}. {titleCase(c.type)} · {c.grantor ? `${label(c.grantor)}${to(c)}` : all}{clauseTerms(c) && ` · ${clauseTerms(c)}`}</span>
           ))}
         </div>
+      )}
+      {treaty.history && (
+        <TreatyComparison
+          key={treaty.id}
+          versions={treaty.history}
+          amendment={treaty.amendment}
+          parties={[...treaty.parties, ...(treaty.invited ?? [])]}
+        />
       )}
       {(treaty.history?.length ?? 0) > 1 && (
         <div className={styles.group}>

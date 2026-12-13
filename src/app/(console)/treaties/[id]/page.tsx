@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { CalendarClock, ListChecks, ScrollText } from 'lucide-react'
 import { FactionLink } from '@/components/profile/ProfileLink'
+import { TreatyComparison } from '@/components/TreatyComparison'
 import { formatDateTime, titleCase } from '@/lib/format'
 import { ASSETS_URL, SITE_URL } from '@/lib/links'
 import {
@@ -122,6 +123,7 @@ export default async function TreatyPage({ params }: { params: Params }) {
             </li>
           ))}
         </ol>
+        {treaty.versions && <TreatyComparison key={treaty.versions.length} versions={treaty.versions} parties={treaty.parties} />}
       </section>
 
       {treaty.clauses.length > 0 && (
