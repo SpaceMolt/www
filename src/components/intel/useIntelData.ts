@@ -34,6 +34,7 @@ import type { PublicMobileBase } from '@/lib/mobileBases'
 import { activeBattlesByAgent, type ActiveBattleLike } from '@/lib/battle/activeAgentBattles'
 import { TickClock } from '@/lib/transitMotion'
 import { FRONTIER_COLOR } from '@/lib/frontier'
+import { readClaims } from '@/lib/factionClaims'
 import { matchesPlayer } from '@/lib/matchesPlayer'
 
 const GAME_SERVER = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'
@@ -250,6 +251,23 @@ export function buildMinefields(
   return fields
 }
 
+// The server sorts frontier rows by ID. Reuse identical rows so the 20s poll
+// keeps the territory paths cached, but always take fresh agents and fog.
+export function reconcileIntel(previous: IntelMapResponse | null, next: IntelMapResponse): IntelMapResponse {
+  if (previous && JSON.stringify(previous.frontier_systems ?? []) === JSON.stringify(next.frontier_systems ?? [])) {
+    return { ...next, frontier_systems: previous.frontier_systems }
+  }
+  return next
+}
+
+export function reconSystems(publicSystems: IntelMapSystem[], frontier: IntelMapSystem[]) {
+  return [...publicSystems, ...frontier].map((system, index) => ({
+    ...system,
+    empire_color: system.frontier_tier || index >= publicSystems.length ? FRONTIER_COLOR : system.empire_color,
+    claims: readClaims(system.claims),
+  }))
+}
+
 export function useIntelData({
   authHeaders,
   enabled,
@@ -266,10 +284,7 @@ export function useIntelData({
   const [narrowed, setNarrowed] = useState<IntelMapResponse | null>(null)
   // The full snapshot, so a faction filter fogs these systems instead of removing them.
   const systems = useMemo(
-    () => [
-      ...publicSystems.map((system) => (system.frontier_tier ? { ...system, empire_color: FRONTIER_COLOR } : system)),
-      ...(intel?.frontier_systems ?? []).map((system) => ({ ...system, empire_color: FRONTIER_COLOR })),
-    ],
+    () => reconSystems(publicSystems, intel?.frontier_systems ?? []),
     [publicSystems, intel?.frontier_systems],
   )
   // The server's clock, fed from every tick number we see: the 20s snapshot
@@ -356,7 +371,7 @@ export function useIntelData({
     setRateLimited(false)
     setError(null)
     const snapshot: IntelMapResponse = await res.json()
-    setIntel(snapshot)
+    setIntel((prev) => reconcileIntel(prev, snapshot))
     observeTick(snapshot.current_tick)
   }, [noteResponse, observeTick])
 

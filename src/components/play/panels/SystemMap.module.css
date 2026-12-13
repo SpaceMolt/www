@@ -82,22 +82,31 @@
   visibility: hidden;
 }
 
-.viewSwitch {
+.mapControls {
   position: absolute;
   top: 0.6rem;
   left: 50%;
   transform: translateX(-50%);
   z-index: 150;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  transition: top 0.15s ease;
+}
+
+.viewSwitch {
+  display: flex;
   border: 1px solid var(--hull-grey);
   border-radius: 6px;
   overflow: hidden;
   background: rgba(10, 14, 23, 0.85);
-  transition: top 0.15s ease;
 }
 
 /* The action banner covers the top of the panel: sit under it while it shows. */
-:global([data-action-banner]) ~ * .viewSwitch {
+:global([data-action-banner]) ~ * .mapControls {
   top: 3.6rem;
 }
 

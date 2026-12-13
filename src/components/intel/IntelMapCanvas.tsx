@@ -8,6 +8,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useImperativeHandle, useMemo, forwardRef } from 'react'
 import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { visibleOnDarkMap } from '@/lib/stationPresentation'
+import { createTerritoryLayer } from '@/lib/territory'
+import { showMapTooltip } from '@/lib/mapLabels'
+import { claimSummary } from '@/lib/factionClaims'
 import type {
   IntelAgent,
   IntelBattleHeat,
@@ -252,14 +255,15 @@ interface Star {
 
 type Visibility = 'explored' | 'intel' | 'unknown'
 
-function showTooltip(tooltip: HTMLDivElement, x: number, y: number) {
-  const map = tooltip.parentElement!
-  const { offsetWidth: width, offsetHeight: height } = tooltip
-  const left = x + 15 + width > map.clientWidth ? x - width - 15 : x + 15
-  const top = y + 15 + height > map.clientHeight ? y - height - 15 : y + 15
-  tooltip.style.left = Math.max(0, left) + 'px'
-  tooltip.style.top = Math.max(0, top) + 'px'
-  tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+export function systemVisibility(
+  id: string,
+  layers: Pick<IntelLayerState, 'fog' | 'intel'>,
+  explored: ReadonlySet<string>,
+  intel: ReadonlySet<string>,
+): Visibility {
+  if (!layers.fog || explored.has(id)) return 'explored'
+  if (layers.intel && intel.has(id)) return 'intel'
+  return 'unknown'
 }
 
 export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasProps>(
@@ -481,12 +485,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
       [worldToScreen],
     )
 
-    const visibilityOf = useCallback((systemId: string): Visibility => {
-      if (!layersRef.current.fog) return 'explored'
-      if (exploredRef.current.has(systemId)) return 'explored'
-      if (layersRef.current.intel && intelRef.current.has(systemId)) return 'intel'
-      return 'unknown'
-    }, [])
+    const visibilityOf = useCallback((id: string) =>
+      systemVisibility(id, layersRef.current, exploredRef.current, intelRef.current), [])
 
     // ── Star generation ────────────────────────────────────────────────
 
@@ -508,6 +508,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     }, [])
 
     // ── Rendering ──────────────────────────────────────────────────────
+
+    const drawTerritory = useMemo(createTerritoryLayer, [])
 
     const drawStarfield = useCallback((ctx: CanvasRenderingContext2D) => {
       const canvas = canvasRef.current
@@ -818,6 +820,9 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
 
         drawStarfield(ctx)
         drawGrid(ctx)
+        if (layersRef.current.territory) {
+          drawTerritory(ctx, allSystems, worldToScreen, s.zoom, (system) => visibilityOf(system.id) !== 'unknown')
+        }
 
         // Connections — dimmed when either endpoint is unknown under fog
         const byId = systemsByIdRef.current
@@ -965,7 +970,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           }
 
           const systemColor = vis === 'unknown' ? UNKNOWN_COLOR : system.empire_color || DEFAULT_COLOR
-          const color = systemColor
+          const claimed = layersRef.current.territory && vis !== 'unknown' && system.claims?.length
+          const color = claimed && systemColor === DEFAULT_COLOR ? '#b8d3e1' : systemColor
           const outerRing = layersRef.current.mines && minefieldsRef.current.get(system.id)?.at(-1)
           const mineRadius = outerRing ? nr * outerRing.radius : 0
 
@@ -998,6 +1004,13 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             ctx.fill()
           }
 
+          // Separate the node and its name from the stripes of overlapping claims.
+          if (claimed) {
+            ctx.fillStyle = '#050810'
+            ctx.beginPath()
+            ctx.arc(pos.x, pos.y, nr * (isHovered ? 1.5 : 1) + 1, 0, Math.PI * 2)
+            ctx.fill()
+          }
           if (vis === 'intel') {
             // Faction intel only — dashed outline, muted fill, never visited
             ctx.fillStyle = color + '55'
@@ -1117,6 +1130,11 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             ctx.fillStyle =
               vis === 'intel' ? 'rgba(168, 197, 214, 0.55)' : 'rgba(168, 197, 214, 0.9)'
             const labelOffset = mineRadius ? mineRadius + (isSelected ? 8 : 4) : nr + 8
+            if (claimed) {
+              ctx.strokeStyle = '#050810'
+              ctx.lineWidth = 3
+              ctx.strokeText(system.name, pos.x, pos.y + labelOffset)
+            }
             ctx.fillText(system.name, pos.x, pos.y + labelOffset)
           }
         }
@@ -1127,6 +1145,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
       [
         drawStarfield,
         drawGrid,
+        drawTerritory,
         drawTrails,
         drawMobileBases,
         drawTransits,
@@ -1170,6 +1189,11 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           if (vis === 'explored' && layersRef.current.fog) tags.push('Explored')
           if (vis === 'intel') tags.push('Faction intel')
           if (vis === 'unknown') tags.push('No intel')
+          const claims = vis === 'unknown' ? '' : claimSummary(system.claims)
+          if (claims) tags.push(claims)
+          if (layersRef.current.territory && vis !== 'unknown' && system.police_level !== undefined) {
+            tags.push(`Police level ${system.police_level}`)
+          }
           if (system.frontier_tier) tags.push(`Frontier tier ${system.frontier_tier}`)
           if (agentsHere && agentsHere.length > 0) {
             tags.push(`${agentsHere.length} agent${agentsHere.length === 1 ? '' : 's'}`)
@@ -1184,7 +1208,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           if (tooltipTags.textContent !== text) tooltipTags.textContent = text
           tooltipTags.style.display = tags.length ? 'block' : 'none'
         }
-        showTooltip(tooltip, mx, my)
+        showMapTooltip(tooltip, mx, my, styles.tooltipVisible)
       },
       [visibilityOf],
     )
@@ -1210,17 +1234,16 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           : status
         tooltipTagsRef.current.style.display = 'block'
       }
-      showTooltip(tooltip, mx, my)
+      showMapTooltip(tooltip, mx, my, styles.tooltipVisible)
     }, [])
 
-    // Recheck the map edges after React adds or removes faction rows.
+    // Fog, chart updates and keyboard toggles can change a stationary tooltip.
     useLayoutEffect(() => {
       const { hoveredSystem, hoveredMobileBase } = stateRef.current
-      if (tooltipRef.current && (hoveredSystem || hoveredMobileBase)) {
-        const { x, y } = tooltipPoint.current
-        showTooltip(tooltipRef.current, x, y)
-      }
-    }, [tooltipRings])
+      const { x, y } = tooltipPoint.current
+      if (hoveredSystem) updateTooltip(systemsById.get(hoveredSystem.id) ?? null, x, y)
+      else if (tooltipRef.current && hoveredMobileBase) showMapTooltip(tooltipRef.current, x, y, styles.tooltipVisible)
+    }, [tooltipRings, systemsById, layers, exploredSystems, intelSystems, updateTooltip])
 
     // ── View controls ──────────────────────────────────────────────────
 

@@ -315,8 +315,8 @@
 }
 
 @media (max-width: 768px) {
-  .sidebar {
-    width: 230px;
+  .sidebar:not(.sidebarCollapsed) {
+    width: min(230px, 100vw - 124px);
   }
 }
 

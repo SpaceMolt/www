@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useCallback, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useCallback, useMemo, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   UserCircle, Search, Skull, Swords, Crosshair, Rocket, Coins, Flag, Hammer,
@@ -25,6 +25,12 @@ import { mobileBaseLabel, mobileBaseStatus, type PublicMobileBase } from '@/lib/
 import { layoutMobileBaseMarkers, mobileBaseColor, mobileBaseMarkerAt } from './mobileBaseMarkers'
 import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { FRONTIER_COLOR } from '@/lib/frontier'
+import { createTerritoryLayer } from '@/lib/territory'
+import { drawSystemLabel, showMapTooltip, type LabelBox } from '@/lib/mapLabels'
+import { claimSummary, readClaims, type FactionClaim } from '@/lib/factionClaims'
+import { FactionClaims } from './map/FactionClaims'
+import { TerritoryToggle } from './map/TerritoryToggle'
+import { TerritoryLegend } from './map/TerritoryLegend'
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -35,6 +41,8 @@ interface SystemData {
   y: number
   empire?: string
   empire_color?: string
+  police_level?: number
+  claims?: FactionClaim[]
   is_home?: boolean
   is_stronghold?: boolean
   has_station?: boolean
@@ -131,6 +139,15 @@ const ZOOM_EASE_FACTOR = 0.15
 const PAN_EASE_FACTOR = 0.12
 const URL_UPDATE_DELAY = 300
 const DEFAULT_ZOOM = 0.08
+
+// Scale the entire cached formation, including the gaps between ships.
+export function publicMapScale(zoom: number) {
+  return {
+    traffic: Math.min(1, Math.max(0.38, (1 + zoom * 8.5) / TRANSIT_DOT_RADIUS)),
+    markers: Math.min(1, Math.max(0.35, 0.3 + zoom * 4.2)),
+    counts: zoom >= 0.185,
+  }
+}
 
 const TRAVEL_PATH_COLORS = [
   '#ff6b6b', // red
@@ -261,11 +278,17 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
   const scrollHintTimerRef = useRef<ReturnType<typeof setTimeout>>(null)
   const travelTrackerRef = useRef<HTMLDivElement>(null)
   const searchContainerRef = useRef<HTMLDivElement>(null)
+  const [territory, setTerritory] = useState(false)
+  const [hasClaims, setHasClaims] = useState(false)
+  const [selectedClaims, setSelectedClaims] = useState<FactionClaim[]>()
+  const drawTerritory = useMemo(createTerritoryLayer, [])
 
   // Mutable state refs (not React state -- canvas animation loop manages these)
   const stateRef = useRef({
+    territory: false,
     mapData: null as MapData | null,
     systemsById: new Map<string, SystemData>(),
+    pointer: null as { x: number; y: number } | null,
     hoveredSystem: null as SystemData | null,
     hoveredMobileBase: null as PublicMobileBase | null,
     selectedSystem: null as SystemData | null,
@@ -690,7 +713,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
   )
 
   const drawPublicTransits = useCallback(
-    (ctx: CanvasRenderingContext2D) => {
+    (ctx: CanvasRenderingContext2D, scale: number) => {
       const s = stateRef.current
       if (!s.mapData || s.publicTransitPresentation.displayed.length === 0) return
 
@@ -719,7 +742,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         const formation = publicTransitFormation(transit.count)
         const halfForward = ((formation.rows - 1) * FLEET_DOT_SPACING) / 2 + TRANSIT_DOT_RADIUS
         const halfSide = ((formation.columns - 1) * FLEET_DOT_SPACING) / 2 + TRANSIT_DOT_RADIUS
-        const cullRadius = Math.hypot(halfForward, halfSide) + TRANSIT_GLOW_RADIUS
+        const cullRadius = (Math.hypot(halfForward, halfSide) + TRANSIT_GLOW_RADIUS) * scale
         const canvas = canvasRef.current
         if (
           !canvas ||
@@ -753,7 +776,8 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         ctx.globalAlpha = opacity
         ctx.translate(x, y)
         ctx.rotate(Math.atan2(dy, dx))
-        ctx.stroke(formationPath)
+        ctx.scale(scale, scale)
+        if (scale > 0.7) ctx.stroke(formationPath)
         ctx.fill(formationPath)
         ctx.restore()
         if (formation.overflowCount > 0) {
@@ -765,7 +789,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           ctx.fillText(
             `+${formation.overflowCount.toLocaleString()}`,
             x,
-            y + Math.hypot(halfForward, halfSide) + 6,
+            y + Math.hypot(halfForward, halfSide) * scale + 6,
           )
           ctx.restore()
         }
@@ -894,13 +918,22 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
 
       drawStarfield(ctx)
       drawGrid(ctx)
+      if (s.territory) drawTerritory(ctx, s.mapData.systems, worldToScreen, s.zoom)
+      const scale = publicMapScale(s.zoom)
+      const labelBoxes: LabelBox[] | null = s.zoom > 0.15 ? [] : null
 
       // Draw connections as one path: each edge once, one stroke call.
       ctx.strokeStyle = LINE_COLOR
-      ctx.lineWidth = 1.5
+      ctx.lineWidth = Math.max(1, 1.5 * scale.markers)
       ctx.beginPath()
       for (const system of s.mapData.systems) {
         const pos1 = worldToScreen(system.x, system.y)
+        if (labelBoxes && pos1.x >= 0 && pos1.x <= canvas.clientWidth && pos1.y >= 0 && pos1.y <= canvas.clientHeight) {
+          labelBoxes.push({ ...pos1, halfWidth: system.is_home ? 22 : 10 })
+          if (scale.counts && system.online > 0) {
+            labelBoxes.push({ x: pos1.x, y: pos1.y - (system.is_home ? 33 : 19), halfWidth: 15 })
+          }
+        }
         for (const connId of system.connections) {
           const connSystem = s.systemsById.get(connId)
           if (!connSystem) continue
@@ -919,13 +952,15 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         return system && worldToScreen(system.x, system.y)
       })
 
-      // Draw travel paths (above connections, below nodes)
+      // Moving traffic stays readable at every zoom, below route and system markers.
+      drawPublicTransits(ctx, scale.traffic)
       drawTravelPaths(ctx)
 
       // Draw nodes
       for (const system of s.mapData.systems) {
         const pos = worldToScreen(system.x, system.y)
-        const color = system.empire_color || DEFAULT_COLOR
+        const claimed = s.territory && system.claims?.length
+        const color = system.empire_color || (claimed ? '#b8d3e1' : DEFAULT_COLOR)
         const isHovered =
           s.hoveredSystem && s.hoveredSystem.id === system.id
         const isSelected =
@@ -933,34 +968,6 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         const hasPlayers = system.online > 0
         const isHomeSystem = system.is_home === true
         const isStronghold = system.is_stronghold === true
-
-        // Pulsing glow for systems with online players
-        if (hasPlayers) {
-          const pulsePhase =
-            ((s.animationTime * 0.002 + system.x * 0.001) %
-              (Math.PI * 2))
-          const pulseScale = 1 + Math.sin(pulsePhase) * 0.3
-          const pulseAlpha = 0.3 + Math.sin(pulsePhase) * 0.15
-
-          const glowRadius = NODE_RADIUS * 3 * pulseScale
-          const gradient = ctx.createRadialGradient(
-            pos.x,
-            pos.y,
-            0,
-            pos.x,
-            pos.y,
-            glowRadius,
-          )
-          gradient.addColorStop(
-            0,
-            `rgba(45, 212, 191, ${pulseAlpha})`,
-          )
-          gradient.addColorStop(1, 'rgba(45, 212, 191, 0)')
-          ctx.fillStyle = gradient
-          ctx.beginPath()
-          ctx.arc(pos.x, pos.y, glowRadius, 0, Math.PI * 2)
-          ctx.fill()
-        }
 
         // Selected system highlight
         if (isSelected) {
@@ -1057,12 +1064,12 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         }
 
         // Node
-        const nodeRadius = isHomeSystem ? NODE_RADIUS * 1.6 : NODE_RADIUS
+        const nodeRadius = NODE_RADIUS * scale.markers * (isHomeSystem ? 1.6 : 1)
         const hoverScale = isHovered ? 1.5 : 1.0
         // Outermost ring this system draws below, so the battle indicator can clear it.
         const markerRadius =
           nodeRadius * hoverScale +
-          (isHomeSystem ? 12 : system.has_station ? 3 : 0)
+          (isHomeSystem ? 12 : system.has_station ? 3 : 0) * scale.markers
         ctx.fillStyle =
           isStronghold && !system.empire ? '#f97316' : color
         ctx.beginPath()
@@ -1074,16 +1081,21 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           Math.PI * 2,
         )
         ctx.fill()
+        if (s.territory) {
+          ctx.lineWidth = claimed ? 1.5 : 1
+          ctx.strokeStyle = '#050810'
+          ctx.stroke()
+        }
 
         // Home system outer rings (capitals — extra prominent)
         if (isHomeSystem) {
           ctx.strokeStyle = color
-          ctx.lineWidth = 2.5
+          ctx.lineWidth = 2.5 * scale.markers
           ctx.beginPath()
           ctx.arc(
             pos.x,
             pos.y,
-            nodeRadius * hoverScale + 4,
+            nodeRadius * hoverScale + 4 * scale.markers,
             0,
             Math.PI * 2,
           )
@@ -1095,7 +1107,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           ctx.arc(
             pos.x,
             pos.y,
-            nodeRadius * hoverScale + 8,
+            nodeRadius * hoverScale + 8 * scale.markers,
             0,
             Math.PI * 2,
           )
@@ -1107,7 +1119,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           ctx.arc(
             pos.x,
             pos.y,
-            nodeRadius * hoverScale + 12,
+            nodeRadius * hoverScale + 12 * scale.markers,
             0,
             Math.PI * 2,
           )
@@ -1123,7 +1135,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           ctx.arc(
             pos.x,
             pos.y,
-            nodeRadius * hoverScale + 3,
+            nodeRadius * hoverScale + 3 * scale.markers,
             0,
             Math.PI * 2,
           )
@@ -1177,29 +1189,23 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           ctx.stroke()
         }
 
-        // Bright center
-        ctx.fillStyle = '#ffffff'
-        ctx.beginPath()
-        ctx.arc(
-          pos.x,
-          pos.y,
-          nodeRadius * 0.35 * hoverScale,
-          0,
-          Math.PI * 2,
-        )
-        ctx.fill()
-
-        // Player count badge
+        // A steady center marks occupied systems. The tooltip always has the count.
         if (hasPlayers) {
+          ctx.fillStyle = '#ffffff'
+          ctx.beginPath()
+          ctx.arc(pos.x, pos.y, nodeRadius * 0.4 * hoverScale, 0, Math.PI * 2)
+          ctx.fill()
+        }
+        if (hasPlayers && scale.counts && !isHovered) {
           const countText = system.online.toString()
           ctx.font = 'bold 11px "JetBrains Mono", monospace'
           const textWidth = ctx.measureText(countText).width
           const badgeWidth = Math.max(textWidth + 8, 18)
           const badgeHeight = 14
           const badgeX = pos.x
-          const badgeY = pos.y + NODE_RADIUS + 10
+          const badgeY = pos.y - markerRadius - 11
 
-          ctx.fillStyle = 'rgba(200, 200, 200, 0.9)'
+          ctx.fillStyle = 'rgba(9, 22, 34, 0.94)'
           ctx.beginPath()
           ctx.roundRect(
             badgeX - badgeWidth / 2,
@@ -1210,36 +1216,37 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           )
           ctx.fill()
 
-          ctx.fillStyle = '#050810'
+          ctx.strokeStyle = '#416178'
+          ctx.lineWidth = 1
+          ctx.stroke()
+          ctx.fillStyle = '#a9ebf4'
           ctx.textAlign = 'center'
           ctx.textBaseline = 'middle'
           ctx.fillText(countText, badgeX, badgeY)
         }
 
         // System name label
-        if (s.zoom > 0.15 || isHovered) {
-          ctx.font = isHovered
-            ? 'bold 14px "Space Grotesk", sans-serif'
-            : '13px "Space Grotesk", sans-serif'
+        if (labelBoxes && !isHovered) {
+          drawSystemLabel(ctx, system, pos, labelBoxes)
+        } else if (isHovered) {
+          ctx.font = 'bold 14px "Space Grotesk", sans-serif'
           ctx.textAlign = 'center'
           ctx.textBaseline = 'top'
-          ctx.fillStyle = isHovered
-            ? '#ffffff'
-            : 'rgba(168, 197, 214, 0.9)'
-          const labelY = hasPlayers
-            ? pos.y + NODE_RADIUS + 22
-            : pos.y + NODE_RADIUS + 8
+          ctx.fillStyle = '#ffffff'
+          const labelY = pos.y + markerRadius + 5
+          if (s.territory) {
+            ctx.strokeStyle = '#050810'
+            ctx.lineWidth = 3
+            ctx.strokeText(system.name, pos.x, labelY)
+          }
           ctx.fillText(system.name, pos.x, labelY)
         }
       }
 
-      // Draw anonymous live traffic above the systems, then tracked-player
-      // arrival pings above everything.
-      drawPublicTransits(ctx)
       drawMobileBases(ctx)
       drawTravelPings(ctx)
     },
-    [drawStarfield, drawGrid, drawTravelPaths, drawPublicTransits, drawMobileBases, drawTravelPings, worldToScreen],
+    [drawStarfield, drawGrid, drawTerritory, drawTravelPaths, drawPublicTransits, drawMobileBases, drawTravelPings, worldToScreen],
   )
 
   // ── Tooltip ────────────────────────────────────────────────────────
@@ -1262,23 +1269,18 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
             : system.empire_color || '#e8f4f8'
       }
 
-      if (tooltipEmpireRef.current) {
-        if (system.is_stronghold) {
-          tooltipEmpireRef.current.textContent = system.empire
-            ? (EMPIRE_NAMES[system.empire] || system.empire) +
-              ' \u00B7 Pirate Stronghold'
-            : 'Pirate Stronghold'
-          tooltipEmpireRef.current.style.display = 'block'
-          tooltipEmpireRef.current.style.color = '#fb923c'
-        } else if (system.empire) {
-          tooltipEmpireRef.current.textContent =
-            EMPIRE_NAMES[system.empire] || system.empire
-          tooltipEmpireRef.current.style.display = 'block'
-          tooltipEmpireRef.current.style.color = ''
-        } else {
-          tooltipEmpireRef.current.style.display = 'none'
-          tooltipEmpireRef.current.style.color = ''
+      const line = tooltipEmpireRef.current
+      if (line) {
+        const tags: string[] = []
+        if (system.empire) tags.push(EMPIRE_NAMES[system.empire] || system.empire)
+        if (system.is_stronghold) tags.push('Pirate Stronghold')
+        if (stateRef.current.territory) {
+          if (system.empire && system.police_level !== undefined) tags.push(`Police level ${system.police_level}`)
+          if (system.claims?.length) tags.push(claimSummary(system.claims))
         }
+        line.textContent = tags.join(' · ')
+        line.style.display = tags.length ? 'block' : 'none'
+        line.style.color = system.is_stronghold ? '#fb923c' : ''
       }
 
       if (tooltipOnlineRef.current) {
@@ -1300,9 +1302,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         }
       }
 
-      tooltip.style.left = mx + 15 + 'px'
-      tooltip.style.top = my + 15 + 'px'
-      tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+      showMapTooltip(tooltip, mx, my, styles.tooltipVisible)
     },
     [],
   )
@@ -1336,12 +1336,30 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
       }
       if (tooltipBattleRef.current) tooltipBattleRef.current.style.display = 'none'
 
-      tooltip.style.left = mx + 15 + 'px'
-      tooltip.style.top = my + 15 + 'px'
-      tooltip.className = `${styles.tooltip} ${styles.tooltipVisible}`
+      showMapTooltip(tooltip, mx, my, styles.tooltipVisible)
     },
     [],
   )
+
+  const refreshHover = useCallback(() => {
+    const s = stateRef.current
+    if (!s.pointer || s.isDragging) return
+    const { x, y } = s.pointer
+    const base = findMobileBaseAt(x, y)
+    const system = base ? null : findSystemAt(x, y)
+    if (system !== s.hoveredSystem || base?.base_id !== s.hoveredMobileBase?.base_id) {
+      s.hoveredSystem = system
+      s.hoveredMobileBase = base
+      render()
+    }
+    if (base) updateMobileBaseTooltip(base, x, y)
+    else updateTooltip(system, x, y)
+  }, [findMobileBaseAt, findSystemAt, render, updateMobileBaseTooltip, updateTooltip])
+
+  useEffect(() => {
+    stateRef.current.territory = territory
+    refreshHover()
+  }, [territory, refreshHover])
 
   // ── POI Panel ──────────────────────────────────────────────────────
 
@@ -1351,6 +1369,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
       panel.className = styles.poiPanel
     }
     stateRef.current.selectedSystem = null
+    setSelectedClaims(undefined)
   }, [])
 
   const renderEmptyState = useCallback(
@@ -1658,6 +1677,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     async (system: SystemData) => {
       const s = stateRef.current
       s.selectedSystem = system
+      setSelectedClaims(system.claims)
 
       if (poiPanelTitleRef.current) {
         poiPanelTitleRef.current.textContent = system.name
@@ -2119,8 +2139,10 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         ])
         const data: MapData = await mapResponse.json()
         for (const system of data.systems) {
+          system.claims = readClaims(system.claims)
           if (system.frontier_tier) system.empire_color = FRONTIER_COLOR
         }
+        setHasClaims(data.systems.some(system => system.claims?.length))
 
         // Faction outposts are local holdings, not galaxy-scale landmarks.
         try {
@@ -2167,6 +2189,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         s.mapData = data
         s.systemsById = new Map(data.systems.map((system) => [system.id, system]))
 
+        refreshHover()
         updateStats(data)
         if (loadingRef.current)
           loadingRef.current.style.display = 'none'
@@ -2211,6 +2234,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         )
         const activityData = await response.json()
         mergeActivityInto(s.mapData, activityData)
+        refreshHover()
         updateStats(s.mapData)
         render(ctx)
       } catch {
@@ -2294,6 +2318,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     }
 
     function onMouseMove(e: MouseEvent) {
+      s.pointer = toCanvas(e.clientX, e.clientY)
       if (s.isDragging) {
         const dx = e.clientX - s.dragStart.x
         const dy = e.clientY - s.dragStart.y
@@ -2303,16 +2328,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         s.targetViewY = s.viewY
         render(ctx)
       } else {
-        const pos = toCanvas(e.clientX, e.clientY)
-        const base = findMobileBaseAt(pos.x, pos.y)
-        const system = base ? null : findSystemAt(pos.x, pos.y)
-        if (system !== s.hoveredSystem || base?.base_id !== s.hoveredMobileBase?.base_id) {
-          s.hoveredSystem = system
-          s.hoveredMobileBase = base
-          render(ctx)
-        }
-        if (base) updateMobileBaseTooltip(base, pos.x, pos.y)
-        else updateTooltip(system, pos.x, pos.y)
+        refreshHover()
       }
     }
 
@@ -2343,6 +2359,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
 
     function onMouseLeave() {
       s.isDragging = false
+      s.pointer = null
       s.hoveredSystem = null
       s.hoveredMobileBase = null
       if (tooltipRef.current) {
@@ -2593,11 +2610,10 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     generateStars,
     handleActivityEvent,
     parseUrlState,
+    refreshHover,
     render,
     router,
     showPOIPanel,
-    updateMobileBaseTooltip,
-    updateTooltip,
     updateUrlState,
   ])
 
@@ -2605,8 +2621,10 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
 
   return (
     <div ref={containerRef} className={fullPage ? styles.mapPage : styles.mapEmbed}>
-      {/* Title chip (fullPage only) */}
-      {fullPage && <div className={styles.titleChip}>Galaxy Map</div>}
+      <div className={styles.mapTools}>
+        {fullPage && <div className={styles.titleChip}>Galaxy Map</div>}
+        <TerritoryToggle enabled={territory} onChange={setTerritory} />
+      </div>
 
       {/* Control hint (fullPage only) */}
       {fullPage && (
@@ -2710,6 +2728,11 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           <div className={styles.legendHex} />
           <span className={styles.legendLabel}>Mobile Base</span>
         </div>
+        <div className={styles.legendItem}>
+          <div className={styles.trafficDots} />
+          <span className={styles.legendLabel}>Lane traffic</span>
+        </div>
+        {territory && <TerritoryLegend inline hasClaims={hasClaims} />}
         </div>
         )}
       </div>
@@ -2927,6 +2950,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
                 ref={poiPanelEmpireRef}
                 className={styles.poiPanelEmpire}
               />
+              <FactionClaims claims={selectedClaims} />
               <div
                 ref={poiPanelTagsRef}
                 className={styles.poiPanelTags}

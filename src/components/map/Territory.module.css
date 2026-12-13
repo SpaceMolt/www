@@ -1,0 +1,114 @@
+.claimKey {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+  font-size: 0.65rem;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.claimKey span::before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 1rem;
+  height: 0.65rem;
+  margin-right: 0.4rem;
+  border: 1px dashed var(--plasma-cyan);
+  background: rgba(0, 212, 255, 0.2);
+  border-radius: 2px;
+}
+
+.claimKey span + span::before {
+  background: repeating-linear-gradient(135deg, #67c8ea 0 3px, #e9aa56 3px 6px);
+  border-color: var(--chrome-silver);
+}
+
+.claims {
+  margin-block: 0.5rem;
+  font: 500 0.75rem/1.6 var(--font-jetbrains), monospace;
+  color: var(--chrome-silver);
+  overflow-wrap: anywhere;
+  max-height: 8rem;
+  overflow-y: auto;
+}
+
+.claims strong {
+  display: block;
+  text-transform: uppercase;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.65rem;
+  font: 600 0.72rem var(--font-jetbrains), monospace;
+  color: var(--chrome-silver);
+  background: rgba(10, 14, 23, 0.92);
+  border: 1px solid var(--hull-grey);
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.toggle:hover, .toggle[aria-pressed='true'] {
+  color: var(--plasma-cyan);
+  border-color: var(--plasma-cyan);
+  background: #072938;
+}
+
+.legend, .inline {
+  font: 500 0.65rem var(--font-jetbrains), monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--chrome-silver);
+  pointer-events: none;
+}
+
+.legend {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 95;
+  background: rgba(10, 14, 23, 0.9);
+  border: 1px solid var(--hull-grey);
+  border-radius: 6px;
+  padding: 0.65rem 0.8rem;
+}
+
+.inline {
+  margin-top: 0.6rem;
+  border-top: 1px solid var(--dim-grey);
+  padding-top: 0.6rem;
+}
+
+.scale {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(1.8rem, 1fr));
+  gap: 3px;
+  margin-top: 0.4rem;
+  letter-spacing: normal;
+  text-align: center;
+}
+
+.sample {
+  display: block;
+  background: var(--warning-yellow);
+  height: 6px;
+  margin-bottom: 0.2rem;
+  border-radius: 1px;
+}
+
+@container (max-width: 230px) {
+  .legend {
+    left: 0.4rem;
+    bottom: 13rem;
+    padding: 0.4rem;
+  }
+  .scale {
+    grid-template-columns: repeat(4, 1.35rem);
+  }
+}

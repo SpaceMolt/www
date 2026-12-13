@@ -23,6 +23,7 @@
   flex: 1;
   min-width: 0;
   position: relative;
+  container-type: inline-size;
 }
 
 /* Above the zoom stack (3 x 36px buttons + 2 x 4px gaps), same as the public map. */

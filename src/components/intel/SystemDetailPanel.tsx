@@ -18,6 +18,7 @@ import {
 import type {
   IntelAgent,
   IntelEntryResource,
+  IntelMapSystem,
   IntelSystemDetailResponse,
   IntelSystemPoi,
   Minefield,
@@ -27,6 +28,7 @@ import type {
 import { titleCase } from '@/lib/format'
 import { mobileBaseLabel, mobileBaseStatus, type PublicMobileBase } from '@/lib/mobileBases'
 import { factionHref, playerHref } from '@/components/profile/ProfileLink'
+import { FactionClaims } from '@/components/map/FactionClaims'
 import { useTranslation } from '@/i18n'
 import { minefieldRings, MinefieldSummary } from './IntelMapCanvas'
 import styles from './SystemDetailPanel.module.css'
@@ -36,7 +38,8 @@ const MARKET_ROW_LIMIT = 15
 
 interface SystemDetailPanelProps {
   systemId: string
-  systemName?: string
+  mapSystem?: IntelMapSystem
+  showClaims: boolean
   minefield?: Minefield
   authHeaders: () => Promise<Record<string, string>>
   /** Owned agents currently in this system (from the fleet snapshot) */
@@ -316,7 +319,8 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
 
 export function SystemDetailPanel({
   systemId,
-  systemName,
+  mapSystem,
+  showClaims,
   minefield,
   authHeaders,
   agentsInSystem,
@@ -367,7 +371,7 @@ export function SystemDetailPanel({
     <div className={styles.panel}>
       <div className={styles.panelHeader}>
         <div>
-          <div className={styles.panelTitle}>{detail?.system.name || systemName || systemId}</div>
+          <div className={styles.panelTitle}>{detail?.system.name || mapSystem?.name || systemId}</div>
           {detail?.system.empire && (
             <div className={styles.panelSub}>{titleCase(detail.system.empire)}</div>
           )}
@@ -421,6 +425,8 @@ export function SystemDetailPanel({
                 </span>
               </div>
             )}
+
+            {showClaims && <FactionClaims claims={detail.system.claims ?? mapSystem?.claims} />}
 
             {minefield && (
               <section className={styles.section}>

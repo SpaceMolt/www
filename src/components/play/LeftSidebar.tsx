@@ -30,18 +30,17 @@ import {
   useCargo,
   useCommandMutation,
   useLocationState,
-  useMap,
   useModules,
   usePendingAction,
   usePlayer,
   usePoi,
   useShip,
-  useSystem,
 } from '@/lib/spacemolt'
+import { FactionClaims } from '@/components/map/FactionClaims'
 import { usePlay } from './PlayProvider'
 import { ProgressBar } from './ProgressBar'
 import { transitDestination, useTransitClock } from './TravelProgress'
-import type { GalaxyPanelHandle, MapSystemData, PlannedRoute } from './panels/GalaxyPanel'
+import type { GalaxyPanelHandle, MapSystemData, PilotMap, PlannedRoute } from './panels/GalaxyPanel'
 import { findRoute, jumpEstimateMs, travelEstimateMs, travelSpeed } from './routeWalk'
 import { useLoop } from './loop/useLoopRunner'
 import { rememberPois } from './loop/loopPlan'
@@ -87,6 +86,7 @@ export function hasMineableResources(
 }
 
 interface LeftSidebarProps {
+  pilotMap: PilotMap
   galaxyRef: RefObject<GalaxyPanelHandle | null>
   exploreSystem: MapSystemData | null
   onExploreSystemChange: (system: MapSystemData | null) => void
@@ -275,7 +275,7 @@ function ScanResultModal({ scan, onClose }: { scan: ScanResponse; onClose: () =>
   )
 }
 
-export function LeftSidebar({ galaxyRef, exploreSystem, onExploreSystemChange, plannedRoute, onPlannedRouteChange, activeTab, onTabChange, autoTravelActive, onHighlightedSystemsChange, navRef, onMapViewChange, mobileOpen = false, onMobileClose }: LeftSidebarProps) {
+export function LeftSidebar({ pilotMap, galaxyRef, exploreSystem, onExploreSystemChange, plannedRoute, onPlannedRouteChange, activeTab, onTabChange, autoTravelActive, onHighlightedSystemsChange, navRef, onMapViewChange, mobileOpen = false, onMobileClose }: LeftSidebarProps) {
   const store = useAccountStore()
   const { uiStore } = usePlay()
   const mutate = useCommandMutation()
@@ -284,7 +284,9 @@ export function LeftSidebar({ galaxyRef, exploreSystem, onExploreSystemChange, p
   const modules = useModules()
   const location = useLocationState()
   const pendingAction = usePendingAction()
-  const systemQuery = useSystem()
+  const system = pilotMap.current
+  const systems = pilotMap.data?.systemsById
+  const exploreClaims = exploreSystem && systems?.get(exploreSystem.id)?.claims
   const poiQuery = usePoi()
   const [expandedPoi, setExpandedPoi] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
@@ -296,7 +298,6 @@ export function LeftSidebar({ galaxyRef, exploreSystem, onExploreSystemChange, p
   const services = useStationServices()
   const fitted = useFittedModules()
   const loop = useLoop()
-  const { data: galaxyMap } = useMap()
 
   // Intel state
   const [intelLevel, setIntelLevel] = useState<number>(0)
@@ -385,9 +386,6 @@ export function LeftSidebar({ galaxyRef, exploreSystem, onExploreSystemChange, p
       galaxyRef.current?.panToSystem(mapSys.id)
     }
   }, [galaxyRef, onExploreSystemChange, onTabChange, onHighlightedSystemsChange])
-
-  const systemData = systemQuery.data
-  const system = systemData && 'system' in systemData ? systemData.system : undefined
 
   // Remember every visited system's POIs so Autopilot can target them from anywhere, and its suns for the telescope.
   useEffect(() => {
@@ -683,6 +681,7 @@ export function LeftSidebar({ galaxyRef, exploreSystem, onExploreSystemChange, p
                   <span className={styles.dockedBadge}>Docked</span>
                 )}
               </div>
+              <FactionClaims claims={pilotMap.currentClaims ?? systems?.get(system.id)?.claims} />
               {poi && (
                 <div className={styles.currentPoiBlock}>
                   <div className={styles.currentPoi}>
@@ -1088,10 +1087,11 @@ export function LeftSidebar({ galaxyRef, exploreSystem, onExploreSystemChange, p
               {exploreSystem.is_stronghold && (
                 <span className={styles.detailTagDanger}>Pirate Stronghold</span>
               )}
-              {!exploreSystem.empire && !exploreSystem.is_stronghold && (
+              {!exploreSystem.empire && !exploreSystem.is_stronghold && !exploreClaims?.length && (
                 <span className={styles.detailTag}>Neutral Space</span>
               )}
             </div>
+            <FactionClaims claims={exploreClaims} />
             <button
               className={styles.plotCourseBtn}
               onClick={handlePlotCourse}
@@ -1168,7 +1168,7 @@ export function LeftSidebar({ galaxyRef, exploreSystem, onExploreSystemChange, p
                         }}
                       >
                         <Globe size={12} />
-                        <span className={styles.connectionName}>{connSys?.name || galaxyMap?.system(connId)?.name || formatLabel(connId)}</span>
+                        <span className={styles.connectionName}>{connSys?.name || systems?.get(connId)?.name || formatLabel(connId)}</span>
                       </button>
                     )
                   })}

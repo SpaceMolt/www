@@ -1,9 +1,50 @@
 import { describe, expect, it } from 'bun:test'
-import { buildMinefields, groupPrizesBySystem, loadRoutes, matchRoutes, rememberRoutes, resolveFaction } from './useIntelData'
-import type { IntelAgent, PrizeRecovery } from '@/lib/intelTypes'
+import { buildMinefields, groupPrizesBySystem, loadRoutes, matchRoutes, reconcileIntel, reconSystems, rememberRoutes, resolveFaction } from './useIntelData'
+import { FRONTIER_COLOR } from '@/lib/frontier'
+import type { IntelAgent, IntelMapResponse, PrizeRecovery } from '@/lib/intelTypes'
 
 const prize = (p: Partial<PrizeRecovery>) => ({ prize_id: 'p', status: 'in_transit', ...p }) as PrizeRecovery
 const agent = (prizes: PrizeRecovery[]) => ({ prize_recoveries: prizes }) as IntelAgent
+
+it('reuses only unchanged frontier systems between Recon polls', () => {
+  const empty: IntelMapResponse = {
+    generated_at: '', current_tick: 1, agents: [], explored_systems: [], revealed_pois: [],
+    known_wormholes: [], faction_intel: { sources: [], systems: {} }, frontier_systems: [],
+  }
+  expect(reconcileIntel(empty, structuredClone(empty)).frontier_systems).toBe(empty.frontier_systems)
+
+  const claim = { faction_id: 'f1', faction_tag: 'HAUL', faction_name: 'Haulers Union', faction_color: '#67C8EA' }
+  const system = { id: 'a', name: 'A', x: 0, y: 0, connections: [], claims: [claim] }
+  const first = { ...empty, frontier_systems: [system] }
+  const poll = { ...structuredClone(first), current_tick: 2, explored_systems: ['a'] }
+  const next = reconcileIntel(first, poll)
+  expect(next.frontier_systems).toBe(first.frontier_systems)
+  expect(next).toEqual(poll)
+
+  for (const change of [{ claims: [] }, { connections: ['b'] }, { name: 'New' }]) {
+    const update = { ...poll, frontier_systems: [{ ...system, ...change }] }
+    expect(reconcileIntel(first, update).frontier_systems).toBe(update.frontier_systems)
+  }
+  expect(reconcileIntel(first, empty).frontier_systems).toEqual([])
+  expect(reconcileIntel(first, { ...empty, frontier_systems: undefined }).frontier_systems).toBeUndefined()
+})
+
+describe('reconSystems', () => {
+  it('normalizes both public and fleet-only claims without changing the system colors', () => {
+    const haul = { faction_id: 'f1', faction_tag: 'HAUL', faction_name: 'Haulers Union', faction_color: '#67C8EA' }
+    const ore = { faction_id: 'f2', faction_tag: 'ORE', faction_name: 'Ore Cooperative', faction_color: '#E9AA56' }
+    const system = { id: 'a', name: 'A', x: 0, y: 0, connections: [], empire_color: '#ffd700' }
+    const [known, empty, frontier] = reconSystems(
+      [{ ...system, claims: [ore, haul, ore] }, { ...system, id: 'b' }],
+      [{ ...system, id: 'c', frontier_tier: 1, claims: [{ ...ore, faction_color: 'invalid' }, haul] }],
+    )
+    expect(known.claims).toEqual([haul, ore])
+    expect(known.empire_color).toBe(system.empire_color)
+    expect(empty.claims).toEqual([])
+    expect(frontier.claims).toEqual([haul])
+    expect(frontier.empire_color).toBe(FRONTIER_COLOR)
+  })
+})
 
 describe('groupPrizesBySystem', () => {
   it('uses system_id, falls back to transit_from_system_id, and skips prizes with neither', () => {

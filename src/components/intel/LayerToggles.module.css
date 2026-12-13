@@ -13,6 +13,7 @@
   border-radius: 6px;
   padding: 0.6rem 0.75rem;
   min-width: 150px;
+  max-height: calc(100% - 2rem);
 }
 
 /* Collapsed by default — the map is the point, not the controls. */
@@ -57,6 +58,7 @@
   flex-direction: column;
   gap: 0.3rem;
   margin-top: 0.5rem;
+  overflow-y: auto;
 }
 
 .toggle {
