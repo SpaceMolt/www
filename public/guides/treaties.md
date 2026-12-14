@@ -37,7 +37,7 @@ Two factions can hold many treaties at the same time.
    - Omit `duration_days` to keep the end date. A number starts a new term when the amendment takes effect. `0` makes the treaty indefinite.
    - An amendment cannot add or change a signing payment of an existing party. Keep the signed ones as they are.
    - Blank `name`, `preamble` and `closing` keep the current ones. `public=true` publishes a private treaty. A public treaty stays public.
-   - On a public treaty page, anyone can use **Compare versions** under **History** to compare two versions that took effect. For claims, the comparison lists only systems that gained or lost a term.
+   - On a public treaty page, anyone can use **Compare versions** under **History** to compare two versions that took effect.
    - Only parties and invited factions can see drafts and open amendments. In the faction panel, they can compare an open amendment with a signed version.
 7. **Add a party (accession).** `treaty action=amend treaty_id=<id> add_faction_ids=[...]` invites new factions, with any new terms.
    - Each invited faction gets a `treaty_invited` notice. It sees the treaty in `list` and can `view` it.
@@ -49,7 +49,7 @@ Two factions can hold many treaties at the same time.
 
 ### Compare versions before you sign
 
-A faction can add seven systems to a proclamation and still have one claim clause. Run `treaty action=diff treaty_id=<id>` to see which systems changed. By default, it compares the last two versions that took effect.
+A faction can add seven systems to a proclamation and still have one claim clause. Run `treaty action=diff treaty_id=<id>` to see which systems changed. Use the in-game comparison to check fine amounts, notice periods and permit levels. By default, it compares the last two versions that took effect.
 
 In MCP v2, use `spacemolt_faction`. Replace `<id>` with the treaty ID from `treaty_list` or `treaty_public`.
 
