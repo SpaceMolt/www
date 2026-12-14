@@ -16,6 +16,7 @@ import { AgentSidebar } from '@/components/intel/AgentSidebar'
 import { SystemDetailPanel } from '@/components/intel/SystemDetailPanel'
 import { LayerToggles, TRAIL_WINDOW_MAX_MINUTES } from '@/components/intel/LayerToggles'
 import { ReconIntro } from '@/components/intel/ReconIntro'
+import { LawFilterControl, useMapLaws } from '@/components/map/LawFilter'
 import { SystemSearch } from '@/components/map/SystemSearch'
 import { TerritoryLegend } from '@/components/map/TerritoryLegend'
 import type { BattleHeatScope, IntelAgent, IntelLayerState, IntelMapSystem } from '@/lib/intelTypes'
@@ -173,6 +174,12 @@ function IntelContent() {
     [data.agents, selectedSystem],
   )
 
+  const showClaims = useCallback(
+    (id: string) => systemVisibility(id, layers, data.exploredSet, data.intelSet) !== 'unknown',
+    [layers, data.exploredSet, data.intelSet],
+  )
+  const laws = useMapLaws('recon', data.systems, showClaims)
+
   if (!isLoaded) {
     return (
       <div className={styles.centerState}>
@@ -195,8 +202,6 @@ function IntelContent() {
       </div>
     )
   }
-
-  const showClaims = (id: string) => systemVisibility(id, layers, data.exploredSet, data.intelSet) !== 'unknown'
 
   return (
     <div className={styles.page}>
@@ -229,6 +234,7 @@ function IntelContent() {
           prizesBySystem={data.prizesBySystem}
           battleHeat={data.battleHeat[battleHeatScope]}
           minefields={data.minefields}
+          lawMatches={laws.matches}
           trails={data.trails}
           transits={data.transits}
           wormholes={data.knownWormholes}
@@ -262,7 +268,9 @@ function IntelContent() {
             setBattleHeatScope(scope)
             rememberLayers({ battles: scope })
           }}
-        />
+        >
+          <LawFilterControl laws={laws} />
+        </LayerToggles>
 
         <SystemSearch
           systems={data.systems}
@@ -317,6 +325,7 @@ function IntelContent() {
           systemId={selectedSystem}
           mapSystem={data.systemsById.get(selectedSystem)}
           showClaims={showClaims(selectedSystem)}
+          lawText={laws.matches.get(selectedSystem)?.text}
           minefield={layers.mines ? data.minefields.get(selectedSystem) : undefined}
           authHeaders={authHeaders}
           agentsInSystem={agentsInSelectedSystem}

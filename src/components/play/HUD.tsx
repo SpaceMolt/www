@@ -4,6 +4,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { AlertTriangle, CircleHelp, Compass, Globe, Keyboard, LockOpen, Orbit, X } from 'lucide-react'
 import { useAccountStore, useCommandMutation, useLocationState, useModules, usePendingAction, usePlayer, useShip } from '@/lib/spacemolt'
 import { TerritoryToggle, useTerritoryPreference } from '@/components/map/TerritoryToggle'
+import { LawFilterControl, useMapLaws } from '@/components/map/LawFilter'
 import { bearingArg, PATHFINDER_DRIVE, type DriveControl } from './pathfinder'
 import { useTelescope } from './useTelescope'
 import { useStationServices } from './hooks/useGates'
@@ -227,6 +228,8 @@ export function HUD() {
   useEffect(() => { if (!hasDrive || pilotBusy) setPlotting(false) }, [hasDrive, pilotBusy])
 
   const pilotMap = usePilotMap()
+  const laws = useMapLaws('play', activePanel === 'galaxy' && mapView === 'galaxy' ? pilotMap.data?.systems : undefined)
+  const exploreLaw = exploreSystem ? laws.matches.get(exploreSystem.id)?.text : undefined
   const telescope = useTelescope(pilotMap.frontier)
   const sighted = telescope?.rays.filter((r) => !r.pinned) ?? []
 
@@ -301,7 +304,7 @@ export function HUD() {
   if (loop.isActive) badges.autopilot = 1
 
   const galaxy = (
-    <GalaxyPanel ref={galaxyRef} territory={territory && mapView === 'galaxy'} onSystemSelect={handleSystemSelect} plannedRoute={plannedRoute} onPlannedRouteChange={handleRouteEdit} autoTravelProgress={autoTravel.progress} highlightedSystems={highlightedSystems} drive={drive} telescope={telescope} map={pilotMap} />
+    <GalaxyPanel ref={galaxyRef} territory={territory && mapView === 'galaxy'} lawMatches={laws.matches} onSystemSelect={handleSystemSelect} plannedRoute={plannedRoute} onPlannedRouteChange={handleRouteEdit} autoTravelProgress={autoTravel.progress} highlightedSystems={highlightedSystems} drive={drive} telescope={telescope} map={pilotMap} />
   )
 
   // Picking a system or a route in the sidebar is galaxy-map work.
@@ -325,6 +328,7 @@ export function HUD() {
           <button type="button" aria-pressed={mapView === 'system'} onClick={() => pickMapView('system')}><Orbit size={12} /> System</button>
         </div>
         {mapView === 'galaxy' && <TerritoryToggle enabled={territory} onChange={setTerritory} />}
+        {mapView === 'galaxy' && <LawFilterControl laws={laws} />}
       </div>
     </div>
   )
@@ -354,7 +358,7 @@ export function HUD() {
 
         {/* Main Content: Left Sidebar + Panel + Right Pane */}
         <div className={styles.main}>
-          <LeftSidebar pilotMap={pilotMap} galaxyRef={galaxyRef} exploreSystem={exploreSystem} onExploreSystemChange={exploreOnGalaxy} plannedRoute={plannedRoute} onPlannedRouteChange={planOnGalaxy} navRef={navRef} onMapViewChange={followSidebar} activeTab={sidebarTab} onTabChange={setSidebarTab} autoTravelActive={pilotBusy} onHighlightedSystemsChange={setHighlightedSystems} mobileOpen={navOpen} onMobileClose={() => setNavOpen(false)} />
+          <LeftSidebar pilotMap={pilotMap} galaxyRef={galaxyRef} exploreSystem={exploreSystem} exploreLaw={exploreLaw} onExploreSystemChange={exploreOnGalaxy} plannedRoute={plannedRoute} onPlannedRouteChange={planOnGalaxy} navRef={navRef} onMapViewChange={followSidebar} activeTab={sidebarTab} onTabChange={setSidebarTab} autoTravelActive={pilotBusy} onHighlightedSystemsChange={setHighlightedSystems} mobileOpen={navOpen} onMobileClose={() => setNavOpen(false)} />
           <div className={styles.panel}>
             <ActionBanner autoTravelActive={autoTravel.isActive} />
             {!autoTravel.isActive && <TravelProgress drive={drive} />}

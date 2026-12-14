@@ -27,6 +27,7 @@ export interface TreatyClause {
   /** intel_sharing scope: resources, mines or both. */
   intel?: string
   right?: string
+  law_schedule?: { type: string; effective_at: string; fine?: number }[]
   mode?: string
   price?: number
   fee_bps?: number

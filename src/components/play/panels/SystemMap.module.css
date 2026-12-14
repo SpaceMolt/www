@@ -69,6 +69,7 @@
 /* Galaxy / System switch, top center over either map (rendered by HUD). */
 .mapStack {
   position: relative;
+  container-type: size;
   width: 100%;
   height: 100%;
 }
@@ -126,6 +127,10 @@
 }
 
 .viewSwitch button:hover { color: var(--star-white); }
+
+@container (max-width: 205px) {
+  .viewSwitch button { padding-inline: 0.35rem; }
+}
 
 .viewSwitch button[aria-pressed='true'] {
   background: rgba(0, 212, 255, 0.15);

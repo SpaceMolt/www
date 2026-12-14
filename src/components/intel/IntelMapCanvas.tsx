@@ -10,6 +10,7 @@ import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { visibleOnDarkMap } from '@/lib/stationPresentation'
 import { createTerritoryLayer } from '@/lib/territory'
 import { showMapTooltip } from '@/lib/mapLabels'
+import { drawLawMarker, type LawHighlight } from '@/lib/mapLaws'
 import { claimSummary } from '@/lib/factionClaims'
 import type {
   IntelAgent,
@@ -227,6 +228,7 @@ interface IntelMapCanvasProps {
   battleHeat: Map<string, IntelBattleHeat>
   /** Mines faction intel has read, keyed by system. */
   minefields: Map<string, Minefield>
+  lawMatches: ReadonlyMap<string, LawHighlight>
   trails: TrailSegment[]
   transits: TransitMarker[]
   wormholes: KnownWormhole[]
@@ -277,6 +279,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
       prizesBySystem,
       battleHeat,
       minefields,
+      lawMatches,
       trails,
       transits,
       wormholes,
@@ -352,6 +355,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
     const minefieldsRef = useRef(rings)
     minefieldsRef.current = rings
     const tooltipRings = layers.mines && tooltipSystem ? rings.get(tooltipSystem) : undefined
+    const lawMatchesRef = useRef(lawMatches)
+    lawMatchesRef.current = lawMatches
     const trailsRef = useRef(trails)
     trailsRef.current = trails
     const transitsRef = useRef(transits)
@@ -1077,6 +1082,9 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             ctx.restore()
           }
 
+          const law = vis !== 'unknown' && lawMatchesRef.current.get(system.id)
+          if (law) drawLawMarker(ctx, pos.x, pos.y, nr, law)
+
           // Agent count badge
           if (agentsHere && agentsHere.length > 0) {
             drawAgentBadge(ctx, pos.x, pos.y, agentsHere, nodeScale)
@@ -1191,6 +1199,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           if (vis === 'unknown') tags.push('No intel')
           const claims = vis === 'unknown' ? '' : claimSummary(system.claims)
           if (claims) tags.push(claims)
+          const law = vis !== 'unknown' && lawMatchesRef.current.get(system.id)
+          if (law) tags.push(law.text)
           if (layersRef.current.territory && vis !== 'unknown' && system.police_level !== undefined) {
             tags.push(`Police level ${system.police_level}`)
           }
@@ -1243,7 +1253,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
       const { x, y } = tooltipPoint.current
       if (hoveredSystem) updateTooltip(systemsById.get(hoveredSystem.id) ?? null, x, y)
       else if (tooltipRef.current && hoveredMobileBase) showMapTooltip(tooltipRef.current, x, y, styles.tooltipVisible)
-    }, [tooltipRings, systemsById, layers, exploredSystems, intelSystems, updateTooltip])
+    }, [tooltipRings, lawMatches, systemsById, layers, exploredSystems, intelSystems, updateTooltip])
 
     // ── View controls ──────────────────────────────────────────────────
 

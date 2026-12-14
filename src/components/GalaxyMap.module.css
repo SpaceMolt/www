@@ -35,13 +35,19 @@
   cursor: grabbing;
 }
 
-/* The full page pairs the title with the territory toggle. */
+.lawNotice {
+  color: #ff99a6;
+  font: 0.75rem/1.5 var(--font-jetbrains), monospace;
+  margin-bottom: 0.5rem;
+}
 .mapTools {
   position: absolute;
   top: 0.9rem;
   left: 1rem;
   z-index: 100;
   display: flex;
+  max-width: calc(100% - 2rem);
+  flex-wrap: wrap;
   gap: 0.6rem;
 }
 
@@ -110,7 +116,7 @@
 .tooltip {
   position: absolute;
   width: max-content;
-  max-width: calc(100% - 1rem);
+  max-width: min(27rem, calc(100% - 1rem));
   overflow-wrap: anywhere;
   pointer-events: none;
   background: rgba(10, 14, 23, 0.95);
@@ -1246,12 +1252,21 @@ a.poiFactionBadge:hover {
   container-type: inline-size;
 }
 
-@container (max-width: 1000px) {
+@container (max-width: 1210px) {
   .controlHint { display: none; }
 }
 
-@container (max-width: 620px) {
+@container (max-width: 800px) {
   .titleChip { display: none; }
+}
+
+/* The console search field floats above narrow desktop maps. */
+@media (min-width: 721px) {
+  @container (max-width: 660px) {
+    .mapPage .mapTools { top: var(--console-search-clear); }
+    .mapPage .stats,
+    .mapPage .travelTracker { top: calc(var(--console-search-clear) + 3.8rem); }
+  }
 }
 
 /* Mobile */
@@ -1281,7 +1296,7 @@ a.poiFactionBadge:hover {
 
   /* Compact one-line telemetry pill instead of a tall panel */
   .stats {
-    top: 3.4rem;
+    top: 4.8rem;
     display: flex;
     align-items: center;
     gap: 0.6rem;
@@ -1385,6 +1400,12 @@ a.poiFactionBadge:hover {
   .travelDropdown {
     width: min(280px, calc(100vw - 1.5rem));
   }
+}
+
+@container (max-width: 365px) {
+  .mapTools { gap: 0.3rem; }
+  .mapTools button { padding-inline: 0.35rem; gap: 0.2rem; }
+  .mapTools button svg { display: none; }
 }
 
 /* === Embedded Mode (homepage) === */

@@ -1,0 +1,127 @@
+.button {
+  composes: toggle from './Territory.module.css';
+  white-space: nowrap;
+  min-height: 100%;
+}
+
+.button[data-active="true"],
+.button[aria-expanded="true"] {
+  color: var(--plasma-cyan);
+  border-color: var(--plasma-cyan);
+  background: #072938;
+}
+
+.button[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+
+.public {
+  position: relative;
+}
+
+.public .button[aria-pressed="true"] {
+  background: #371825;
+  border-color: #ff6678;
+  color: #ff99a6;
+}
+
+.count {
+  color: var(--star-white);
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  padding: 0.25rem 0.45rem;
+  background: #090f1df2;
+  color: var(--chrome-silver);
+  font: 0.67rem var(--font-jetbrains), monospace;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+
+.recon .button {
+  width: 100%;
+  min-height: 0;
+  justify-content: flex-start;
+  font-size: 0.72rem;
+  padding: 0.35rem 0.45rem;
+}
+
+.recon .button svg:last-child {
+  margin-left: auto;
+}
+
+.options {
+  font: 0.75rem/1.4 var(--font-jetbrains), monospace;
+  color: var(--chrome-silver);
+  padding: 0.4rem 0;
+}
+
+.play .options {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(16rem, 100%);
+  max-height: calc(100cqh - 100% - 4rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #0c1321fa;
+  border: 1px solid var(--hull-grey);
+  border-radius: 6px;
+  box-shadow: 0 12px 32px #0009;
+  padding: 0.55rem 0.8rem 0.8rem;
+}
+
+.title,
+.options label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 1.9rem;
+}
+
+.title {
+  justify-content: space-between;
+  color: var(--star-white);
+  font-weight: 600;
+}
+
+.title button {
+  color: var(--plasma-cyan);
+  border: none;
+  font: inherit;
+  font-weight: 400;
+  background: none;
+  cursor: pointer;
+  padding: 0.3rem 0;
+}
+
+.title button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.options label,
+.options input { cursor: pointer; }
+.options label:hover { color: var(--star-white); }
+.options input { margin: 0; accent-color: var(--plasma-cyan); }
+.options svg { color: #ffc56d; margin-left: auto; flex-shrink: 0; }
+.options .red { color: #ff6678; }
+
+.summary {
+  border-top: 1px solid var(--hull-grey);
+  margin-top: 0.35rem;
+  padding-top: 0.55rem;
+  color: var(--plasma-cyan);
+}
+
+.options p {
+  max-width: 25ch;
+  margin: 0.3rem 0 0;
+  font-size: 0.68rem;
+  line-height: 1.5;
+}

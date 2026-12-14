@@ -89,6 +89,7 @@ interface LeftSidebarProps {
   pilotMap: PilotMap
   galaxyRef: RefObject<GalaxyPanelHandle | null>
   exploreSystem: MapSystemData | null
+  exploreLaw?: string
   onExploreSystemChange: (system: MapSystemData | null) => void
   plannedRoute: PlannedRoute | null
   onPlannedRouteChange: (route: PlannedRoute | null) => void
@@ -275,7 +276,7 @@ function ScanResultModal({ scan, onClose }: { scan: ScanResponse; onClose: () =>
   )
 }
 
-export function LeftSidebar({ pilotMap, galaxyRef, exploreSystem, onExploreSystemChange, plannedRoute, onPlannedRouteChange, activeTab, onTabChange, autoTravelActive, onHighlightedSystemsChange, navRef, onMapViewChange, mobileOpen = false, onMobileClose }: LeftSidebarProps) {
+export function LeftSidebar({ pilotMap, galaxyRef, exploreSystem, exploreLaw, onExploreSystemChange, plannedRoute, onPlannedRouteChange, activeTab, onTabChange, autoTravelActive, onHighlightedSystemsChange, navRef, onMapViewChange, mobileOpen = false, onMobileClose }: LeftSidebarProps) {
   const store = useAccountStore()
   const { uiStore } = usePlay()
   const mutate = useCommandMutation()
@@ -1073,7 +1074,7 @@ export function LeftSidebar({ pilotMap, galaxyRef, exploreSystem, onExploreSyste
           <div className={styles.systemDetail}>
             <div className={styles.systemDetailName}>{exploreSystem.name}</div>
             {exploreSystem.empire && (
-              <div className={styles.systemDetailEmpire}>
+              <div className={styles.systemDetailMeta}>
                 {EMPIRE_NAMES[exploreSystem.empire] || exploreSystem.empire}
               </div>
             )}
@@ -1092,6 +1093,7 @@ export function LeftSidebar({ pilotMap, galaxyRef, exploreSystem, onExploreSyste
               )}
             </div>
             <FactionClaims claims={exploreClaims} />
+            {exploreLaw && <div className={styles.systemDetailMeta}>{exploreLaw}</div>}
             <button
               className={styles.plotCourseBtn}
               onClick={handlePlotCourse}

@@ -8,6 +8,7 @@ import { FRONTIER_COLOR } from '@/lib/frontier'
 import { claimSummary, readClaims, type FactionClaim } from '@/lib/factionClaims'
 import { createTerritoryLayer } from '@/lib/territory'
 import { drawSystemLabel, showMapTooltip, type LabelBox } from '@/lib/mapLabels'
+import { drawLawMarker, type LawHighlight } from '@/lib/mapLaws'
 import { TerritoryLegend } from '@/components/map/TerritoryLegend'
 import { drawGateLanes, gatesFromLinks, joinGates, type MapGate } from '@/lib/gateLanes'
 import { useAccountStore, useCurrentTick, useLocationState, useMap, usePlayer, useSystem } from '@/lib/spacemolt'
@@ -197,8 +198,8 @@ interface MapData {
   gates: MapGate[]
 }
 
-function hasTooltip(system: MapSystemData, territory: boolean) {
-  return !!(system.empire || system.is_home || system.has_station || system.has_outpost || system.is_stronghold || (territory && system.claims?.length))
+function hasTooltip(system: MapSystemData, territory: boolean, law: LawHighlight | undefined) {
+  return !!(law || system.empire || system.is_home || system.has_station || system.has_outpost || system.is_stronghold || (territory && system.claims?.length))
 }
 
 export interface GalaxyPanelHandle {
@@ -330,6 +331,7 @@ interface AutoTravelProgress {
 
 interface GalaxyPanelProps {
   territory: boolean
+  lawMatches: ReadonlyMap<string, LawHighlight>
   onSystemSelect?: (system: MapSystemData) => void
   plannedRoute?: PlannedRoute | null
   onPlannedRouteChange?: (route: PlannedRoute | null) => void
@@ -345,12 +347,14 @@ interface GalaxyPanelProps {
 /** Longer than the galaxy is wide: a heading into the void runs off the map. */
 const VOID_REACH_GU = 100_000
 
-export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(function GalaxyPanel({ territory, onSystemSelect, plannedRoute, onPlannedRouteChange, autoTravelProgress, highlightedSystems, drive, telescope, map }, ref) {
+export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(function GalaxyPanel({ territory, lawMatches, onSystemSelect, plannedRoute, onPlannedRouteChange, autoTravelProgress, highlightedSystems, drive, telescope, map }, ref) {
   const player = usePlayer()
   const location = useLocationState()
   const drawTerritory = useMemo(createTerritoryLayer, [])
   const territoryRef = useRef(territory)
   territoryRef.current = territory
+  const lawMatchesRef = useRef(lawMatches)
+  lawMatchesRef.current = lawMatches
   const [focusedSystemId, setFocusedSystemId] = useState<string | null>(null)
   const focusedSystemRef = useRef<string | null>(null)
   focusedSystemRef.current = focusedSystemId
@@ -1247,8 +1251,11 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
           ctx.restore()
         }
 
+        const law = lawMatchesRef.current.get(system.id)
+        if (law) drawLawMarker(ctx, pos.x, pos.y, nodeRadius, law)
+
         // System name label — hide when tooltip is showing (system has extra info)
-        const tooltipShowing = isHovered && hasTooltip(system, territoryRef.current)
+        const tooltipShowing = isHovered && hasTooltip(system, territoryRef.current, law)
         if (labelBoxes && !isHovered) {
           drawSystemLabel(ctx, system, pos, labelBoxes, system.empire ? system.police_level : undefined)
         } else if ((s.zoom > 0.15 || isHovered || isHighlighted) && !tooltipShowing) {
@@ -1287,7 +1294,8 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
       if (!tooltip) return
 
       // Only show tooltip for systems with info beyond just the name
-      if (!system || !hasTooltip(system, territoryRef.current)) {
+      const law = system ? lawMatchesRef.current.get(system.id) : undefined
+      if (!system || !hasTooltip(system, territoryRef.current, law)) {
         tooltip.className = styles.tooltip
         return
       }
@@ -1315,6 +1323,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
         const tags: string[] = []
         if (territoryRef.current && system.empire && system.police_level != null) tags.push(`Police ${system.police_level}`)
         if (territoryRef.current && system.claims?.length) tags.push(claimSummary(system.claims))
+        if (law) tags.push(law.text)
         if (system.is_home) tags.push('Capital')
         if (system.has_station) tags.push('Station')
         if (system.has_outpost) tags.push('Faction outpost')
@@ -1515,7 +1524,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
     if (hoveredSystem && pointer) {
       updateTooltip(map.data?.systemsById.get(hoveredSystem.id) ?? null, pointer.x, pointer.y)
     }
-  }, [territory, map.data, updateTooltip])
+  }, [territory, lawMatches, map.data, updateTooltip])
 
   useEffect(() => {
     if (map.error && loadingRef.current) {
