@@ -40,6 +40,7 @@ interface SystemDetailPanelProps {
   systemId: string
   mapSystem?: IntelMapSystem
   showClaims: boolean
+  lawText?: string
   minefield?: Minefield
   authHeaders: () => Promise<Record<string, string>>
   /** Owned agents currently in this system (from the fleet snapshot) */
@@ -321,6 +322,7 @@ export function SystemDetailPanel({
   systemId,
   mapSystem,
   showClaims,
+  lawText,
   minefield,
   authHeaders,
   agentsInSystem,
@@ -427,6 +429,7 @@ export function SystemDetailPanel({
             )}
 
             {showClaims && <FactionClaims claims={mapSystem?.claims ?? detail.system.claims} />}
+            {showClaims && lawText && <p className={styles.lawMatch}>{lawText}</p>}
 
             {minefield && (
               <section className={styles.section}>

@@ -114,7 +114,7 @@
 @container (max-width: 230px) {
   .legend {
     left: 0.4rem;
-    bottom: 13rem;
+    bottom: clamp(1rem, 100cqh - 18rem, 13rem);
     padding: 0.4rem;
   }
   .scale {

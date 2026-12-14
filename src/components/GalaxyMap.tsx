@@ -32,6 +32,8 @@ import { claimSummary, readClaims, type FactionClaim } from '@/lib/factionClaims
 import { FactionClaims } from './map/FactionClaims'
 import { TerritoryToggle, useTerritoryPreference } from './map/TerritoryToggle'
 import { TerritoryLegend } from './map/TerritoryLegend'
+import { LawFilterControl, useMapLaws } from './map/LawFilter'
+import { drawLawMarker } from '@/lib/mapLaws'
 
 // ── Types ──────────────────────────────────────────────────────────────
 
@@ -280,13 +282,16 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
   const travelTrackerRef = useRef<HTMLDivElement>(null)
   const searchContainerRef = useRef<HTMLDivElement>(null)
   const [territory, setTerritory] = useTerritoryPreference('map')
-  const [hasClaims, setHasClaims] = useState<boolean>()
-  const [selectedClaims, setSelectedClaims] = useState<FactionClaim[]>()
+  const [systems, setSystems] = useState<SystemData[]>()
+  const [selected, setSelected] = useState<SystemData>()
+  const laws = useMapLaws('map', systems)
+  const selectedLaw = selected && laws.matches.get(selected.id)
   const drawTerritory = useMemo(createTerritoryLayer, [])
 
   // Mutable state refs (not React state -- canvas animation loop manages these)
   const stateRef = useRef({
     territory: false,
+    lawMatches: laws.matches,
     mapData: null as MapData | null,
     systemsById: new Map<string, SystemData>(),
     pointer: null as { x: number; y: number } | null,
@@ -1190,6 +1195,9 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           ctx.stroke()
         }
 
+        const law = s.lawMatches.get(system.id)
+        if (law) drawLawMarker(ctx, pos.x, pos.y, nodeRadius * hoverScale, law)
+
         // A steady center marks occupied systems. The tooltip always has the count.
         if (hasPlayers) {
           ctx.fillStyle = '#ffffff'
@@ -1279,6 +1287,8 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           if (system.empire && system.police_level !== undefined) tags.push(`Police level ${system.police_level}`)
           if (system.claims?.length) tags.push(claimSummary(system.claims))
         }
+        const law = stateRef.current.lawMatches.get(system.id)
+        if (law) tags.push(law.text)
         line.textContent = tags.join(' · ')
         line.style.display = tags.length ? 'block' : 'none'
         line.style.color = system.is_stronghold ? '#fb923c' : ''
@@ -1359,20 +1369,21 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
 
   useEffect(() => {
     stateRef.current.territory = territory
+    stateRef.current.lawMatches = laws.matches
     refreshHover()
-  }, [territory, refreshHover])
+  }, [territory, laws.matches, refreshHover])
 
-  usePublicClaimPoll(hasClaims !== undefined, fresh => {
+  usePublicClaimPoll(systems !== undefined, fresh => {
     const s = stateRef.current
     if (!s.mapData) return
     const systems = refreshPublicClaims(s.mapData.systems, fresh)
     if (systems === s.mapData.systems) return
     s.mapData.systems = systems
     s.systemsById = new Map(systems.map(system => [system.id, system]))
-    setHasClaims(systems.some(system => system.claims?.length))
+    setSystems(systems)
     if (s.selectedSystem) {
       s.selectedSystem = s.systemsById.get(s.selectedSystem.id) ?? null
-      setSelectedClaims(s.selectedSystem?.claims)
+      setSelected(s.selectedSystem ?? undefined)
     }
     refreshHover()
   })
@@ -1385,7 +1396,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
       panel.className = styles.poiPanel
     }
     stateRef.current.selectedSystem = null
-    setSelectedClaims(undefined)
+    setSelected(undefined)
   }, [])
 
   const renderEmptyState = useCallback(
@@ -1693,7 +1704,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     async (system: SystemData) => {
       const s = stateRef.current
       s.selectedSystem = system
-      setSelectedClaims(system.claims)
+      setSelected(system)
 
       if (poiPanelTitleRef.current) {
         poiPanelTitleRef.current.textContent = system.name
@@ -2207,7 +2218,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
 
         if (cancelled) return
         s.mapData = data
-        setHasClaims(data.systems.some(system => system.claims?.length))
+        setSystems(data.systems)
         s.systemsById = new Map(data.systems.map((system) => [system.id, system]))
 
         refreshHover()
@@ -2647,6 +2658,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
       <div className={styles.mapTools}>
         {fullPage && <div className={styles.titleChip}>Galaxy Map</div>}
         <TerritoryToggle enabled={territory} onChange={setTerritory} />
+        <LawFilterControl laws={laws} />
       </div>
 
       {/* Control hint (fullPage only) */}
@@ -2755,7 +2767,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           <div className={styles.trafficDots} />
           <span className={styles.legendLabel}>Lane traffic</span>
         </div>
-        {territory && <TerritoryLegend inline hasClaims={hasClaims} />}
+        {territory && <TerritoryLegend inline hasClaims={systems?.some(system => system.claims?.length)} />}
         </div>
         )}
       </div>
@@ -2973,7 +2985,8 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
                 ref={poiPanelEmpireRef}
                 className={styles.poiPanelEmpire}
               />
-              <FactionClaims claims={selectedClaims} />
+              <FactionClaims claims={selected?.claims} />
+              {selectedLaw && <div className={styles.lawNotice}>{selectedLaw.text} · Permits can apply</div>}
               <div
                 ref={poiPanelTagsRef}
                 className={styles.poiPanelTags}

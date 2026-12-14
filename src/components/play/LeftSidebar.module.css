@@ -532,9 +532,10 @@
   margin-bottom: 0.25rem;
 }
 
-.systemDetailEmpire {
+.systemDetailMeta {
   font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
   font-size: 0.75rem;
+  overflow-wrap: anywhere;
   color: var(--chrome-silver);
   margin-bottom: 0.4rem;
 }
