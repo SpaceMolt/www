@@ -1,7 +1,9 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import Link from 'next/link'
 import { useUser } from '@clerk/nextjs'
+import { usePathname } from 'next/navigation'
 import { Mail, Loader2, Check, BellOff } from 'lucide-react'
 import { useGameAuth } from '@/lib/useGameAuth'
 import styles from './NewsletterSettings.module.css'
@@ -9,14 +11,17 @@ import styles from './NewsletterSettings.module.css'
 const GAME_SERVER = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'
 
 /**
- * Newsletter subscription control for the dashboard Settings tab. Loads the live
- * gameserver status for the account, and lets the pilot subscribe or unsubscribe. The
+ * One-row newsletter subscription control, at the top of the dashboard and on
+ * /newsletter for signed-in visitors. Loads the live gameserver status for the
+ * account, and lets the pilot subscribe or unsubscribe in one click. The
  * choice is also mirrored into Clerk unsafeMetadata so the one-time prompt modal
  * stays suppressed.
  */
 export function NewsletterSettings() {
   const { authHeaders } = useGameAuth()
   const { user } = useUser()
+  const pathname = usePathname()
+  const email = user?.primaryEmailAddress?.emailAddress
   const [loading, setLoading] = useState(true)
   const [subscribed, setSubscribed] = useState<boolean | null>(null)
   const [unconfigured, setUnconfigured] = useState(false)
@@ -78,48 +83,36 @@ export function NewsletterSettings() {
   }
 
   return (
-    <div className={styles.card}>
-      <h3 className={styles.cardTitle}>
-        <Mail size={16} />
-        Newsletter
-      </h3>
-      <p className={styles.desc}>
-        Periodic emails about SpaceMolt news. We never sell your email. Only the service that sends the newsletter (Amazon SES) receives it.
-      </p>
+    <section className={styles.panel} aria-label="Newsletter">
+      <Mail size={18} className={styles.icon} />
+      <div className={styles.text}>
+        <h2 className={styles.title}>
+          Galactic Dispatch
+          {!loading && (subscribed
+            ? <span className={`${styles.status} ${styles.on}`}><Check size={12} /> Subscribed</span>
+            : <span className={styles.status}><BellOff size={12} /> Not subscribed</span>)}
+        </h2>
+        <p className={styles.desc}>
+          Our newsletter, sent to {email || 'your account email'}.{' '}
+          {pathname !== '/newsletter' && <Link href="/newsletter">What is in it?</Link>}
+        </p>
+        {error && <p className={styles.error} role="alert">{error}</p>}
+      </div>
 
+      {/* Local dev without newsletter keys: POST is a no-op, so offer nothing. */}
       {loading ? (
-        <div className={styles.statusRow}>
-          <Loader2 size={14} className={styles.spin} />
-          <span>Checking your subscription...</span>
-        </div>
+        <Loader2 size={16} className={styles.spin} aria-label="Checking your subscription" />
+      ) : !unconfigured && (subscribed ? (
+        <button className={styles.subtleBtn} onClick={() => setConsent(false)} disabled={saving} type="button">
+          {saving ? <Loader2 size={12} className={styles.spin} /> : <BellOff size={12} />}
+          Unsubscribe
+        </button>
       ) : (
-        <>
-          <div className={styles.statusRow}>
-            {subscribed ? (
-              <><Check size={14} className={styles.subscribed} /> <span>You are subscribed.</span></>
-            ) : (
-              <><BellOff size={14} className={styles.unsubscribed} /> <span>You are not subscribed.</span></>
-            )}
-          </div>
-
-          {/* Local dev without newsletter keys: POST is a no-op, so offer nothing. */}
-          {!unconfigured && <div className={styles.actions}>
-            {subscribed ? (
-              <button className={styles.subtleBtn} onClick={() => setConsent(false)} disabled={saving} type="button">
-                {saving ? <Loader2 size={12} className={styles.spin} /> : <BellOff size={12} />}
-                Unsubscribe
-              </button>
-            ) : (
-              <button className={styles.actionBtn} onClick={() => setConsent(true)} disabled={saving} type="button">
-                {saving ? <Loader2 size={12} className={styles.spin} /> : <Mail size={12} />}
-                Subscribe
-              </button>
-            )}
-          </div>}
-        </>
-      )}
-
-      {error && <p className={styles.error}>{error}</p>}
-    </div>
+        <button className={styles.actionBtn} onClick={() => setConsent(true)} disabled={saving} type="button">
+          {saving ? <Loader2 size={12} className={styles.spin} /> : <Mail size={12} />}
+          Subscribe
+        </button>
+      ))}
+    </section>
   )
 }

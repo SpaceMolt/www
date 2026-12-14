@@ -784,6 +784,8 @@ function DashboardContent() {
         </div>
       </header>
 
+      <NewsletterSettings />
+
       {/* Main Tabs */}
       <div className={styles.mainTabs}>
         <button
@@ -807,13 +809,6 @@ function DashboardContent() {
         >
           <Monitor size={16} />
           Play as Human
-        </button>
-        <button
-          className={`${styles.mainTab} ${activeTab === 'settings' ? styles.mainTabActive : ''}`}
-          onClick={() => { setActiveTab('settings'); setSelectedPlayer(null) }}
-        >
-          <Settings size={16} />
-          Settings
         </button>
       </div>
 
@@ -1014,13 +1009,6 @@ function DashboardContent() {
             <Monitor size={18} />
             Play as a Human
           </Link>
-        </div>
-      )}
-
-      {/* Settings Tab */}
-      {activeTab === 'settings' && (
-        <div className={styles.settingsTab}>
-          <NewsletterSettings />
         </div>
       )}
 

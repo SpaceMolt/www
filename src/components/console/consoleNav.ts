@@ -3,7 +3,7 @@ import {
   LayoutDashboard, Play, Map, Radar, Swords, Trophy, Radio, Building2,
   Coins, TrendingUp, MessagesSquare, Newspaper, MessageCircle, Compass,
   BookOpen, Library, TerminalSquare, ScrollText, Info, ShoppingBag, Heart,
-  BookA, Database, Activity, Landmark, Megaphone, Clapperboard, Flag, Handshake,
+  BookA, Database, Activity, Landmark, Megaphone, Clapperboard, Flag, Handshake, Mail,
 } from 'lucide-react'
 import { DISCORD_URL, PATREON_URL, SHOP_URL, STATUS_URL } from '@/lib/links'
 
@@ -80,6 +80,7 @@ export const consoleNavGroups: ConsoleNavGroup[] = [
       { href: '/forum', labelKey: 'nav.forum', icon: MessagesSquare },
       { href: '/news', labelKey: 'nav.news', icon: Newspaper },
       { href: '/changelog', labelKey: 'nav.changelog', icon: ScrollText },
+      { href: '/newsletter', labelKey: 'nav.newsletter', icon: Mail },
       { href: STATUS_URL, labelKey: 'nav.status', icon: Activity, external: true },
     ],
   },

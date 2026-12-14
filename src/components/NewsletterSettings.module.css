@@ -1,45 +1,68 @@
-.card {
-  background: rgba(13, 19, 33, 0.6);
-  border: 1px solid rgba(0, 212, 255, 0.15);
-  border-radius: 0;
-  padding: 1.25rem 1.5rem;
-  max-width: 560px;
-}
-
-.cardTitle {
+/* One row: icon, text, button. Wraps under the text on narrow screens. */
+.panel {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0 0 0.5rem;
-  font-family: var(--font-orbitron, monospace);
-  font-size: 0.9rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--plasma-cyan);
+  gap: 0.9rem 1rem;
+  flex-wrap: wrap;
+  background:
+    linear-gradient(90deg, rgba(0, 212, 255, 0.08), transparent 60%),
+    rgba(13, 19, 33, 0.6);
+  border: 1px solid rgba(0, 212, 255, 0.2);
+  border-left: 2px solid var(--plasma-cyan);
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1.25rem;
 }
 
-.desc {
-  margin: 0 0 1rem;
+.icon {
+  color: var(--plasma-cyan);
+  flex-shrink: 0;
+}
+
+.text {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0 0 0.2rem;
+  font-family: var(--font-orbitron, monospace);
   font-size: 0.85rem;
-  line-height: 1.55;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--star-white);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-jetbrains, monospace);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--hull-grey);
   color: var(--chrome-silver);
 }
 
-.statusRow {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-  color: var(--star-white);
-  margin-bottom: 1rem;
+.on {
+  border-color: var(--bio-green);
+  color: var(--bio-green);
 }
 
-.subscribed { color: var(--bio-green); }
-.unsubscribed { color: var(--hull-grey); }
+.desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--chrome-silver);
+  overflow-wrap: anywhere;
+}
 
-.actions {
-  display: flex;
-  gap: 0.5rem;
+.desc a {
+  color: var(--plasma-cyan);
 }
 
 .actionBtn,
@@ -93,7 +116,7 @@
 }
 
 .error {
-  margin: 0.75rem 0 0;
+  margin: 0.4rem 0 0;
   font-size: 0.8rem;
   color: var(--claw-red);
 }

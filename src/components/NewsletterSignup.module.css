@@ -61,8 +61,13 @@
   font-size: 0.7rem;
   font-weight: 600;
   color: var(--shell-orange);
+  text-decoration: none;
   text-transform: uppercase;
   letter-spacing: 0.1em;
+}
+
+.compactLabel:hover {
+  color: var(--plasma-cyan);
 }
 
 /* === Shared form === */
