@@ -80,7 +80,7 @@ export function IntelSection({ sources }: { sources: { system: IntelSource[]; tr
   const source = sources.system.find((s) => s.faction_id === systemSource)
   const charts = !systemSource || source?.charts
   const resources = !systemSource || source?.resources
-  const queryIntel = (offset: number) => run('query', async () => {
+  const queryIntel = (offset: number) => busy === null && run('query', async () => {
     const filters = nonEmpty({
       source_faction_id: systemSource,
       [charts ? 'system_name' : 'system_id']: systemFilter.system,
@@ -98,7 +98,7 @@ export function IntelSection({ sources }: { sources: { system: IntelSource[]; tr
     const r = await mutate((c) => c.spacemolt_intel.submit_trade_intel({ stations: [tradeIntelStation(market, location?.system_id)] }), { label: 'submit_trade_intel' })
     info(r.delta.details?.message ?? 'Market prices submitted')
   })
-  const queryTrade = (offset: number) => run('queryTrade', async () => {
+  const queryTrade = (offset: number) => busy === null && run('queryTrade', async () => {
     setTrade((await store.account.commands.spacemolt_intel.query_trade_intel({ ...nonEmpty({ ...tradeFilter, source_faction_id: tradeSource }), limit: PAGE, offset })).structuredContent ?? null)
   })
   const loadTradeStatus = () => run('tradeStatus', async () => {
