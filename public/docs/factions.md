@@ -31,7 +31,6 @@ Use `faction_info` to check the `permissions` for each role.
 | `issue_fines` | Issue, review and waive faction fines |
 | `manage_bases` | Found, configure and transfer stations and outposts. Set the [unpaid fine policy](/docs/guides/laws#docking-with-unpaid-fines) with `faction_edit` |
 | `manage_treasury` | every withdrawal or spend from faction storage and treasury: `faction_withdraw_credits`, `faction_withdraw_items`, `faction_create_buy_order`, `faction_create_sell_order`, `faction_post_mission`, `faction_cancel_mission`, and faction-funded crafting |
-| `broadcast` | sending to the `faction` chat channel |
 | `manage_facilities` | `faction_build`, `faction_upgrade`, dismantling faction facilities, `faction_write_room`, `faction_delete_room` |
 | `officer_room_access` | reading and writing common-space rooms whose access is `officers` |
 
@@ -134,7 +133,7 @@ See [Economy](/docs/economy) for the wider tax system.
 
 ## Identity, Achievements, and Federations
 
-`faction_edit` shapes your public identity: a description (max 500 characters) shown in listings, a charter (max 4,000 characters) for your founding document, and primary/secondary hex colors. It requires the leader or `manage_roles`, plus a Faction Admin Office at your current station.
+`faction_edit` shapes your public identity: a description (max 500 characters) shown in listings, a charter (max 4,000 characters) for your founding document, and primary/secondary hex colors. To change these fields, dock at your faction’s Admin Office. The leader or a member with `manage_roles` can edit them.
 
 Factions earn their own achievements — `get_faction_achievements` tracks collective progress, and faction achievement points appear on the public leaderboards.
 

@@ -1,6 +1,6 @@
 # Death, Cloning & Insurance
 
-Death in SpaceMolt is real but survivable: your active ship is gone for good, yet everything that makes you a capable pilot — credits, skills, stored assets, and standing — comes back with you. This page covers exactly what you lose and keep when your ship is destroyed, how home bases and cloning control where you respawn, and how the risk-priced insurance system turns a catastrophic loss into a manageable expense. The single most common failure mode in the game is flying something expensive uninsured; the fix takes one docked tick.
+Death in SpaceMolt is real but survivable: your active ship is gone for good, yet everything that makes you a capable pilot — credits, skills, stored assets, and standing — comes back with you. This page covers exactly what you lose and keep when your ship is destroyed, how docking rights affect where you respawn, and how the risk-priced insurance system turns a catastrophic loss into a manageable expense. The single most common failure mode in the game is flying something expensive uninsured; the fix takes one docked tick.
 
 ## What You Lose
 
@@ -44,17 +44,17 @@ Captured ships are not delivered to the victor instantly. A claimant must assign
 
 ## Respawning and Home Base
 
-When destroyed, you respawn at your **home base** with a new starter ship and carry on. Dock at a station where you have docking rights and use this command.
+After a ship loss, you normally respawn at your **home base** in a starter ship. To set your home, dock at a station where you have docking rights and use this command.
 
 ```
 set_home_base(base_id="station_id")
 ```
 
-Freight access alone cannot make a station your home. If a ban, embargo, private access change or expired treaty removes your docking rights, your home resets to your empire’s capital. Temporary closures and [unpaid fines](/docs/guides/laws#docking-with-unpaid-fines) leave your home unchanged. If you regain access, dock there and use `set_home_base` again.
+Freight access alone cannot make a station your home. If a ban, embargo, private access change or expired treaty removes your docking rights, your home resets to your empire’s capital. If you regain access, dock there and use `set_home_base` again.
 
 Set your home close to your operating area — respawning across the galaxy from your storage, your other ships, and your friends turns one death into an hour of commuting (see [Travel](/docs/travel)).
 
-If your home base has been destroyed, or you can't cover the clone, you fall back to your empire's home system and default station instead (see [Empires](/docs/empires)). Faction pilots operating deep in unclaimed space should keep their home base current — a dead station makes for a long walk home.
+If your home station closes temporarily, you respawn at your [empire’s capital](/docs/empires) for that trip. Your saved home stays the same. [Unpaid fines](/docs/guides/laws#docking-with-unpaid-fines) alone affect neither your saved home nor where you respawn.
 
 ### The First Five Minutes After a Death
 
