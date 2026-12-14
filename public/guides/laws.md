@@ -184,7 +184,9 @@ To let BETA cross without stopping to mine, include this clause in a signed [tre
 
 Use `entry` for an escort that needs to stay. Use `extraction` for a mining partner.
 
-To grant an exception to a traveler protection, set `right` to `murder`, `aggression`, `piracy` or `mine_placement`. The exception covers the whole named law. For example, `piracy` covers forced scans, plunder and capture. If a claimant replaces `murder` with `aggression`, a `murder` exception no longer covers a kill.
+To grant an exception to a traveler protection, set `right` to `murder`, `aggression`, `piracy` or `mine_placement`. The exception covers the whole named law. For example, `piracy` covers forced holds, plunder and capture.
+
+A treaty can authorize another faction to pursue its own justice. Under a `murder` exception, the claimant treats every kill by that faction's pilots as lawful under that law. The game checks no bounty or warrant. If a claimant replaces `murder` with `aggression`, a `murder` exception no longer covers a kill.
 
 Suppose HIVE bans mine placement in LHS 1140 but hires BETA to lay a defensive minefield. HIVE and BETA can sign a treaty with this clause.
 
