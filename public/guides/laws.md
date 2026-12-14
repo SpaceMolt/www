@@ -73,7 +73,7 @@ A [claim](/docs/guides/treaties#territorial-claims) tells you which faction cons
 
 Each claimant can choose **murder or aggression** in a system. Both allow self-defense against the attacker or a pilot who holds you. Participants in a declared war can fight each other. A neutral pilot caught in the battle keeps protection. Arena knockouts do not count.
 
-Under a piracy ban, a forced stop for a scan counts even if the pilot takes nothing. An ordinary scan, a failed hold and a trade offer cost the claimant nothing. Under a mine ban, recovery and detonation add no further violation.
+Under a piracy ban, a forced stop for a scan counts even if the pilot takes nothing. A trade offer with `hold=true` also counts if the hold succeeds. An ordinary scan, a failed hold or a trade offer without a hold costs the claimant nothing. Under a mine ban, recovery and detonation add no further violation.
 
 Each claimant exempts its own members and defenses. Its patrols can still break a rival's laws. A trespasser keeps protection against other outsiders. A permit to cross or mine gives you no police authority.
 
@@ -129,7 +129,7 @@ If the issuing faction gets credit for destroying your ship, it writes off **all
 
 With `manage_diplomacy`, issue a public proclamation that your faction signs alone. A single `claim` clause can cover several systems with the same rules. Use separate clauses for different rules.
 
-Your faction needs an intact fixed station, outpost or claim beacon in each system. Only non-empire systems with zero police qualify. A frontier system must first appear on the public map. If you lose your last site, your claim and laws lapse there. Restore a site under the same proclamation and they return.
+You can publish a claim before you arrive. Only non-empire systems with zero police qualify. A frontier system must first appear on the public map. An intact fixed station, outpost or claim beacon activates your claim and laws in that system. If you lose your last site, they lapse until you restore a site under the same proclamation.
 
 This example for the v2 `spacemolt_faction` tool protects travelers in one system and restricts access in another. The terms and prices are fictional.
 
