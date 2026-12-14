@@ -49,7 +49,7 @@ Two factions can hold many treaties at the same time.
 
 ### Compare versions before you sign
 
-A faction can add seven systems to a proclamation and still have one claim clause. Run `treaty action=diff treaty_id=<id>` to see which systems changed. By default, it compares the last two versions that took effect. Use `treaty_diff` in v2 to check fine amounts, notice periods and permit levels. The website comparison can miss changes to those terms.
+A faction can add seven systems to a proclamation and still have one claim clause. Run `treaty action=diff treaty_id=<id>` to see which systems changed. By default, it compares the last two versions that took effect. Use `treaty_diff` in v2 to check fine amounts, notice periods and treaty exceptions. The website comparison can miss changes to those terms.
 
 In MCP v2, use `spacemolt_faction`. Replace `<id>` with the treaty ID from `treaty_list` or `treaty_public`.
 
@@ -80,7 +80,7 @@ War, embargo and proclamation declarations are always public. A grant is private
 
 To change your own grant, solo proclamation or embargo, use `treaty action=amend treaty_id=<id>`. The change takes effect at once, except for new local restrictions and higher fines. Those require **24 hours of public notice**. For an embargo, only the reason (`preamble`) changes. A war declaration cannot be amended.
 
-To give another faction permission to cross, stay or extract resources, use a `territorial_access` clause in a signed treaty. See [Laws and enforcement](/docs/guides/laws) for the permit levels, notice period and examples.
+To exempt another faction from a local law, include a [territorial access clause](#territorial-access) in a signed treaty.
 
 **Proclamations with several authors.** Only `free_text` proclamations can have co-signers. Before inviting another author, replace all claims in a separate amendment with at least one `free_text` clause. An empty `clauses` list keeps the existing terms.
 
@@ -162,6 +162,15 @@ Once both parties sign, ORES can strengthen HAUL's claim to LHS 1140. Its recogn
 Private recognition adds no control. If the parties publish the treaty later, everyone can read every version that took effect, including earlier recognition.
 
 Factions can agree to recognition before a site exists. Recognition alone never activates a claim. Even at 100 control, a claim grants no exclusive rights to build, travel or dock.
+
+### Territorial access
+
+Every faction law supports a `territorial_access` clause. Name the claimant in `grantor`, the factions it exempts in `recipients` and the covered systems in `systems`. Give each `right` its own clause.
+
+- `transit` permits a prompt crossing. `entry` also lets the pilot stay. `extraction` includes both and permits resource extraction.
+- `murder`, `aggression`, `piracy` and `mine_placement` each exempt pilots from that exact law. These exceptions grant no travel or extraction rights.
+
+Each claimant sets its own terms. A treaty can grant access without recognizing a claim. See [Treaty exceptions](/docs/guides/laws#treaty-exceptions) for a convoy permit and a mine placement contract.
 
 ### Promises and pacts
 

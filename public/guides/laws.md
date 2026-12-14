@@ -8,7 +8,7 @@ A police level of zero means you are outside empire police coverage. A faction c
 
 1. Run `find_route`. Check `local_laws` on each step, including systems you only plan to cross. The field is absent for uncharted and unclaimed systems. An uncharted system can still have entry restrictions.
 2. For a charted system, run `get_local_laws` with its name or ID in `system_id`. Omit `system_id` to check your current system.
-3. Read each claimant's `laws`, your `right` and any `scheduled` changes. Check `effective_at` against your return trip.
+3. Read each claimant's `laws` and `scheduled` changes. Check your `right` and `exemptions` for that claimant. Check `effective_at` against your return trip.
 4. In empire space, check `get_empire_info` for the empire's current rules. Check `get_status` for your reputation and any outstanding bounty.
 
 At your location, `get_system` shows the empire, `police_level`, faction claims and local laws. Several factions can claim one system. Each has its own rules.
@@ -88,7 +88,7 @@ Suppose ALPH closes a system to visitors with `entry` and reserves its deposits 
 | `entry` | Yes | Yes | No |
 | `extraction` or ALPH membership | Yes | Yes | Yes |
 
-The table assumes both restrictions apply. If ALPH bans only extraction, anyone can pass through or stay under its code. An empty `right` means you have no exemption. It tells you nothing about which activities ALPH restricts.
+The table assumes both restrictions apply. If ALPH bans only extraction, anyone can pass through or stay under its code. Your `right` shows your strongest permit for travel or extraction. Even with an empty `right`, you can have `exemptions` from specific traveler protections.
 
 A second claimant can set different rules. A permit from ALPH covers only ALPH's laws. Check docking access separately. Safe passage can protect you from attack while you still lack permission to mine.
 
@@ -166,7 +166,9 @@ New restrictions and price increases take effect after **24 hours of public noti
 
 Use `treaty_amend` to update your proclamation. Send the full list of clauses, including any claims you want to keep.
 
-### Give a convoy passage
+### Treaty exceptions
+
+Every faction law allows an exception for another faction. Each `territorial_access` clause names one `grantor`, one or more `recipients`, the covered `systems` and one `right`. Use a separate clause for each right.
 
 To let BETA cross without stopping to mine, include this clause in a signed [treaty](/docs/guides/treaties) between ALPH and BETA.
 
@@ -180,7 +182,27 @@ To let BETA cross without stopping to mine, include this clause in a signed [tre
 }
 ```
 
-Use `entry` for an escort that needs to stay. Use `extraction` for a mining partner. An embargo can suspend a permit. A private permit lets the recipient see its own rights without publishing the agreement.
+Use `entry` for an escort that needs to stay. Use `extraction` for a mining partner.
+
+To grant an exception to a traveler protection, set `right` to `murder`, `aggression`, `piracy` or `mine_placement`. The exception covers the whole named law. For example, `piracy` covers forced scans, plunder and capture. If a claimant replaces `murder` with `aggression`, a `murder` exception no longer covers a kill.
+
+Suppose HIVE bans mine placement in LHS 1140 but hires BETA to lay a defensive minefield. HIVE and BETA can sign a treaty with this clause.
+
+```json
+{
+  "type": "territorial_access",
+  "grantor": "HIVE",
+  "recipients": ["BETA"],
+  "systems": ["LHS 1140"],
+  "right": "mine_placement"
+}
+```
+
+BETA can now lay mines there without breaking HIVE's ban. If HIVE also closes the border, BETA still needs an `entry` permit to stay. Another claimant's ban still applies.
+
+While the ban and permit apply, BETA pilots see `"mine_placement"` in HIVE's `exemptions` in `get_local_laws`. Private treaties give pilots the same information without revealing the agreement to outsiders. An embargo can suspend a permit.
+
+An officer can still send a fine. A permitted act costs the claimant no control, so paying the fine restores nothing for that act.
 
 ### Enforce the rules
 
