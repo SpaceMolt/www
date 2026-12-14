@@ -117,7 +117,7 @@ export function IntelSection({ sources }: { sources: { system: IntelSource[]; tr
   }
 
   const sourceSelect = (list: TreatyPartyInfo[], value: string, own: boolean, onChange: (v: string) => void) => list.length > 0 && (
-    <select className={fp.select} value={value} onChange={(e) => onChange(e.target.value)} aria-label="Intel source">
+    <select className={fp.select} value={value} disabled={busy !== null} onChange={(e) => onChange(e.target.value)} aria-label="Intel source">
       {own && <option value="">Our faction</option>}
       {list.map((p) => <option key={p.faction_id} value={p.faction_id}>{p.label}</option>)}
     </select>
@@ -198,7 +198,10 @@ export function IntelSection({ sources }: { sources: { system: IntelSource[]; tr
             <input className={fp.inviteInput} placeholder="Station name" value={tradeFilter.station_name}
               onChange={(e) => setTradeFilter({ ...tradeFilter, station_name: e.target.value })}
               onKeyDown={(e) => e.key === 'Enter' && queryTrade(0)} />
-            {sourceSelect(sources.trade, tradeSource, hasTrade, (v) => setTradeFilter({ ...tradeFilter, source_faction_id: v }))}
+            {sourceSelect(sources.trade, tradeSource, hasTrade, (v) => {
+              setTradeFilter({ ...tradeFilter, source_faction_id: v })
+              setTrade(null)
+            })}
             <ActionButton label="Query" icon={<Search size={12} />} onClick={() => queryTrade(0)}
               disabled={busy !== null} loading={busy === 'queryTrade'} size="sm" />
           </div>

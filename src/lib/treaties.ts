@@ -26,6 +26,7 @@ export interface TreatyClause {
   services?: string[]
   /** intel_sharing scope: resources, mines or both. */
   intel?: string
+  right?: string
   mode?: string
   price?: number
   fee_bps?: number
@@ -160,6 +161,15 @@ export function treatyTimeline(t: PublicTreaty): TimelineEntry[] {
   return out
 }
 
+const territorialRights: Record<string, string> = {
+  entry: 'Entry and residence',
+  extraction: 'Extraction, entry and residence',
+  aggression: 'Right of pursuit (attacks only)',
+  murder: 'High justice (attacks and killings)',
+  piracy: 'Letters of marque and reprisal (forced stops, plunder and capture)',
+  mine_placement: 'Mine placement',
+}
+
 /** The clause's specifics as one line, for the clause table. */
 export function clauseTerms(c: TreatyClause): string {
   return [
@@ -168,6 +178,7 @@ export function clauseTerms(c: TreatyClause): string {
     c.base_id && `base ${c.base_id}`,
     c.gate_id && `gate ${c.gate_id}`,
     c.services?.length && `services: ${c.services.join(', ')}`,
+    c.type === 'territorial_access' && c.right && (territorialRights[c.right] ?? c.right),
     c.type === 'chart_sharing' && 'System and POI charts, including hidden POI travel',
     c.type === 'intel_sharing' && `Readings only: ${!c.intel || c.intel === 'both' ? 'resources and mines' : c.intel}`,
     c.mode && `mode ${c.mode.replace(/_/g, ' ')}`,

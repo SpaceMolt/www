@@ -201,7 +201,7 @@ Each claimant sets its own terms. Recognition still names specific systems. A tr
 
 For example, HAUL can warn ORES about minefields with `{"type":"intel_sharing","grantor":"HAUL","intel":"mines"}`. ORES sees each mine reading, its tick when available, and the system and POI IDs. It gets no names, coordinates or other POIs. Knowing a hidden POI's ID alone does not let a pilot travel there.
 
-Use `faction_query_intel` with `source_faction_id` for charts and readings. The source faction needs an active Intel Terminal or Intel Center. Without charts, search by `system_id`. For trade intel, pass `source_faction_id` to `faction_query_trade_intel`.
+Use `faction_query_intel` with `source_faction_id` for charts and readings. The source faction needs an active Intel Terminal or Intel Center. Without charts, search by `system_id`. For a private frontier system, the source needs a verified chart and you or your faction must already know the system. For trade intel, pass `source_faction_id` to `faction_query_trade_intel`.
 
 Grants from the same source combine while active. An embargo by that source suspends all three kinds of sharing. Each recipient needs a direct grant. ORES cannot give a third faction access to HAUL's pool.
 
