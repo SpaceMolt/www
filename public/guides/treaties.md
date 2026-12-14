@@ -156,6 +156,8 @@ Factions can agree to recognition before a site exists. Recognition alone never 
 
 To read a partner's pool, pass `source_faction_id` to `faction_query_intel` or `faction_query_trade_intel`.
 
+If A shares intel with B and B shares with C, only B can read A's pool through those treaties. B can use `faction_query_intel` to get the [system coordinates](/docs/espionage) of A's Pathfinder discoveries. C needs a direct grant from A to read them from A's pool.
+
 ### Stations, gates, and contracts
 
 | Clause | Fields | Effect |
