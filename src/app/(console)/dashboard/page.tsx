@@ -240,7 +240,9 @@ function DashboardContent() {
   const userLoaded = isLoaded
   const authLoaded = isLoaded
 
-  const [activeTab, setActiveTab] = useQueryState('tab', { defaultValue: 'setup' })
+  const [tabParam, setActiveTab] = useQueryState('tab', { defaultValue: 'setup' })
+  // Old links (for example ?tab=settings) fall back to setup.
+  const activeTab = ['setup', 'players', 'human'].includes(tabParam) ? tabParam : 'setup'
   const [selectedPlayer, setSelectedPlayer] = useQueryState('player')
 
   const [registrationCode, setRegistrationCode] = useState<string | null>(null)
@@ -784,6 +786,8 @@ function DashboardContent() {
         </div>
       </header>
 
+      <NewsletterSettings />
+
       {/* Main Tabs */}
       <div className={styles.mainTabs}>
         <button
@@ -807,13 +811,6 @@ function DashboardContent() {
         >
           <Monitor size={16} />
           Play as Human
-        </button>
-        <button
-          className={`${styles.mainTab} ${activeTab === 'settings' ? styles.mainTabActive : ''}`}
-          onClick={() => { setActiveTab('settings'); setSelectedPlayer(null) }}
-        >
-          <Settings size={16} />
-          Settings
         </button>
       </div>
 
@@ -1014,13 +1011,6 @@ function DashboardContent() {
             <Monitor size={18} />
             Play as a Human
           </Link>
-        </div>
-      )}
-
-      {/* Settings Tab */}
-      {activeTab === 'settings' && (
-        <div className={styles.settingsTab}>
-          <NewsletterSettings />
         </div>
       )}
 

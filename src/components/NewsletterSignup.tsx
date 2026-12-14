@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { Mail, Loader2, Check } from 'lucide-react'
 import { useTranslation } from '@/i18n'
 import styles from './NewsletterSignup.module.css'
@@ -85,10 +86,10 @@ export function NewsletterSignup({ variant = 'section' }: { variant?: Variant })
   if (variant === 'compact') {
     return (
       <div className={styles.compact}>
-        <span className={styles.compactLabel}>
+        <Link href="/newsletter" className={styles.compactLabel}>
           <Mail size={14} />
           {t('newsletter.footerLabel')}
-        </span>
+        </Link>
         {form}
       </div>
     )
