@@ -257,7 +257,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
             value={reason} onChange={(e) => setReason(e.target.value)} />
           <div className={styles.actions}>
             {confirming === 'embargo' ? (
-              <ConfirmAction message={`Embargo ${target}? Your stations and gates refuse their members.`} confirmDisabled={busy !== null}
+              <ConfirmAction message={`Embargo ${target}? Your stations and gates refuse their members, and their pilots docked at your stations are undocked.`} confirmDisabled={busy !== null}
                 onConfirm={() => declare('embargo')} onCancel={() => setConfirming(null)} />
             ) : (
               <ActionButton label="Declare Embargo" icon={<Ban size={12} />} onClick={() => setConfirming('embargo')} disabled={!target.trim()}

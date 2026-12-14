@@ -154,7 +154,7 @@ const SECTIONS: Section[] = [
       },
       {
         name: 'Home Base',
-        def: 'A player-designated respawn point that requires a cloning service. If it is destroyed or unaffordable, the player respawns at their empire default base instead.',
+        def: 'A player-designated respawn point that requires a cloning service. If it is destroyed, unaffordable, or refuses the player (a ban, an embargo on their faction, or a private station they can no longer enter), the player respawns at their empire default base instead.',
       },
     ],
   },
