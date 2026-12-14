@@ -200,32 +200,40 @@ If your faction destroys the pilot's ship within 24 hours of an offense, it can 
 
 Each law starts at zero. Seven eligible days can earn its full benefit. Every law needs a visible armed patrol or working, supplied station defenses to earn points. A beacon, a bare station or a minefield alone gives no coverage.
 
-| Law | Range on its own | Additional condition for credit | Loss per violation |
+| Law | Range on its own | Additional condition for credit | Base loss per violation |
 | --- | --- | --- | --- |
-| Murder or aggression | −5 to +10 | Recent traffic | 5 for a kill. Under aggression, 1 for an attack that stops short of a kill. |
-| Piracy | −5 to +10 | Recent traffic | 1 for a hold, 3 for plunder or 5 for capture |
-| Mine placement | −5 to +10 | Recent traffic | 2 per deployment |
+| Murder or aggression | −5 to +10 | None | 5 for a kill. Under aggression, 1 for an attack that stops short of a kill. |
+| Piracy | −5 to +10 | None | 1 for a hold, 3 for plunder or 5 for capture |
+| Mine placement | −5 to +10 | None | 2 per deployment |
 | Entry | −10 to +20 | No unauthorized overstay in progress | 0.001 per crossing or 1 per ship-hour past the allowance |
 | Extraction | −5 to +10 | An accessible deposit with resources left | 1 per unauthorized ten-minute interval |
-
-A completed crossing, docking or successful extraction counts as traffic for six hours. Your own pilots count. More visits give no extra points. A patrol can earn entry credit on an empty border.
-
-One encounter between two pilots costs the largest applicable loss. Suppose a pirate holds a hauler, plunders its cargo and then kills the pilot. Under both piracy and murder laws, the total loss rises from 1 to 3 to 5. If the patrol already recovered 1, only 4 remain.
 
 **You can earn up to 30 points from laws in each system.** The three traveler protections can earn all 30. Entry and extraction together can earn the same amount. Adding every law never raises the limit.
 
 The game first calculates how many points each law can earn under local conditions without violations. Entry counts as two equal shares of up to 10 points each. The game adds the three highest values and subtracts outstanding losses under **every** law.
 
-At full credit, three unanswered murders reduce +30 to +15 even with both access restrictions. If you pass all five laws and fail to enforce any of them, the total can reach −60.
+If you pass all five laws and fail to enforce any of them, the total can reach −60.
 
-An unauthorized overstay pauses entry gains. If coverage, traffic or resources disappear, credit for affected laws fades. Violations can still cost points. Repeal removes the law's credit. Outstanding losses recover gradually, even after repeal.
+An unauthorized overstay pauses entry gains. If coverage or resources disappear, credit for affected laws fades. Violations can still cost points. Repeal removes the law's credit. Outstanding losses recover gradually, even after repeal.
+
+### How traffic affects losses
+
+**An empty system can earn full control from traveler protections.** A busy trade route earns points at the same rate. Each safety incident costs less control where more pilots travel.
+
+For each claimant, the game counts distinct outside pilots who arrived in the system during the past 24 hours. A pilot who makes a hundred trips counts once. Passengers and the claimant's own pilots never count.
+
+With up to 10 visitors, each safety incident costs the full base loss. Above 10 visitors, the game multiplies the base loss by `10 / visitors`. This applies to traveler protections and general harm from pirates and leviathans. Traffic leaves fines, entry penalties and extraction penalties unchanged.
+
+Suppose two systems each earned +10 for preventing murder. Two unanswered murders among two visitors wipe out all 10 points in the quiet system. Among 100 visitors, the same two murders cost 1 point in total, leaving +9.
+
+One encounter uses the visitor count at its first incident. Only the largest applicable loss counts. Suppose a pirate holds a hauler, plunders its cargo and then kills the pilot. With both piracy and murder laws and 10 visitors, the loss rises from 1 to 3 to 5. If the patrol already recovered 1, only 4 remain.
 
 ### Read the results
 
-In `get_local_laws`, your faction sees one delayed `enforcement` total per system and the names of laws that help or hurt. The game groups results into six-hour periods. Each period gets a 24-hour response window and a further variable delay. A report gives no individual scores, suspects, times or incident details.
+In `get_local_laws`, your faction sees one delayed `enforcement` total per system and the names of laws that help or hurt. The game groups results into six-hour periods. Each period gets a 24-hour response window and a further variable delay. A report gives no visitor counts, individual scores, suspects, times or incident details.
 
 **Even a claim without laws can lose control.** Robbery, NPC pirate attacks that harm travelers and lethal attacks by leviathans can weaken a claim. A sighting or a voluntary hunt costs nothing. General harm costs up to 20 points of overall control. Each loss expires after seven days. You cannot fine NPCs.
 
-For example, a robbery costs 1 point without a piracy ban or 3 with one. The game counts the larger loss once. A paid fine can restore law points. General harm expires on its own.
+With 10 visitors, a robbery costs 1 point without a piracy ban or 3 with one. The game counts the larger loss once. A paid fine can restore law points. General harm expires on its own.
 
 An active rival claim also reduces your control. See [Territorial claims](/docs/guides/treaties#territorial-claims) for an example. Control affects the map color of your claim. It grants no exclusive rights to build, travel or dock.
