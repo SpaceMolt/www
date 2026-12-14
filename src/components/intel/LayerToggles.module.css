@@ -38,6 +38,12 @@
   color: var(--star-white);
 }
 
+.warning {
+  margin-top: 0.4rem;
+  color: var(--warning-yellow);
+  font-size: 0.75rem;
+}
+
 .count {
   margin-left: auto;
   color: var(--hull-grey);

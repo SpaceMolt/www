@@ -3,7 +3,8 @@
 // Floating layer controls for the intel map: fog / intel / trails / agents /
 // wormholes / mobile bases / battle heat toggles plus the movements window selector.
 
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
+import { LawFilterControl, type useMapLaws } from '@/components/map/LawFilter'
 import { ChevronDown, Layers } from 'lucide-react'
 import type { BattleHeatScope, IntelLayerState } from '@/lib/intelTypes'
 import styles from './LayerToggles.module.css'
@@ -40,7 +41,7 @@ const LAYER_LABELS: { key: keyof IntelLayerState; label: string }[] = [
 ]
 
 interface LayerTogglesProps {
-  children: ReactNode
+  laws: ReturnType<typeof useMapLaws>
   layers: IntelLayerState
   onLayersChange: (layers: IntelLayerState) => void
   /** Trail window in minutes. */
@@ -51,7 +52,7 @@ interface LayerTogglesProps {
 }
 
 export function LayerToggles({
-  children,
+  laws,
   layers,
   onLayersChange,
   trailsWindow,
@@ -98,9 +99,10 @@ export function LayerToggles({
         />
       </button>
 
+      {!open && laws.unavailable && <span role="status" className={styles.warning}>{laws.status}</span>}
       {open && (
         <div id="intel-layer-controls" className={styles.controls}>
-          {children}
+          <LawFilterControl laws={laws} />
           {LAYER_LABELS.map(({ key, label }) => (
             <label key={key} className={styles.toggle}>
               <input

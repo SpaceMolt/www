@@ -52,7 +52,7 @@ export function useMapLaws(scope: LawScope, systems?: LawSystem[], visible?: (id
     [systems, codes, selected, visible])
   const status = codes === null ? 'Laws unavailable' : codes === undefined ? 'Loading laws…'
     : matches.size === 0 ? 'No matching systems' : `${matches.size} system${matches.size === 1 ? '' : 's'}`
-  return { scope, selected, select, matches, status }
+  return { scope, selected, select, matches, status, unavailable: enabled && codes === null }
 }
 
 export function LawFilterControl({ laws }: { laws: ReturnType<typeof useMapLaws> }) {
@@ -69,18 +69,8 @@ export function LawFilterControl({ laws }: { laws: ReturnType<typeof useMapLaws>
     function dismiss(event: PointerEvent) {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false)
     }
-    function escape(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setOpen(false)
-        trigger.current?.focus()
-      }
-    }
     document.addEventListener('pointerdown', dismiss)
-    document.addEventListener('keydown', escape)
-    return () => {
-      document.removeEventListener('pointerdown', dismiss)
-      document.removeEventListener('keydown', escape)
-    }
+    return () => document.removeEventListener('pointerdown', dismiss)
   }, [open, play])
 
   if (scope === 'map') {
@@ -98,11 +88,17 @@ export function LawFilterControl({ laws }: { laws: ReturnType<typeof useMapLaws>
   }
 
   return (
-    <div ref={root} className={play ? styles.play : styles.recon}>
+    <div ref={root} className={play ? styles.play : styles.recon}
+      onKeyDown={event => {
+        if (!open || event.key !== 'Escape') return
+        event.stopPropagation()
+        setOpen(false)
+        trigger.current?.focus()
+      }}>
       <button ref={trigger} type="button" className={styles.button} aria-expanded={open} aria-controls={id}
         data-active={active} onClick={() => setOpen(!open)}>
-        <Scale size={14} aria-hidden /> Laws
-        {active && <span className={styles.count}>{selected.length}</span>}
+        <Scale size={14} aria-hidden /> {laws.unavailable ? status : 'Laws'}
+        {active && !laws.unavailable && <span className={styles.count}>{selected.length}</span>}
         <ChevronDown size={12} aria-hidden />
       </button>
       {open && (

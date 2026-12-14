@@ -55,6 +55,16 @@ describe('public faction laws', () => {
     expect(matchLawSystems(systems, codes, []).size).toBe(0)
   })
 
+  it('includes aggression in murder protections and shows the actual broader law and fine', () => {
+    const systems = [{ id: 'north', claims: [a, b] }]
+    const matches = matchLawSystems(systems, {
+      a: [{ type: 'aggression', fine: 600 }],
+      b: [{ type: 'murder' }],
+    }, ['murder'])
+    expect(matches.get('north')?.text).toBe('[AAA] Aggression ban (600 cr) · [BBB] Murder ban')
+    expect(matchLawSystems(systems, { b: [{ type: 'murder' }] }, ['aggression']).size).toBe(0)
+  })
+
   it('restores only supported choices for each view and tolerates invalid storage', () => {
     expect(readLawSelection('map', 'piracy,entry,entry')).toEqual(['entry'])
     expect(readLawSelection('recon', 'piracy,unknown,entry')).toEqual(['entry', 'piracy'])

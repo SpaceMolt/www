@@ -16,7 +16,7 @@ import { AgentSidebar } from '@/components/intel/AgentSidebar'
 import { SystemDetailPanel } from '@/components/intel/SystemDetailPanel'
 import { LayerToggles, TRAIL_WINDOW_MAX_MINUTES } from '@/components/intel/LayerToggles'
 import { ReconIntro } from '@/components/intel/ReconIntro'
-import { LawFilterControl, useMapLaws } from '@/components/map/LawFilter'
+import { useMapLaws } from '@/components/map/LawFilter'
 import { SystemSearch } from '@/components/map/SystemSearch'
 import { TerritoryLegend } from '@/components/map/TerritoryLegend'
 import type { BattleHeatScope, IntelAgent, IntelLayerState, IntelMapSystem } from '@/lib/intelTypes'
@@ -253,6 +253,7 @@ function IntelContent() {
         )}
 
         <LayerToggles
+          laws={laws}
           layers={layers}
           onLayersChange={(next) => {
             setLayers(next)
@@ -268,9 +269,7 @@ function IntelContent() {
             setBattleHeatScope(scope)
             rememberLayers({ battles: scope })
           }}
-        >
-          <LawFilterControl laws={laws} />
-        </LayerToggles>
+        />
 
         <SystemSearch
           systems={data.systems}

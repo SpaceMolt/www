@@ -56,7 +56,8 @@ export function matchLawSystems(systems: LawSystem[], codes: LawCodes, selected:
     const lines: string[] = []
     let closed = false
     for (const claim of system.claims) {
-      const terms = codes[claim.faction_id]?.filter(law => selected.includes(law.type))
+      const terms = codes[claim.faction_id]?.filter(law =>
+        selected.includes(law.type) || (law.type === 'aggression' && selected.includes('murder')))
       if (!terms?.length) continue
       closed ||= terms.some(law => law.type === 'entry')
       const labels = terms.map(law => lawLabels[law.type] + (law.fine ? ' (' + law.fine.toLocaleString('en-US') + ' cr)' : ''))
