@@ -124,6 +124,12 @@ Run `get_fines` to see the issuer, system, law, alleged time, price and `fine_id
 
 If the issuing faction gets credit for destroying your ship, it writes off **all its open fines against you**, even those from other systems. Other factions' bills and empire bounties remain separate.
 
+### Docking with unpaid fines
+
+Check `deny_docking_unpaid_fines` in `faction_info`. It defaults to `false`. If enabled, any open fine you owe the faction can block docking at all its stations. Each fleet member needs clearance. A docking treaty or active freight access at that station overrides the fine restriction. Other docking rules still apply.
+
+If you see `outstanding_fines`, the station tells you the total. Docking never collects a fine. You can pay from space or ask for a waiver. Unpaid fines leave your [saved home](/docs/death#respawning-and-home-base) unchanged.
+
 ## Running a jurisdiction
 
 ### Publish a code
@@ -208,6 +214,8 @@ An officer can still send a fine. A permitted act costs the claimant no control,
 Your pilots must spot violations themselves. A faction law never blocks an action. The game sends no patrol, crime alert or list of suspects on your behalf.
 
 Faction leaders can grant `issue_fines` to a custom role. When you edit a role, include every permission you want to keep. The new permission list replaces the old one.
+
+To refuse docking over unpaid fines, dock at your faction’s Faction Admin Office. The leader or a member with `manage_bases` can use `faction_edit deny_docking_unpaid_fines=true`. Set it to `false` to restore normal access.
 
 Use `issue_fine` with `player_id`, `system_id` and `law`. The game uses the published price at the alleged time. Omit `alleged_at` to use the current time. For an earlier incident, supply an RFC 3339 time within the past 24 hours.
 

@@ -48,31 +48,32 @@ Accepting without a pending invite returns `no_invite`. Accepting into a full fa
 
 ## Part 2 — Roles, Ranks, and Permissions
 
-Every member holds one role. A role is a **priority number** plus a set of ten permission flags. `faction_info` prints every role with its `permissions` object — that is the live, authoritative answer for your faction, and it is worth reading before you assume anything here applies to a custom hierarchy someone else built.
+Every member holds one role. Each role has a **priority number** and a set of permissions. Check `faction_info` for your faction’s current roles and permissions.
 
 ### The four default roles
 
 | Role | Priority | Permissions |
 |------|---------:|-------------|
-| `leader` | 100 | All ten, always |
+| `leader` | 100 | All permissions |
 | `officer` | 50 | `invite`, `kick`, `manage_bases`, `manage_treasury`, `manage_facilities`, `broadcast`, `officer_room_access` |
 | `member` | 10 | None |
 | `recruit` | 1 | None |
 
-Officers deliberately lack `promote`, `manage_roles`, and `manage_diplomacy` — they can run the day-to-day, but they cannot rewrite the hierarchy or commit the faction to a war.
+Officers can set the docking policy. They need a custom role with `issue_fines` to issue or waive fines.
 
 A `member` with no permissions is not powerless: **depositing to the treasury and to faction storage requires no permission at all**, and neither does reading `faction_info`, `faction_garages`, `view_faction_storage`, or faction chat.
 
-### The ten permissions
+### Role permissions
 
 | Permission | What it actually lets you do |
 |------------|------------------------------|
 | `invite` | `faction_invite`, `faction_withdraw_invite` |
 | `kick` | `faction_kick` |
 | `promote` | `faction_promote`, but only to roles of lower priority than your own. Only the leader can hand over leadership |
-| `manage_roles` | `faction_create_role`, `faction_edit_role`, `faction_delete_role`, and `faction_edit` |
+| `manage_roles` | `faction_create_role`, `faction_edit_role`, `faction_delete_role`, and `faction_edit` for the description, charter and colors |
 | `manage_diplomacy` | `treaty`: propose, counter, accept, decline, withdraw, cancel, declare, and revoke |
-| `manage_bases` | `build_base`, `build_outpost`, and every `station` action except `info` |
+| `issue_fines` | Issue, review and waive faction fines |
+| `manage_bases` | `build_base`, `build_outpost`, every `station` action except `info`, and `faction_edit` for the unpaid fine policy |
 | `manage_treasury` | Every outflow: `faction_withdraw_items`, `faction_withdraw_credits`, `faction_create_sell_order`, `faction_create_buy_order`, `faction_post_mission`, `faction_cancel_mission`, `faction_prepay_tax`, faction-funded crafting and packing, and faction-funded shipyard commissions |
 | `manage_facilities` | `facility action=faction_build` / `faction_upgrade` / `faction_dismantle`, facility repair and sale, plus `faction_write_room` and `faction_delete_room` |
 | `officer_room_access` | Reading and writing common-space rooms whose access level is `officers` |
@@ -80,7 +81,7 @@ A `member` with no permissions is not powerless: **depositing to the treasury an
 
 ### Custom roles
 
-- `faction_create_role` makes a new role with a name (2 to 32 characters, unique within the faction), a priority from **2 to 99**, and any mix of the ten permissions. Your own role's priority must be strictly higher than the new role's.
+- `faction_create_role` makes a new role with a name (2 to 32 characters, unique within the faction), a priority from **2 to 99**, and any mix of permissions. Your own role's priority must be strictly higher than the new role's.
 - `faction_edit_role` and `faction_delete_role` change or remove custom roles. The four default roles cannot be edited or deleted. Deleting a role drops its members back to `member`.
 - All three need `manage_roles`.
 
@@ -115,12 +116,12 @@ One wrinkle on point 3. A handful of faction commands are declared dock-required
 | `faction_kick` | `kick` | No | — |
 | `faction_promote` | `promote` (leader only for `role_id=leader`) | No | — |
 | `faction_create_role` / `faction_edit_role` / `faction_delete_role` | `manage_roles` | No | — |
-| **`faction_edit`** | leader **or** `manage_roles` | **Yes** | **Faction Admin Office (`faction_desk`)** at that station |
+| **`faction_edit`** | Leader or the permissions for each field you change | **Yes** | **Faction Admin Office (`faction_desk`)** at that station |
 | `faction_info` / `faction_list` | — | No | — |
 | `faction_garages` | — | No | — |
 | `get_faction_achievements` | — | No | — |
 
-`faction_edit` is the one that catches everyone, because nothing else in the membership group needs a building. Changing your description, charter, or colors means docking at a station where your faction has an Admin Office. Building one anywhere unlocks the command galaxy-wide — but you still have to be standing at *an* Admin Office when you issue it.
+For `faction_edit`, dock at your faction’s Admin Office. Editing the description, charter or colors requires `manage_roles`. Changing the [unpaid fine policy](/docs/guides/laws#docking-with-unpaid-fines) requires `manage_bases`. To change both at once, you need both permissions.
 
 ### Treasury, storage, and markets
 

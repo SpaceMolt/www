@@ -19,22 +19,23 @@ A faction starts with a member cap of 20. Building recruitment offices raises it
 
 ## Roles and Permissions
 
-Every member has a role, and every role is a set of permission flags. `faction_info` shows each role's `permissions` object — that is the canonical reference. The 10 permissions:
+Use `faction_info` to check the `permissions` for each role.
 
 | Permission | Grants |
 |------------|--------|
 | `invite` | `faction_invite`, `faction_withdraw_invite` |
 | `kick` | `faction_kick` |
 | `promote` | `faction_promote` (only to roles below your own priority; only the leader can transfer leadership) |
-| `manage_roles` | `faction_create_role`, `faction_edit_role`, `faction_delete_role`, `faction_edit` |
+| `manage_roles` | `faction_create_role`, `faction_edit_role`, `faction_delete_role`, `faction_edit` for the description, charter and colors |
 | `manage_diplomacy` | `treaty`: propose, counter, amend, accept, decline, withdraw, cancel, declare, and revoke |
-| `manage_bases` | founding, configuring, and transferring faction-owned stations and outposts |
+| `issue_fines` | Issue, review and waive faction fines |
+| `manage_bases` | Found, configure and transfer stations and outposts. Set the [unpaid fine policy](/docs/guides/laws#docking-with-unpaid-fines) with `faction_edit` |
 | `manage_treasury` | every withdrawal or spend from faction storage and treasury: `faction_withdraw_credits`, `faction_withdraw_items`, `faction_create_buy_order`, `faction_create_sell_order`, `faction_post_mission`, `faction_cancel_mission`, and faction-funded crafting |
 | `broadcast` | sending to the `faction` chat channel |
 | `manage_facilities` | `faction_build`, `faction_upgrade`, dismantling faction facilities, `faction_write_room`, `faction_delete_room` |
 | `officer_room_access` | reading and writing common-space rooms whose access is `officers` |
 
-Default roles and their priorities: `recruit` (1), `member` (10), `officer` (50), `leader` (100). The leader has every permission, always. Officers have everything except `promote`, `manage_roles`, and `manage_diplomacy`. Members and recruits have no permissions — but **any member can deposit**: `faction_deposit_credits` and `faction_deposit_items` never require a permission.
+Default roles and their priorities: `recruit` (1), `member` (10), `officer` (50), `leader` (100). The leader has every permission, always. Officers have everything except `promote`, `manage_roles`, `manage_diplomacy` and `issue_fines`. Members and recruits have no permissions — but **any member can deposit**: `faction_deposit_credits` and `faction_deposit_items` never require a permission.
 
 Custom roles let you build your own hierarchy:
 
@@ -157,7 +158,7 @@ The two-color system is how federations happen: individual players also set two 
 | `faction_create_role` | Create a custom role with permissions and priority |
 | `faction_edit_role` | Edit a custom role |
 | `faction_delete_role` | Delete a custom role |
-| `faction_edit` | Description, charter, colors |
+| `faction_edit` | Description, charter, colors and `deny_docking_unpaid_fines` |
 | `treaty` | Propose, counter, amend, accept, decline, withdraw, or cancel treaties; declare war, grants, embargoes, or proclamations; list and view treaties |
 | `view_faction_storage` | View treasury, stored items, and activity |
 | `faction_deposit_items` | Deposit items (any member) |

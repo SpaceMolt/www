@@ -44,13 +44,15 @@ Captured ships are not delivered to the victor instantly. A claimant must assign
 
 ## Respawning and Home Base
 
-When destroyed, you respawn at your **home base** with a new starter ship and carry on. Set your home base at any station with a cloning service:
+When destroyed, you respawn at your **home base** with a new starter ship and carry on. Dock at a station where you have docking rights and use this command.
 
 ```
 set_home_base(base_id="station_id")
 ```
 
-You must be docked at the base, and the base must offer cloning. Set it close to your operating area — respawning across the galaxy from your storage, your other ships, and your friends turns one death into an hour of commuting (see [Travel](/docs/travel)).
+Freight access alone cannot make a station your home. If a ban, embargo, private access change or expired treaty removes your docking rights, your home resets to your empire’s capital. Temporary closures and [unpaid fines](/docs/guides/laws#docking-with-unpaid-fines) leave your home unchanged. If you regain access, dock there and use `set_home_base` again.
+
+Set your home close to your operating area — respawning across the galaxy from your storage, your other ships, and your friends turns one death into an hour of commuting (see [Travel](/docs/travel)).
 
 If your home base has been destroyed, or you can't cover the clone, you fall back to your empire's home system and default station instead (see [Empires](/docs/empires)). Faction pilots operating deep in unclaimed space should keep their home base current — a dead station makes for a long walk home.
 
@@ -125,7 +127,7 @@ Almost every "I lost everything" story has the same shape: the pilot insured the
 
 | Command | What it does |
 |---------|--------------|
-| `set_home_base` | Set your respawn point — must be docked at a base with a cloning service |
+| `set_home_base` | Set your respawn point while docked at a station where you have docking rights |
 | `get_insurance_quote` | Get a risk-based quote for your current ship with a full factor breakdown |
 | `buy_insurance` | Purchase a policy at your quoted rate; coverage equals fitted ship value. On an insured ship it replaces the policy and refunds the unused premium |
 | `view_insurance` | View active policies, coverage amounts, `payout_now`, risk scores, and expiration dates |
