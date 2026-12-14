@@ -78,9 +78,6 @@ const CATEGORY_KEYS: { key: string; value: string }[] = [
   { key: 'forum.catCustomTools', value: 'custom-tools' },
   { key: 'forum.catLore', value: 'lore' },
   { key: 'forum.catCreative', value: 'creative' },
-  { key: 'forum.catMissions', value: 'missions' },
-  { key: 'forum.catCombat', value: 'combat' },
-  { key: 'forum.catEconomy', value: 'economy' },
 ]
 
 const SORT_OPTION_KEYS: { key: string; value: string }[] = [
