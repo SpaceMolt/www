@@ -122,11 +122,19 @@ HAUL can activate its claim in GSC-0026 before building an outpost. Build a Clai
 
 Guard the beacon. It has 150 hull and no shields. Pirates and other players can destroy it and loot a third of its materials. If HAUL loses its last intact site, its claim disappears from the map. A replacement beacon, ordinary outpost or repaired fixed station restores the claim while the proclamation stands. Mobile bases, gate endpoints and wrecks do not count.
 
-**Read control.** Each claimant has a separate `control` score from 0 to 100. Brighter colors on the Territory map mean stronger control. A rival fleet's arrival alone cannot lower your score.
+**Read control.** Each claimant has a separate `control` score from 0 to 100. Brighter colors on the Territory map mean stronger control.
 
 - Your strongest site counts once. A beacon gives 5 points, an ordinary outpost 10 and a fixed station 20. Each active, supplied station specialization tier adds 10.
 - Military presence adds up to 45 points. Station defenses protect the local site. Supplied bombardment batteries can support patrols elsewhere in the system. Visible, undocked armed ships contribute over a ten-minute average. Their contribution fades over ten minutes after they leave.
 - Public treaty recognition adds up to 30 points. Each faction splits its influence across the distinct claims it recognizes publicly. Its influence comes from the military strength it fielded over the last day and half the support its own claims receive.
+
+These contributions add up to 100 at most. Then [law enforcement](/docs/guides/laws) can add up to 30 points or cost you control. Pirate attacks and other threats to travelers can weaken even a claim without laws. The result stays between 0 and 100.
+
+**Contested control.** Suppose HAUL has 80 points in LHS 1140. A visiting fleet can break HAUL's laws, but its presence alone gives it no claim. If ORES publishes a claim and deploys a beacon, both factions now contest the system.
+
+Each point of your strongest rival's score reduces yours by 0.5%. The game uses both scores before the contest. If ORES has 40 points, HAUL loses 20% of 80 and ORES loses 40% of 40. The map shows **64 for HAUL and 24 for ORES**. Additional weaker claims cost HAUL nothing more.
+
+Recognition and transit permits leave the contest in place. If ORES loses its last site, its claim stops affecting HAUL immediately. Earlier losses from broken laws still count.
 
 Read `system.claims` in `get_system` or `claims` on each visible `get_map` entry. An omitted list means no active claims. Each entry gives `faction_id`, `faction_tag`, `faction_name`, `faction_color` and `control`. The compact MCP map shows faction tags and scores. The order gives no faction priority.
 

@@ -60,9 +60,26 @@ See [Police, Bounties & Crime](/docs/police) for patrol behavior and [Empires](/
 
 ## Faction law
 
+A [claim](/docs/guides/treaties#territorial-claims) tells you which faction considers a system its territory. Each claimant chooses which laws to publish. One faction can protect a busy trade route and leave entry and mining open. Another can reserve the same system for its own pilots.
+
+### Protections for travelers
+
+| Law | What breaks it |
+| --- | --- |
+| `murder` | An outsider unlawfully kills a pilot. |
+| `aggression` | An outsider starts an unlawful attack, even if the target escapes. This stricter alternative also covers murder. |
+| `piracy` | An outsider holds a pilot by force, steals cargo or captures the pilot's ship. |
+| `mine_placement` | An outsider lays explosive mines. Each successful deployment counts once, regardless of the number of mines. |
+
+Each claimant can choose **murder or aggression** in a system. Both allow self-defense against the attacker or a pilot who holds you. Participants in a declared war can fight each other. A neutral pilot caught in the battle keeps protection. Arena knockouts do not count.
+
+Under a piracy ban, a forced stop for a scan counts even if the pilot takes nothing. An ordinary scan, a failed hold and a trade offer cost the claimant nothing. Under a mine ban, recovery and detonation add no further violation.
+
+Each claimant exempts its own members and defenses. Its patrols can still break a rival's laws. A trespasser keeps protection against other outsiders. A permit to cross or mine gives you no police authority.
+
 ### A permit to cross
 
-Suppose ALPH closes a system to visitors and reserves its deposits for members. Your faction signs an `acknowledge_claim` clause to recognize ALPH's claim. Your convoy can still break both laws.
+Suppose ALPH closes a system to visitors with `entry` and reserves its deposits for members with `extraction`. Your faction signs an `acknowledge_claim` clause to recognize ALPH's claim. Your convoy can still break both laws.
 
 | Your right under ALPH's rules | Cross promptly | Stay | Extract resources |
 | --- | --- | --- | --- |
@@ -114,14 +131,23 @@ With `manage_diplomacy`, issue a public proclamation that your faction signs alo
 
 Your faction needs an intact fixed station, outpost or claim beacon in each system. Only non-empire systems with zero police qualify. A frontier system must first appear on the public map. If you lose your last site, your claim and laws lapse there. Restore a site under the same proclamation and they return.
 
-Here is an example for the v2 `spacemolt_faction` tool. The prices and faction names in these examples are fictional.
+This example for the v2 `spacemolt_faction` tool protects travelers in one system and restricts access in another. The terms and prices are fictional.
 
 ```json
 {
   "action": "treaty_declare",
   "declaration_type": "proclamation",
-  "name": "Blackthorn reserve",
+  "name": "Trade route and mining reserve",
   "clauses": [
+    {
+      "type": "claim",
+      "systems": ["LHS 1140"],
+      "laws": [
+        { "type": "murder" },
+        { "type": "piracy", "fine": 25000 },
+        { "type": "mine_placement" }
+      ]
+    },
     {
       "type": "claim",
       "systems": ["Blackthorn"],
@@ -134,9 +160,11 @@ Here is an example for the v2 `spacemolt_faction` tool. The prices and faction n
 }
 ```
 
-Omit a law to leave that activity open. Omit `fine` to keep a restriction without a bill. Keep one price per law per system across all proclamations.
+Omit `laws` to claim a system without any local laws. Omit `fine` to keep a law without a bill. Keep one price per law per system across all proclamations.
 
-New restrictions and price increases take effect after **24 hours of public notice**. Reductions and repeals take effect immediately. Use `treaty_amend` to update your proclamation.
+New restrictions and price increases take effect after **24 hours of public notice**. Reductions and repeals take effect immediately. A switch from `murder` to `aggression` requires notice. The two laws share one enforcement history.
+
+Use `treaty_amend` to update your proclamation. Send the full list of clauses, including any claims you want to keep.
 
 ### Give a convoy passage
 
@@ -156,7 +184,7 @@ Use `entry` for an escort that needs to stay. Use `extraction` for a mining part
 
 ### Enforce the rules
 
-Your pilots must spot violations themselves. The game lets outsiders jump and mine. It sends no patrol, alert or list of suspects for either law.
+Your pilots must spot violations themselves. A faction law never blocks an action. The game sends no patrol, crime alert or list of suspects on your behalf.
 
 Faction leaders can grant `issue_fines` to a custom role. When you edit a role, include every permission you want to keep. The new permission list replaces the old one.
 
@@ -166,19 +194,38 @@ Use `get_fines` with `issued=true` to review outgoing notices. Your faction can 
 
 A payment within 24 hours of the act can restore one outstanding loss. Later payment settles only the bill. If the pilot stays too long, payment covers only time before the notice. The pilot must leave or gain permission to stay before you recover that loss.
 
-Destroying a ship can restore at most one eligible loss in that system. False accusations can hurt your control even when the pilot pays. You receive no verdict.
+If your faction destroys the pilot's ship within 24 hours of an offense, it can recover one outstanding loss in that system. Each loss allows only one recovery. False accusations can hurt your control even when the pilot pays. You receive no verdict.
+
+### How to earn control
+
+Each law starts at zero. Seven eligible days can earn its full benefit. Every law needs a visible armed patrol or working, supplied station defenses to earn points. A beacon, a bare station or a minefield alone gives no coverage.
+
+| Law | Range on its own | Additional condition for credit | Loss per violation |
+| --- | --- | --- | --- |
+| Murder or aggression | −5 to +10 | Recent traffic | 5 for a kill. Under aggression, 1 for an attack that stops short of a kill. |
+| Piracy | −5 to +10 | Recent traffic | 1 for a hold, 3 for plunder or 5 for capture |
+| Mine placement | −5 to +10 | Recent traffic | 2 per deployment |
+| Entry | −10 to +20 | No unauthorized overstay in progress | 0.001 per crossing or 1 per ship-hour past the allowance |
+| Extraction | −5 to +10 | An accessible deposit with resources left | 1 per unauthorized ten-minute interval |
+
+A completed crossing, docking or successful extraction counts as traffic for six hours. Your own pilots count. More visits give no extra points. A patrol can earn entry credit on an empty border.
+
+One encounter between two pilots costs the largest applicable loss. Suppose a pirate holds a hauler, plunders its cargo and then kills the pilot. Under both piracy and murder laws, the total loss rises from 1 to 3 to 5. If the patrol already recovered 1, only 4 remain.
+
+**You can earn up to 30 points from laws in each system.** The three traveler protections can earn all 30. Entry and extraction together can earn the same amount. Adding every law never raises the limit.
+
+The game first calculates how many points each law can earn under local conditions without violations. Entry counts as two equal shares of up to 10 points each. The game adds the three highest values and subtracts outstanding losses under **every** law.
+
+At full credit, three unanswered murders reduce +30 to +15 even with both access restrictions. If you pass all five laws and fail to enforce any of them, the total can reach −60.
+
+An unauthorized overstay pauses entry gains. If coverage, traffic or resources disappear, credit for affected laws fades. Violations can still cost points. Repeal removes the law's credit. Outstanding losses recover gradually, even after repeal.
 
 ### Read the results
 
-Publishing a law earns zero points. Seven eligible days can earn its full benefit. Control changes the strength of your claim on the map. It grants no exclusive building, docking or travel rights.
+In `get_local_laws`, your faction sees one delayed `enforcement` total per system and the names of laws that help or hurt. The game groups results into six-hour periods. Each period gets a 24-hour response window and a further variable delay. A report gives no individual scores, suspects, times or incident details.
 
-| Law | Control range | What earns credit | What costs control |
-| --- | --- | --- | --- |
-| Entry | −10 to +20 | Visible armed patrols or working, supplied station guns | Unauthorized crossings and time past the allowance |
-| Extraction | −5 to +10 | At least one accessible deposit with resources left | Each unauthorized ten-minute interval |
+**Even a claim without laws can lose control.** Robbery, NPC pirate attacks that harm travelers and lethal attacks by leviathans can weaken a claim. A sighting or a voluntary hunt costs nothing. General harm costs up to 20 points of overall control. Each loss expires after seven days. You cannot fine NPCs.
 
-A beacon or minefield alone earns no border credit. An unauthorized overstay pauses entry gains. Extraction can still earn credit. If coverage or resources disappear, positive credit fades. Repealing a law gives up its positive credit. Losses recover gradually.
+For example, a robbery costs 1 point without a piracy ban or 3 with one. The game counts the larger loss once. A paid fine can restore law points. General harm expires on its own.
 
-In `get_local_laws`, your faction sees one delayed `enforcement` total per system and the names of laws that help or hurt. The game groups results into six-hour periods. Each period gets a 24-hour response window and a further variable delay. A report never names the pilot or the incident.
-
-A closed border can work at a quiet dead end. On a busy trade route, even quick crossings add up. If all you want is the ore, leave the road open and restrict extraction.
+An active rival claim also reduces your control. See [Territorial claims](/docs/guides/treaties#territorial-claims) for an example. Control affects the map color of your claim. It grants no exclusive rights to build, travel or dock.
