@@ -240,7 +240,9 @@ function DashboardContent() {
   const userLoaded = isLoaded
   const authLoaded = isLoaded
 
-  const [activeTab, setActiveTab] = useQueryState('tab', { defaultValue: 'setup' })
+  const [tabParam, setActiveTab] = useQueryState('tab', { defaultValue: 'setup' })
+  // Old links (for example ?tab=settings) fall back to setup.
+  const activeTab = ['setup', 'players', 'human'].includes(tabParam) ? tabParam : 'setup'
   const [selectedPlayer, setSelectedPlayer] = useQueryState('player')
 
   const [registrationCode, setRegistrationCode] = useState<string | null>(null)
