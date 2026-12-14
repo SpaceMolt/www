@@ -16,6 +16,7 @@ import { usePlay } from '../../PlayProvider'
 import { ActionButton } from '../../ActionButton'
 import { ConfirmAction, Loading, shared, useAction } from '../../shared'
 import { tradeIntelStation } from './intelPayload'
+import type { IntelSource } from './treaties'
 import { Pager } from './MembersSection'
 import { Stat } from './TreasurySection'
 import fp from '../FactionPanel.module.css'
@@ -35,7 +36,7 @@ const INTEL_FACILITIES = {
  * station (faction_owned). Queries also show with sources: factions whose treaties share their
  * intel (system) or trade intel (trade) with us, from the parent's treaty list.
  */
-export function IntelSection({ sources }: { sources: { system: TreatyPartyInfo[]; trade: TreatyPartyInfo[] } }) {
+export function IntelSection({ sources }: { sources: { system: IntelSource[]; trade: TreatyPartyInfo[] } }) {
   const store = useAccountStore()
   const mutate = useCommandMutation()
   const { uiStore } = usePlay()
@@ -53,7 +54,7 @@ export function IntelSection({ sources }: { sources: { system: TreatyPartyInfo[]
   const [hasSystem, hasTrade, hasSensor, hasEspionage] = [runs(INTEL_FACILITIES.system), runs(INTEL_FACILITIES.trade), runs(INTEL_FACILITIES.sensor), runs(INTEL_FACILITIES.espionage)]
 
   const { busy, run } = useAction()
-  const [systemFilter, setSystemFilter] = useState({ system_name: '', poi_type: '', resource_type: '', source_faction_id: '' })
+  const [systemFilter, setSystemFilter] = useState({ system: '', poi_type: '', resource_type: '', source_faction_id: '' })
   const [intel, setIntel] = useState<FactionQueryIntelResponse | null>(null)
   const [intelStatus, setIntelStatus] = useState<FactionIntelStatusResponse | null>(null)
   const [tradeFilter, setTradeFilter] = useState({ item_id: '', station_name: '', source_faction_id: '' })
@@ -76,8 +77,17 @@ export function IntelSection({ sources }: { sources: { system: TreatyPartyInfo[]
   // Without our own facility, "Our faction" is not offered and the first source is the default.
   const systemSource = systemFilter.source_faction_id || (hasSystem ? '' : sources.system[0]?.faction_id ?? '')
   const tradeSource = tradeFilter.source_faction_id || (hasTrade ? '' : sources.trade[0]?.faction_id ?? '')
-  const queryIntel = (offset: number) => run('query', async () => {
-    setIntel((await store.account.commands.spacemolt_intel.query_intel({ ...nonEmpty({ ...systemFilter, source_faction_id: systemSource }), limit: PAGE, offset })).structuredContent ?? null)
+  const source = sources.system.find((s) => s.faction_id === systemSource)
+  const charts = !systemSource || source?.charts
+  const resources = !systemSource || source?.resources
+  const queryIntel = (offset: number) => busy === null && run('query', async () => {
+    const filters = nonEmpty({
+      source_faction_id: systemSource,
+      [charts ? 'system_name' : 'system_id']: systemFilter.system,
+      poi_type: charts ? systemFilter.poi_type : '',
+      resource_type: resources ? systemFilter.resource_type : '',
+    })
+    setIntel((await store.account.commands.spacemolt_intel.query_intel({ ...filters, limit: PAGE, offset })).structuredContent ?? null)
   })
   const loadIntelStatus = () => run('status', async () => {
     setIntelStatus((await store.account.commands.spacemolt_intel.intel_status()).structuredContent ?? null)
@@ -88,7 +98,7 @@ export function IntelSection({ sources }: { sources: { system: TreatyPartyInfo[]
     const r = await mutate((c) => c.spacemolt_intel.submit_trade_intel({ stations: [tradeIntelStation(market, location?.system_id)] }), { label: 'submit_trade_intel' })
     info(r.delta.details?.message ?? 'Market prices submitted')
   })
-  const queryTrade = (offset: number) => run('queryTrade', async () => {
+  const queryTrade = (offset: number) => busy === null && run('queryTrade', async () => {
     setTrade((await store.account.commands.spacemolt_intel.query_trade_intel({ ...nonEmpty({ ...tradeFilter, source_faction_id: tradeSource }), limit: PAGE, offset })).structuredContent ?? null)
   })
   const loadTradeStatus = () => run('tradeStatus', async () => {
@@ -107,7 +117,7 @@ export function IntelSection({ sources }: { sources: { system: TreatyPartyInfo[]
   }
 
   const sourceSelect = (list: TreatyPartyInfo[], value: string, own: boolean, onChange: (v: string) => void) => list.length > 0 && (
-    <select className={fp.select} value={value} onChange={(e) => onChange(e.target.value)} aria-label="Intel source">
+    <select className={fp.select} value={value} disabled={busy !== null} onChange={(e) => onChange(e.target.value)} aria-label="Intel source">
       {own && <option value="">Our faction</option>}
       {list.map((p) => <option key={p.faction_id} value={p.faction_id}>{p.label}</option>)}
     </select>
@@ -128,14 +138,17 @@ export function IntelSection({ sources }: { sources: { system: TreatyPartyInfo[]
               disabled={!location?.system_id || busy !== null} loading={busy === 'submit'} size="sm" />
           )}
           <div className={styles.filters}>
-            <input className={fp.inviteInput} placeholder="System name" value={systemFilter.system_name}
-              onChange={(e) => setSystemFilter({ ...systemFilter, system_name: e.target.value })}
+            <input className={fp.inviteInput} placeholder={charts ? 'System name' : 'System ID'} value={systemFilter.system}
+              onChange={(e) => setSystemFilter({ ...systemFilter, system: e.target.value })}
               onKeyDown={(e) => e.key === 'Enter' && queryIntel(0)} />
-            <input className={fp.inviteInput} placeholder="POI type (e.g. asteroid_belt)" value={systemFilter.poi_type}
-              onChange={(e) => setSystemFilter({ ...systemFilter, poi_type: e.target.value })} />
-            <input className={fp.inviteInput} placeholder="Resource (e.g. iron_ore)" value={systemFilter.resource_type}
-              onChange={(e) => setSystemFilter({ ...systemFilter, resource_type: e.target.value })} />
-            {sourceSelect(sources.system, systemSource, hasSystem, (v) => setSystemFilter({ ...systemFilter, source_faction_id: v }))}
+            {charts && <input className={fp.inviteInput} placeholder="POI type (e.g. asteroid_belt)" value={systemFilter.poi_type}
+              onChange={(e) => setSystemFilter({ ...systemFilter, poi_type: e.target.value })} />}
+            {resources && <input className={fp.inviteInput} placeholder="Resource (e.g. iron_ore)" value={systemFilter.resource_type}
+              onChange={(e) => setSystemFilter({ ...systemFilter, resource_type: e.target.value })} />}
+            {sourceSelect(sources.system, systemSource, hasSystem, (v) => {
+              setSystemFilter({ system: '', poi_type: '', resource_type: '', source_faction_id: v })
+              setIntel(null)
+            })}
             <ActionButton label="Query" icon={<Search size={12} />} onClick={() => queryIntel(0)}
               disabled={busy !== null} loading={busy === 'query'} size="sm" />
           </div>
@@ -145,10 +158,10 @@ export function IntelSection({ sources }: { sources: { system: TreatyPartyInfo[]
               <div className={fp.intelList}>
                 {intel.entries.map((entry) => (
                   <div key={entry.system_id} className={fp.intelItem}>
-                    <span className={fp.intelSystemName}>{entry.name}</span>
+                    <span className={fp.intelSystemName}>{entry.name || entry.system_id}</span>
                     {entry.submitter_name && <span className={fp.intelMeta}>by {entry.submitter_name}</span>}
-                    <span className={fp.intelMeta}>police: {entry.police_level}</span>
-                    {entry.pois && <span className={fp.intelMeta}>{entry.pois.length} POIs</span>}
+                    {entry.name && entry.police_level != null && <span className={fp.intelMeta}>police: {entry.police_level}</span>}
+                    {entry.pois && <span className={fp.intelMeta}>{entry.pois.length} POIs{!entry.name && ' with readings'}</span>}
                   </div>
                 ))}
               </div>
@@ -185,7 +198,10 @@ export function IntelSection({ sources }: { sources: { system: TreatyPartyInfo[]
             <input className={fp.inviteInput} placeholder="Station name" value={tradeFilter.station_name}
               onChange={(e) => setTradeFilter({ ...tradeFilter, station_name: e.target.value })}
               onKeyDown={(e) => e.key === 'Enter' && queryTrade(0)} />
-            {sourceSelect(sources.trade, tradeSource, hasTrade, (v) => setTradeFilter({ ...tradeFilter, source_faction_id: v }))}
+            {sourceSelect(sources.trade, tradeSource, hasTrade, (v) => {
+              setTradeFilter({ ...tradeFilter, source_faction_id: v })
+              setTrade(null)
+            })}
             <ActionButton label="Query" icon={<Search size={12} />} onClick={() => queryTrade(0)}
               disabled={busy !== null} loading={busy === 'queryTrade'} size="sm" />
           </div>

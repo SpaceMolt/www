@@ -8,12 +8,13 @@ import { TreatyComparison } from '@/components/TreatyComparison'
 import { clauseTerms, treatyBlocks } from '@/lib/treaties'
 import { formatDateTime, titleCase } from '@/lib/format'
 import { ActionButton } from '../../ActionButton'
+import { usePlay } from '../../PlayProvider'
 import { ConfirmAction, Loading, errorMessage, shared, useAction } from '../../shared'
 import fp from '../FactionPanel.module.css'
 import styles from './TreatiesSection.module.css'
 import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
 import {
-  draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, newClause, otherParties, otherParty,
+  CLAUSES, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, newClause, otherParties, otherParty,
   partyTag, resolveFaction, splitList, type TreatyDraft,
 } from './treaties'
 
@@ -35,6 +36,7 @@ interface TreatiesProps {
 /** Treaties and declarations: list, formal text, answers, and the builder. Actions need manage_diplomacy. */
 export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget, factions, onChanged }: TreatiesProps) {
   const store = useAccountStore()
+  const { uiStore } = usePlay()
   const credits = usePlayer()?.credits ?? 0
   const { busy, run } = useAction()
   const [openId, setOpenId] = useState<string | null>(null)
@@ -112,6 +114,13 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
   }
 
   const openBuilder = (mode: BuilderMode, treaty?: TreatyInfo) => {
+    // Saving replaces the full clause list. Never open a partial draft.
+    const terms = mode === 'counter' && treaty?.amendment ? treaty.amendment : treaty
+    const unsupported = terms?.clauses.find((c) => !Object.hasOwn(CLAUSES, c.type))
+    if (unsupported) {
+      uiStore.dispatch({ type: 'toast', kind: 'danger', text: `This form cannot edit ${unsupported.type}. Use the treaty command to keep all clauses.` })
+      return
+    }
     if (treaty && treaty.declaration_type !== 'proclamation') onTarget(otherParty(treaty, info.id).label)
     // Amending, or countering an amendment, works on a treaty in force: blank duration keeps its end date.
     const keepEnd = treaty?.status === 'active'

@@ -86,11 +86,18 @@ describe('treatyTimeline', () => {
 })
 
 describe('clauseTerms', () => {
+  it('distinguishes a proposed change from entry to high justice', () => {
+    expect(clauseTerms({ type: 'territorial_access', right: 'entry' })).toBe('Entry and residence')
+    expect(clauseTerms({ type: 'territorial_access', right: 'murder' })).toBe('High justice (attacks and killings)')
+  })
+
   it('joins the set fields and keeps zero values', () => {
     expect(clauseTerms({ type: 'docking', base_id: 'sol_base', services: ['repair', 'refuel'], fee_bps: 250, price: 0 })).toBe(
       'base sol_base · services: repair, refuel · price 0 cr · fee 2.5%',
     )
-    expect(clauseTerms({ type: 'intel_sharing', intel: 'resources' })).toBe('intel: resources')
+    expect(clauseTerms({ type: 'intel_sharing', intel: 'resources' })).toBe('Readings only: resources')
+    expect(clauseTerms({ type: 'intel_sharing', intel: 'both' })).toBe('Readings only: resources and mines')
+    expect(clauseTerms({ type: 'chart_sharing' })).toBe('System and POI charts, including hidden POI travel')
   })
 })
 

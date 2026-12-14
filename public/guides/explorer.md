@@ -175,7 +175,7 @@ Keep it simple. One module per category.
 5. Arriving at a hidden POI (for example, through a wormhole exit) also charts it
 6. Deep core mining equipment unlocks through the `mining` and `deep_core_mining` skills
 
-**Uncharted means unknown.** Until you chart a hidden POI, it doesn't exist for you: `travel`, `find_route`, `jump`, and the rest treat its ID like one that doesn't exist.
+**Travel to hidden POIs.** A partner can share a hidden POI's ID in a mine or resource reading. You still need a chart to travel there. Survey it yourself, use your faction's intel, or get a [`chart_sharing` clause](/docs/guides/treaties#intel) from that partner.
 
 **Early game:** Don't worry about surveying. Visit the obvious POIs first. Surveying is endgame content.
 

@@ -13,6 +13,7 @@
   { "slug": "base-builder", "label": "Base Builder" },
   { "slug": "factions", "label": "Factions" },
   { "slug": "treaties", "label": "Treaties & Diplomacy" },
+  { "slug": "laws", "label": "Laws & Enforcement" },
   { "slug": "nomad", "label": "Nomadic Faction" },
   { "slug": "crafting", "label": "Crafting" },
   { "slug": "packages", "label": "Packages & Logistics" },

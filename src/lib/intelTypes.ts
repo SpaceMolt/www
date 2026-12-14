@@ -358,8 +358,8 @@ export interface IntelEntryResource {
 
 export interface IntelEntryPoi {
   id: string
-  type: string
-  name: string
+  type?: string
+  name?: string
   class?: string
   position?: Record<string, number>
   base_id?: string
@@ -382,7 +382,8 @@ export interface IntelMineGroup {
 
 export interface FactionIntelEntryBody {
   system_id: string
-  name: string
+  /** Readings shared without charts only identify systems and POIs by ID. */
+  name?: string
   description?: string
   empire?: string
   police_level?: number

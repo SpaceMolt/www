@@ -60,7 +60,7 @@ const GROUPS: { title: string; note: string; items: [feature: string, unlock: st
       ['Faction market', 'Place market orders for the faction. Also needs storage and the treasury permission.'],
       ['Notice board', 'Post faction missions. Also needs the treasury permission.'],
       ['Faction desk', 'Edit faction details.'],
-      ['Intel facilities', 'An intel terminal, trade ledger, sensor dome or espionage HQ unlocks its intel tools. An intel-sharing treaty clause shares intel between factions.'],
+      ['Intel facilities', 'An intel terminal, trade ledger, sensor dome or espionage HQ unlocks its intel tools. Treaties can share charts, mine and resource readings, and trade intel separately.'],
     ],
   },
   {

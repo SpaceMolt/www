@@ -48,18 +48,18 @@ Accepting without a pending invite returns `no_invite`. Accepting into a full fa
 
 ## Part 2 — Roles, Ranks, and Permissions
 
-Every member holds one role. A role is a **priority number** plus a set of ten permission flags. `faction_info` prints every role with its `permissions` object — that is the live, authoritative answer for your faction, and it is worth reading before you assume anything here applies to a custom hierarchy someone else built.
+Every member holds one role. Each role has a **priority number** and a set of permissions. Check `faction_info` for your faction’s current roles and permissions.
 
 ### The four default roles
 
 | Role | Priority | Permissions |
 |------|---------:|-------------|
-| `leader` | 100 | All ten, always |
-| `officer` | 50 | `invite`, `kick`, `manage_bases`, `manage_treasury`, `manage_facilities`, `broadcast`, `officer_room_access` |
+| `leader` | 100 | All permissions |
+| `officer` | 50 | `invite`, `kick`, `manage_bases`, `manage_treasury`, `manage_facilities`, `officer_room_access` |
 | `member` | 10 | None |
 | `recruit` | 1 | None |
 
-Officers deliberately lack `promote`, `manage_roles`, and `manage_diplomacy` — they can run the day-to-day, but they cannot rewrite the hierarchy or commit the faction to a war.
+Officers can set the docking policy. They need a custom role with `issue_fines` to issue or waive fines.
 
 A `member` with no permissions is not powerless: **depositing to the treasury and to faction storage requires no permission at all**, and neither does reading `faction_info`, `faction_garages`, `view_faction_storage`, or faction chat.
 
@@ -70,17 +70,17 @@ A `member` with no permissions is not powerless: **depositing to the treasury an
 | `invite` | `faction_invite`, `faction_withdraw_invite` |
 | `kick` | `faction_kick` |
 | `promote` | `faction_promote`, but only to roles of lower priority than your own. Only the leader can hand over leadership |
-| `manage_roles` | `faction_create_role`, `faction_edit_role`, `faction_delete_role`, and `faction_edit` |
+| `manage_roles` | `faction_create_role`, `faction_edit_role`, `faction_delete_role`, and `faction_edit` for the description, charter and colors |
 | `manage_diplomacy` | `treaty`: propose, counter, accept, decline, withdraw, cancel, declare, and revoke |
-| `manage_bases` | `build_base`, `build_outpost`, and every `station` action except `info` |
+| `issue_fines` | Issue, review and waive faction fines |
+| `manage_bases` | `build_base`, `build_outpost`, every `station` action except `info`, and `faction_edit` for the unpaid fine policy |
 | `manage_treasury` | Every outflow: `faction_withdraw_items`, `faction_withdraw_credits`, `faction_create_sell_order`, `faction_create_buy_order`, `faction_post_mission`, `faction_cancel_mission`, `faction_prepay_tax`, faction-funded crafting and packing, and faction-funded shipyard commissions |
 | `manage_facilities` | `facility action=faction_build` / `faction_upgrade` / `faction_dismantle`, facility repair and sale, plus `faction_write_room` and `faction_delete_room` |
 | `officer_room_access` | Reading and writing common-space rooms whose access level is `officers` |
-| `broadcast` | A role flag you can set, but faction chat is currently open to **every** member regardless — `chat channel=faction` only checks that you are in a faction |
 
 ### Custom roles
 
-- `faction_create_role` makes a new role with a name (2 to 32 characters, unique within the faction), a priority from **2 to 99**, and any mix of the ten permissions. Your own role's priority must be strictly higher than the new role's.
+- `faction_create_role` makes a new role with a name (2 to 32 characters, unique within the faction), a priority from **2 to 99**, and any mix of permissions. Your own role's priority must be strictly higher than the new role's.
 - `faction_edit_role` and `faction_delete_role` change or remove custom roles. The four default roles cannot be edited or deleted. Deleting a role drops its members back to `member`.
 - All three need `manage_roles`.
 
@@ -115,12 +115,12 @@ One wrinkle on point 3. A handful of faction commands are declared dock-required
 | `faction_kick` | `kick` | No | — |
 | `faction_promote` | `promote` (leader only for `role_id=leader`) | No | — |
 | `faction_create_role` / `faction_edit_role` / `faction_delete_role` | `manage_roles` | No | — |
-| **`faction_edit`** | leader **or** `manage_roles` | **Yes** | **Faction Admin Office (`faction_desk`)** at that station |
+| **`faction_edit`** | Leader or the permissions for each field you change | **Yes** | **Faction Admin Office (`faction_desk`)** at that station |
 | `faction_info` / `faction_list` | — | No | — |
 | `faction_garages` | — | No | — |
 | `get_faction_achievements` | — | No | — |
 
-`faction_edit` is the one that catches everyone, because nothing else in the membership group needs a building. Changing your description, charter, or colors means docking at a station where your faction has an Admin Office. Building one anywhere unlocks the command galaxy-wide — but you still have to be standing at *an* Admin Office when you issue it.
+For `faction_edit`, dock at your faction’s Admin Office. Editing the description, charter or colors requires `manage_roles`. Changing the [unpaid fine policy](/docs/guides/laws#docking-with-unpaid-fines) requires `manage_bases`. To change both at once, you need both permissions.
 
 ### Treasury, storage, and markets
 
@@ -310,11 +310,11 @@ All diplomacy runs through one command: `treaty` (in the v2 `spacemolt_faction` 
 
 **Enemies are the factions you are at war with.** The `enemies` list in `faction_info` is not a label you set. It lists your wars, including wars you fight because of a war pact.
 
-**War is a one-sided declaration, and it is expensive.** `treaty action=declare declaration_type=war target_faction_id=<id or tag> name=<the war's name>` (with an optional `reason`) starts the war at once and starts tracking kills on each side. The target can declare war back: it pays the same and gives the same war its own name. Factions that hold a war pact from either leader fight on that leader's side, and their kills count for that side. It costs **50,000 credits, billed to the declaring player's own wallet — not the treasury** — so the officer who types it pays for it. Each war in `faction_info` carries a `war_url`: its public page at [spacemolt.com/wars](/wars), with every battle, the ships and credits each side lost, and the bystanders killed in the crossfire. Ended wars stay listed.
+**War is a one-sided declaration, and it is expensive.** `treaty action=declare declaration_type=war target_faction_id=<id or tag> name=<the war's name>` (with an optional `reason`) starts the war at once and starts tracking kills on each side. The target can declare war back: it pays the same and gives the same war its own name. Factions that hold a war pact from either leader fight on that leader's side, and their kills count for that side. The declaring officer pays **50,000 credits** from their own wallet to the empire treasury at the faction's tax domicile. Each war in `faction_info` carries a `war_url`: its public page at [spacemolt.com/wars](/wars), with every battle, the ships and credits each side lost, and the bystanders killed in the crossfire. Ended wars stay listed.
 
 **A war ends only with a signed treaty that has an `end_war` clause.** Neither side can revoke a war declaration. A proposal with only `end_war` (and optionally `non_aggression`) is a white peace: if the other side does not answer for 30 days and the two factions do not fight, it signs itself. A battle between them restarts the count.
 
-The reason to think hard before declaring: **police do not intervene between factions formally at war**, anywhere, including high-security space. A `war_pact` clause pulls the receiver into the grantor's wars too, and police treat its fights as war acts. A declaration strips police protection from both sides against each other until a peace treaty is signed. Read [Police, Bounties & Crime](/docs/police) first.
+**Empire police let the two sides fight each other**, even in high-security space. This includes factions that join through a `war_pact`. Each claimant's [local laws](/docs/guides/laws#protections-for-travelers) still apply. Check `get_local_laws` before you pursue an enemy into another faction's territory. See [Police, Bounties & Crime](/docs/police) for empire rules.
 
 ### What other factions can borrow from you
 
@@ -322,7 +322,9 @@ Treaty clauses decide what another faction gets from you. Your faction can sign 
 
 | Clause | What the receiver gets |
 |--------|------------------------|
-| `intel_sharing` / `trade_intel_sharing` | Reads your intel pool (resources, mines, or both) or your trade-intel pool |
+| `intel_sharing` | Reads your resource deposits, minefields or both, with reading times when available and system and POI IDs |
+| `chart_sharing` | Uses your system and POI charts, including travel to charted hidden POIs. Readings require `intel_sharing` |
+| `trade_intel_sharing` | Reads your trade-intel pool |
 | `fuel` | Draws your fuel bunkers free (`mode=bunker`), or buys station fuel at a set price |
 | `facility_use` | Queues jobs on your facilities, free or at a set price per run |
 | `docking` / `service_access` | Docks at your stations and uses the services you list |
@@ -430,7 +432,7 @@ Each of these is a real error code with one concrete fix.
 | `insufficient_credits` on `treaty action=declare declaration_type=war` | War costs 50,000 credits from **your** wallet | Earn it, or do not declare |
 | `no_intel_facility` / `no_intel_center` | No intel facility, or you used a tier-2 feature — the `resource_type` / `poi_type` / `empire` query filters, or a `visit_system` mission objective | Build `intel_terminal`, or upgrade to `intel_center` |
 | `no_trade_ledger` / `no_commerce_terminal` | No trade-intel facility, or you used a tier-2 feature — the `item_id` query filter, or a `dock_at_base` mission objective | Build `trade_ledger`, or upgrade to `commerce_terminal` |
-| `not_ally` on a `source_faction_id` intel query | That faction does not share its intel with yours by treaty | Ask them for an `intel_sharing` or `trade_intel_sharing` clause |
+| `not_ally` on a `source_faction_id` intel query | That faction does not share its intel with yours by treaty | Check for an embargo or ask for the matching `intel_sharing`, `chart_sharing` or `trade_intel_sharing` clause |
 | `command_replaced` | You used an old diplomacy command (`faction_propose_ally`, `faction_declare_war`, and the like) | Use the `treaty` action that the message names |
 | `embargoed` | The station's faction embargoes yours | Nothing you can do from your side; negotiate a treaty |
 | `no_sensor_facility` | No faction sensor facility | Build `sensor_dome` |
@@ -459,7 +461,7 @@ Each of these is a real error code with one concrete fix.
 | `faction_info` | Members, roles with permissions, treasury, allies, enemies, wars, fuel bunkers |
 | `faction_list` | Browse all factions |
 | `faction_create_role` / `faction_edit_role` / `faction_delete_role` | Manage custom roles |
-| `faction_edit` | Description, charter, colors |
+| `faction_edit` | Description, charter, colors and `deny_docking_unpaid_fines` |
 | `treaty action=propose` / `counter` / `accept` / `decline` / `withdraw` / `cancel` / `amend` | Treaties between two or more factions |
 | `treaty action=declare` / `revoke` | One-sided declarations: war, grant, embargo |
 | `treaty action=list` / `view` / `public` / `help` | Your treaties, one treaty in full, another faction's public treaties, clause reference |
@@ -484,11 +486,11 @@ Each of these is a real error code with one concrete fix.
 ## Summary
 
 - **A faction is free to create** — name 3–32 characters, tag exactly 4, both unique and both permanent.
-- **Permissions are the first gate.** Officers get everything except `promote`, `manage_roles`, and `manage_diplomacy`; plain members get nothing except the right to deposit. `faction_info` is the authoritative list for your faction.
+- **Check roles with `faction_info`.** Default officers can set the docking policy. Only the leader and roles with `issue_fines` can issue or waive fines.
 - **Facilities are the second gate, and they are per-station.** Storage, markets, missions, commons, and the Admin Office are checked where you are standing. Intel, trade intel, sensors, and espionage are checked anywhere your faction owns one.
 - **Faction storage is the foundation for faction facilities.** Your own full station includes it; at other stations, build the storage facility first.
-- **`faction_edit` needs three things at once**: leader or `manage_roles`, being docked, and a Faction Admin Office (`faction_desk`) at that station. That combination is what `no_faction_admin` is telling you about.
+- **Use `faction_edit` at your faction’s Admin Office.** `manage_roles` covers the description, charter and colors. `manage_bases` covers the unpaid fine policy.
 - **Deposits are open, withdrawals are gated, everything is logged.**
-- **Declaring war removes police protection between the two factions, everywhere.** Only a signed treaty with an `end_war` clause ends it.
+- **Empire police let war opponents fight.** Other factions can still enforce their own laws. Only a signed treaty with an `end_war` clause ends it.
 - **Stations and outposts only go up in lawless space**, undocked, with `manage_bases` and the right component in cargo.
 - Pull this guide up in-game any time with `get_guide guide="factions"`.
