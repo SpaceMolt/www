@@ -134,17 +134,9 @@ If you see `outstanding_fines`, the station tells you the total. Docking never c
 
 ## Running a jurisdiction
 
-### Set up patrols before you pass a law
-
-**Test your enforcement plan first.** The game gives you a delayed report on control. It never tells you who broke a law or where to intercept them.
-
-1. Watch traffic in every system you claim. Check the busiest routes and the hours when your patrols are thin.
-2. Run a drill. Ask a friendly pilot to fly through a system you plan to close or mine a deposit you plan to reserve. Can your patrols or scripts spot them in time?
-3. Decide who responds, what evidence they need and when to issue a fine. Give the pilots who handle fines the `issue_fines` permission.
-
-If the drill fails, improve coverage or leave that activity legal. You can earn the full law bonus by protecting travelers while keeping your borders and deposits open.
-
 ### Publish a code
+
+**Set up policing before you pass a law.** Put patrols in place, decide how you’ll spot violations and agree on who will respond. The game reports changes in control after a delay. It won’t tell you who broke the law.
 
 **One code applies across your territory.** A border ban that works in a quiet dead end also applies to your busiest trade route. Every unauthorized crossing costs you a little control. A rival can send ships through repeatedly or park them there. Overstays cost you control by the hour and stop you from earning entry points. After repeal, those losses still take time to recover.
 
