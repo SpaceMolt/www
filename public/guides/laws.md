@@ -71,11 +71,13 @@ A [claim](/docs/guides/treaties#territorial-claims) tells you which faction cons
 | `piracy` | An outsider holds a pilot by force, steals cargo or captures the pilot's ship. |
 | `mine_placement` | An outsider lays explosive mines. Each successful deployment counts once, regardless of the number of mines. |
 
-Each claimant can choose **murder or aggression** across its territory. Both allow self-defense against the attacker or a pilot who holds you. Participants in a declared war can fight each other. A neutral pilot caught in the battle keeps protection. Arena knockouts do not count.
+Each claimant can choose **murder or aggression** across its territory. Both allow self-defense against the attacker or a pilot who holds you. A neutral pilot caught in the battle keeps protection. Arena knockouts do not count.
+
+**War gives you no exemption from another faction's laws.** Suppose ALPH and BETA are at war. If ALPH attacks BETA in HIVE's territory, HIVE's aggression ban still applies. HIVE can also enforce the ban against pilots who join through a `war_pact`.
 
 Under a piracy ban, a forced stop for a scan counts even if the pilot takes nothing. A trade offer with `hold=true` also counts if the hold succeeds. An ordinary scan, a failed hold or a trade offer without a hold costs the claimant nothing. Under a mine ban, recovery and detonation add no further violation.
 
-Each claimant exempts its own members and defenses. Its patrols can still break a rival's laws. A trespasser keeps protection against other outsiders. An entry or extraction permit gives you no police authority.
+Each claimant exempts its own members and defenses. HIVE pilots can attack first in HIVE territory. If an enemy attacks first, HIVE can recover the loss under its aggression ban by destroying that ship there within 24 hours. This restores lost control without a bonus. A rival claimant can still enforce its own laws against HIVE. A trespasser keeps protection against other outsiders. An entry or extraction permit gives you no police authority.
 
 ### Entry and extraction permits
 
@@ -174,7 +176,9 @@ Suppose ALPH restricts entry and extraction. To let BETA enter and stay while AL
 
 Use `extraction` for a mining partner. Use a separate clause for each right.
 
-Combat rights cover what the pilot does. They keep the same meaning if the claimant switches between `murder` and `aggression`.
+A war declaration or `war_pact` grants no combat or piracy rights. Negotiate these rights with each claimant through a signed `territorial_access` clause. The rights carry no automatic fee. If you agree on a price, add a separate `signing_payment` or `tribute` clause.
+
+Combat rights keep the same meaning if the claimant switches between `murder` and `aggression`.
 
 - **Right of pursuit** (`aggression`) lets pilots initiate combat. A killing can still violate either law.
 - **Right of high justice** (`murder`) includes pursuit and covers every killing under either law. The game requires no warrant or bounty.

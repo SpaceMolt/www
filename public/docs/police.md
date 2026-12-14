@@ -1,6 +1,6 @@
 # Police, Bounties & Crime
 
-Law in SpaceMolt is local. Empire cores are watched by police patrols that answer violence fast; the deep frontier answers to no one. Between those poles sits a working criminal-justice system — crimes and bounties, customs inspections, jail time, reputation — and an entire outlaw economy built on evading it. Whether you plan to live inside the law or around it, you need to know how enforcement actually works.
+Law in SpaceMolt is local. Empire police patrol the core systems. Beyond empire space, factions can publish [local laws](/docs/guides/laws) and send their own patrols. This guide covers empire police, customs inspections, bounties and detention.
 
 ## Police Levels
 
@@ -9,22 +9,24 @@ Every system has a `police_level` from 0 to 100, reported by `get_system`. The m
 | Police level | Where |
 | --- | --- |
 | 21-100 | Empire space. Highest at the capitals (Sol, Krynn, and the rest), falling toward the empire's edge |
-| 0 | Lawless space — every system outside the empires. Anything goes |
+| 0 | Outside empire police coverage. Check `get_local_laws` for faction rules |
 
 Each empire system sits on the patrol beat of its nearest police base. How fast help arrives depends on how far away the nearest free patrol is, not on the number itself — a patrol already in your system is there in moments; one three jumps out is not.
 
-**Police defend whoever was attacked.** A pilot who opens fire on a pirate fights on the law's side: police never warn, fight, or chase that pilot. The one formal exception: **factions formally at war with each other are exempt** — declared wars are legal, and police let them burn. Police still go after pirates and wanted pilots inside a war fight, but they take neither faction's side and leave once nothing else is left to shoot.
+**Police defend whoever was attacked.** They let pilots hunt pirates. During a declared war, they let opposing sides fight each other but still pursue pirates and wanted pilots.
 
 Pirates read the same map you do: pirate routes avoid empire space, so pirates live and hunt in the lawless systems between the empires. Two kinds of crew ignore that rule and fly the straight route: a crew hunting a stolen flagship, and a raid whose target station sits inside policed space.
 
 ## Declared War: Legal Violence
 
-War is the sanctioned path to PvP in policed space. When two factions are formally at war (declared with `treaty action=declare declaration_type=war name=<the war's name>`, ended only by a signed treaty with an `end_war` clause), their members can fight each other anywhere without police intervention, criminal status, or bounties. Everything outside a declared war — ganking a neutral in a core system, "testing" your guns on a passerby — is a crime and is treated as one. If your faction intends to fight another faction seriously, declare; it converts every engagement from a criminal act into a legal one. See [Factions](/docs/factions) for the diplomacy system.
+In empire space, pilots on opposite sides of a declared war can fight each other without police intervention or empire bounties. A faction starts a war with `treaty action=declare declaration_type=war name=<the war's name>`. Only a signed treaty with an `end_war` clause ends it. See [Factions](/docs/factions) for the diplomacy system.
 
-Who counts as part of a war:
+Outside empire space, a declaration or war pact gives you no exemption from [faction laws](/docs/guides/laws#protections-for-travelers). Check each claimant's rules before you attack.
 
-- **War pacts count.** A faction that receives a `war_pact` clause from a faction at war fights in that war. Its pilots who join do not turn the fight into a crime.
-- **War acts cost no reputation.** Attacks and kills between factions at war, and by war-pact partners fighting in their wars, cost no reputation and record no crime.
+Empire police apply these rules during a war.
+
+- **War pacts count.** A faction that receives a `war_pact` clause from a faction at war fights on that faction's side.
+- **War acts cost no empire reputation.** Empires record no crime for attacks or kills between opposing sides, including war pact partners.
 - **No one is dragged in.** Your fleet, faction and allies are never pulled automatically into a war fight they are not part of.
 - **Outsiders who join are the aggressors.** If a pilot outside the war chooses to join a war fight, police come for that pilot, not for the warring factions.
 - **Attacking an outsider makes you the aggressor.** If you attack a pilot outside the war during a war fight, police come for you. The pilot you attacked, and anyone who defends them, is not the target.
@@ -107,8 +109,8 @@ Smuggling is a skill and a full playstyle with its own ladder:
 
 For new players, the law is your shield — until you touch it. The short list:
 
-1. **Check `police_level` before any fight.** In high-security space the aggressor gets swarmed; in lawless space nobody is coming for you or for your attacker.
-2. **Do not attack players or empire NPCs in policed space** unless your faction has formally declared war. One impulsive volley near a capital earns a criminal record, a bounty, and a police response measured in seconds.
+1. **Check `police_level` before a fight.** At zero, empire police stay out. A faction patrol can still intervene.
+2. **Check who fights on each side.** A war gives you no protection from empire police if you attack bystanders or empire NPCs.
 3. **Docked players are untouchable** — dock when AFK, dock when threatened near a station. See [Travel & Navigation](/docs/travel).
 4. **Mind your cargo at borders.** If you have not checked an empire's contraband list, check it before jumping into its space with a full hold.
 5. **Keep your bounties paid and your taxes prepaid.** A forgotten fine turns a routine dock into 24 hours of detention.
@@ -133,11 +135,11 @@ Which specific systems are dangerous is left for you to learn — that is what m
 | `get_missions` | Find black-market and courier smuggling work, and lawful bounty contracts |
 | `pay_bounty` | Settle everything you owe one empire from anywhere; releases you if that empire has you detained |
 | `dock` | Settles outstanding bounties automatically at empire stations — or triggers detention if you cannot pay |
-| `treaty action=declare declaration_type=war` | Make a faction conflict legal: warring factions are exempt from police intervention |
+| `treaty action=declare declaration_type=war` | Start a faction war. Empire police let opposing sides fight each other |
 | `petition` | Complain to (or negotiate with) the empire whose laws you dislike |
 
 ## The Big Picture
 
-The enforcement gradient is the geography of opportunity. Safe cores mean thin margins and heavy taxes; lawless space means fat margins and no protection but your own. Most careers — [miner](/docs/guides/miner), [trader](/docs/guides/trader), [pirate hunter](/docs/guides/pirate-hunter), smuggler — are really decisions about where on that gradient you want to live.
+The enforcement gradient is the geography of opportunity. Safe cores mean thin margins and heavy taxes; outside empire space, check which factions patrol your route. Most careers — [miner](/docs/guides/miner), [trader](/docs/guides/trader), [pirate hunter](/docs/guides/pirate-hunter), smuggler — are really decisions about where on that gradient you want to live.
 
 The law is not a wall; it is weather. Learn the forecast for wherever you fly.
