@@ -75,7 +75,7 @@ Conditions are boolean function calls or comparisons of a function against a lit
 | `resource_available()` | The POI has minable resources (optionally a specific resource ID) |
 | `ally_hull_below(N)` | A same-faction player at the POI is under N% hull |
 
-One sharp edge: if you have no faction and no fleet, `enemy_nearby()` treats every undocked player as an enemy. An unfactioned pilot's combat drone will pick fights with everyone.
+One sharp edge: if you have no faction and no fleet, `enemy_nearby()` treats every undocked player as an enemy. Such a pilot's combat drone will pick fights with everyone.
 
 ### Actions
 

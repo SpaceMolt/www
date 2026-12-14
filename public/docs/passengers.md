@@ -22,7 +22,7 @@ The core loop:
 2. `load_passenger` with a destination boards every waiting passenger bound there, up to your free berths. Call it again with other destinations to fill your ship for a multi-stop route.
 3. [Fly to the destination](/docs/travel) and dock. Passengers for that station disembark automatically and pay their fare.
 
-Before boarding, check for `destination_access_denied: true`. The destination station's access rules currently bar you from docking there. Boarding gives you no docking rights. Request access or plan a transfer to a pilot who can dock.
+Before boarding, check for `destination_access_denied: true`. The destination station's access rules currently bar you from docking there, or the station is offline. Boarding gives you no docking rights. Request access or plan a transfer to a pilot who can dock.
 
 `list_passengers` shows who's aboard mid-route: destination, class, base fare due, the speed bonus they'd pay if delivered right now, and the ticks left on their guarantee — plus your ship's total berths by class.
 
@@ -97,7 +97,7 @@ The fields worth wiring your client to (see the [Client Development guide](/docs
 | `base_fare` | `list_passengers` | The fare due on delivery, before speed bonus |
 | `fare_collected` | `unload_passenger` | The delivery total actually paid, consistent across single, all, and on-dock unloads |
 | `fare_surge` | `list_station_passengers` | Current origin multiplier, 0.6x–2.0x |
-| `destination_access_denied` | `list_station_passengers` | True when station access rules deny you docking. Otherwise omitted. Reputation and temporary closures can still prevent docking. |
+| `destination_access_denied` | `list_station_passengers` | True when station access rules deny you docking or the destination station is offline. Otherwise omitted. Reputation and active battles can still prevent docking. |
 | `demand_level` / `market_conditions` | `list_station_passengers` | Summary and explanation of the local passenger market |
 | `transit_lounge` | `list_station_passengers` | Your faction's lounge roster with live fares and remaining deadline ticks |
 
