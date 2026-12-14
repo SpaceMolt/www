@@ -54,6 +54,19 @@ describe('validateDraft', () => {
 })
 
 describe('draftTerms', () => {
+  it('keeps chart grants independent of readings through edits', () => {
+    const terms = draftTerms(emptyDraft({ clauses: [newClause('intel_sharing'), newClause('chart_sharing')] }), ids)
+    expect(terms.clauses).toEqual([{ type: 'intel_sharing', intel: 'both' }, { type: 'chart_sharing' }])
+
+    const signed = treaty({ clauses: [{ type: 'intel_sharing', intel: 'both' }] })
+    expect(draftTerms(draftFromTreaty(signed, ids.us), ids).clauses).toEqual(signed.clauses)
+
+    const grant = treaty({ clauses: [{ type: 'chart_sharing', grantor: 'f_us', recipients: ['f_b'] }] })
+    const draft = draftFromTreaty(grant, ids.us)
+    expect(validateDraft(draft, { grantOnly: true })).toEqual([])
+    expect(draftTerms(draft, ids).clauses).toEqual([{ type: 'chart_sharing', grantor: 'f_us', recipients: ['BETA'] }])
+  })
+
   it('sends only the fields each clause type takes', () => {
     const terms = draftTerms(emptyDraft({
       name: ' Pact ', duration: '',
@@ -132,6 +145,30 @@ describe('groupTreaties', () => {
 })
 
 describe('intelSources', () => {
+  it('lists chart-only sources once and respects recipients and embargoes', () => {
+    const charts = treaty({ clauses: [{ type: 'chart_sharing', grantor: 'f_b', recipients: ['f_us'] }] })
+    const readings = treaty({ clauses: [{ type: 'intel_sharing', intel: 'mines' }] })
+    const embargo = treaty({ kind: 'declaration', declaration_type: 'embargo', parties: [...charts.parties].reverse() })
+    const sources = (...list: TreatyInfo[]) => intelSources(list, ids.us, 'intel_sharing').map((p) => p.faction_id)
+    expect(sources(charts)).toEqual(['f_b'])
+    expect(sources(charts, readings)).toEqual(['f_b'])
+    expect(sources(charts, readings, embargo)).toEqual([])
+    expect(sources(charts, { ...embargo, parties: charts.parties })).toEqual(['f_b'])
+    expect(sources(treaty({ clauses: [{ type: 'chart_sharing', grantor: 'f_b', recipients: ['f_c'] }] }))).toEqual([])
+    expect(intelSources([charts], ids.us, 'trade_intel_sharing')).toEqual([])
+  })
+
+  it('combines query filters only for the rights each source grants', () => {
+    const mines = treaty({ clauses: [{ type: 'intel_sharing', intel: 'mines' }] })
+    const both = treaty({ clauses: [{ type: 'intel_sharing', intel: 'both' }] })
+    const charts = treaty({ clauses: [{ type: 'chart_sharing' }] })
+    const source = (...list: TreatyInfo[]) => intelSources(list, ids.us, 'intel_sharing')[0]
+    expect(source(mines)).toMatchObject({ charts: false, resources: false })
+    expect(source(both)).toMatchObject({ charts: false, resources: true })
+    expect(source(charts)).toMatchObject({ charts: true, resources: false })
+    expect(source(both, charts)).toMatchObject({ charts: true, resources: true })
+  })
+
   it('lists factions that give us intel', () => {
     const list = [
       treaty({ id: 'mutual', clauses: [{ type: 'intel_sharing' }] }),

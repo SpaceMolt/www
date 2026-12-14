@@ -260,9 +260,16 @@ function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirSt
       )}
 
       {show('intel') && (
-        <select className={fp.select} aria-label="Intel scope" value={c.intel} onChange={(e) => onChange({ intel: e.target.value as ClauseDraft['intel'] })}>
-          {INTEL_SCOPES.map((s) => <option key={s} value={s}>{s === 'both' ? 'resources and mines' : s}</option>)}
-        </select>
+        <>
+          <select className={fp.select} aria-label="Intel scope" value={c.intel} onChange={(e) => onChange({ intel: e.target.value as ClauseDraft['intel'] })}>
+            {INTEL_SCOPES.map((s) => <option key={s} value={s}>{s === 'both' ? 'resources and mines' : s}</option>)}
+          </select>
+          <span className={styles.meta}>Shares readings with system and POI IDs. Add chart sharing for coordinates and hidden POI travel.</span>
+        </>
+      )}
+
+      {c.type === 'chart_sharing' && (
+        <span className={styles.meta}>Shares system and POI charts, including travel to charted hidden POIs. Readings require a separate clause.</span>
       )}
 
       {(show('mode') || show('price') || show('fee') || show('credits')) && (

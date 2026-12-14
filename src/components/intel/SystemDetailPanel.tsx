@@ -256,7 +256,7 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
       ? `submitted by ${entry.entry.submitter_name}${entry.entry.submitted_at_tick ? `, tick ${entry.entry.submitted_at_tick}` : ''}`
       : entry.entry.submitted_at_tick
         ? `tick ${entry.entry.submitted_at_tick}`
-        : 'archived'
+        : entry.entry.name ? 'archived' : 'readings only'
   const poiCount = entry.entry.pois?.length ?? 0
   const resourcePois = entry.entry.pois?.filter((p) => p.resources && p.resources.length > 0) ?? []
   const minePois = entry.entry.pois?.filter((p) => p.mines && p.mines.length > 0) ?? []
@@ -280,7 +280,7 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
       )}
       {resourcePois.slice(0, 4).map((poi) => (
         <div key={poi.id} className={styles.intelResourceRow}>
-          <span className={styles.intelPoiName}>{poi.name}</span>
+          <span className={styles.intelPoiName}>{poi.name || poi.id}</span>
           <span className={styles.intelResources}>
             {(poi.resources ?? [])
               .slice(0, 3)
@@ -295,7 +295,7 @@ function IntelEntrySection({ entry }: { entry: SystemIntelEntry }) {
       ))}
       {minePois.map((poi) => (
         <div key={`mines-${poi.id}`} className={styles.intelResourceRow}>
-          <span className={styles.intelPoiName}>{poi.name}</span>
+          <span className={styles.intelPoiName}>{poi.name || poi.id}</span>
           <span className={
             !entry.via_ally_of && poi.mines?.every((m) => m.ours === m.count)
               ? styles.intelMinesOwn

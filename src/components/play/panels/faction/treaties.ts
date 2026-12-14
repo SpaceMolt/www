@@ -1,4 +1,4 @@
-import type { Commands, FactionWarInfo, TreatyClauseInfo, TreatyInfo } from '@spacemolt/lib'
+import type { Commands, FactionWarInfo, TreatyClauseInfo, TreatyInfo, TreatyPartyInfo } from '@spacemolt/lib'
 
 // Form model and rules for the treaty builder. The rules mirror the gameserver's
 // normalizeClausesLocked and applyTermsLocked (internal/game/treaty.go).
@@ -6,7 +6,7 @@ import type { Commands, FactionWarInfo, TreatyClauseInfo, TreatyInfo } from '@sp
 type ProposeParams = Parameters<Commands['spacemolt_faction']['treaty_propose']>[0]
 export type TreatyTerms = Omit<ProposeParams, 'target_faction_id'>
 type ClauseParams = ProposeParams['clauses'][number]
-export type ClauseType = ClauseParams['type']
+export type ClauseType = ClauseParams['type'] | 'chart_sharing'
 type Service = NonNullable<ClauseParams['services']>[number]
 type Intel = NonNullable<ClauseParams['intel']>
 type Mode = NonNullable<ClauseParams['mode']>
@@ -32,7 +32,8 @@ export const CLAUSES: Record<ClauseType, ClauseSpec> = {
   defense_pact: { label: 'Defense pact', fields: [], grantor: 'any', grantable: false },
   war_pact: { label: 'War pact', fields: [], grantor: 'any', grantable: false },
   end_war: { label: 'End war', fields: ['war'], grantor: 'none', grantable: false },
-  intel_sharing: { label: 'Intel sharing', fields: ['intel'], grantor: 'any', grantable: true },
+  intel_sharing: { label: 'Intel readings', fields: ['intel'], grantor: 'any', grantable: true },
+  chart_sharing: { label: 'Chart sharing', fields: [], grantor: 'any', grantable: true },
   trade_intel_sharing: { label: 'Trade intel sharing', fields: [], grantor: 'any', grantable: true },
   docking: { label: 'Docking', fields: ['base'], grantor: 'any', grantable: true },
   service_access: { label: 'Service access', fields: ['services', 'base'], grantor: 'any', grantable: true },
@@ -164,7 +165,8 @@ function clauseParams(c: ClauseDraft, ids: { us: string; them: string }): Clause
   const grantor = c.type === 'end_war' || c.grantor === 'both' ? undefined : c.grantor === 'us' || c.grantor === 'them' ? ids[c.grantor as 'us' | 'them'] : c.grantor
   const recipients = grantor ? splitList(c.recipients) : []
   return {
-    type: c.type,
+    // The pinned SDK's command union predates chart_sharing.
+    type: c.type as ClauseParams['type'],
     ...(grantor && { grantor }),
     ...(recipients.length > 0 && { recipients }),
     ...(show('base') && c.base_id.trim() && { base_id: c.base_id.trim() }),
@@ -267,7 +269,7 @@ export const SAMPLES: { key: string; label: string; draft: (ctx: { ourStation: s
       name: 'Partnership', public: true,
       clauses: [
         newClause('non_aggression'), newClause('defense_pact'), newClause('war_pact'),
-        newClause('intel_sharing'), newClause('trade_intel_sharing'), newClause('docking'),
+        newClause('intel_sharing'), newClause('chart_sharing'), newClause('trade_intel_sharing'), newClause('docking'),
         newClause('service_access', { services: [...SERVICES] }),
         newClause('facility_building', { mode: 'free' }), newClause('facility_use', { mode: 'free' }),
         newClause('fuel', { mode: 'bunker' }), newClause('repair_price', { price: '0' }),
@@ -314,14 +316,29 @@ export const otherParty = (t: TreatyInfo, us: string) => t.parties.find((p) => p
 export const otherParties = (t: TreatyInfo, us: string): string =>
   t.parties.filter((p) => p.faction_id !== us).map((p) => p.label).join(', ')
 
-/** Factions whose intel (intel_sharing) or trade intel (trade_intel_sharing) we may query, from active treaties and grants. */
+export type IntelSource = TreatyPartyInfo & { charts: boolean; resources: boolean }
+
+/** Charts and readings use the same system query. Trade intel has a separate query. */
 export function intelSources(list: TreatyInfo[], us: string, type: 'intel_sharing' | 'trade_intel_sharing') {
-  return list
-    .filter((t) => t.status === 'active' && isParty(t, us))
-    .flatMap((t) => t.clauses
-      .filter((c) => c.type === type && c.grantor !== us && ((c.recipients ?? []).length === 0 || (c.recipients ?? []).includes(us)))
-      .flatMap((c) => t.parties.filter((p) => p.faction_id !== us && (!c.grantor || p.faction_id === c.grantor))))
-    .filter((p, i, all) => all.findIndex((q) => q.faction_id === p.faction_id) === i)
+  const active = list.filter((t) => t.status === 'active' && isParty(t, us))
+  const blocked = new Set(active.filter((t) => t.declaration_type === 'embargo' && t.parties[1]?.faction_id === us)
+    .map((t) => t.parties[0].faction_id))
+  const types = type === 'intel_sharing' ? ['intel_sharing', 'chart_sharing'] : [type]
+  const sources = new Map<string, IntelSource>()
+  for (const t of active) {
+    for (const c of t.clauses) {
+      if (!types.includes(c.type) || (c.recipients?.length && !c.recipients.includes(us))) continue
+      for (const p of t.parties) {
+        const id = p.faction_id
+        if (id === us || blocked.has(id) || (c.grantor && c.grantor !== id)) continue
+        const source = sources.get(id) ?? { ...p, charts: false, resources: false }
+        if (c.type === 'chart_sharing') source.charts = true
+        if (c.type === 'intel_sharing' && c.intel !== 'mines') source.resources = true
+        sources.set(id, source)
+      }
+    }
+  }
+  return [...sources.values()]
 }
 
 /** The wars a confirm_wars_required error lists ("...at once: A against B; C against D. Accept again..."). */

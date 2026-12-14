@@ -60,7 +60,7 @@ See [Police, Bounties & Crime](/docs/police) for patrol behavior and [Empires](/
 
 ## Faction law
 
-A [claim](/docs/guides/treaties#territorial-claims) tells you which faction considers a system its territory. Each claimant chooses which laws to publish. One faction can protect a busy trade route and leave entry and mining open. Another can reserve the same system for its own pilots.
+A [claim](/docs/guides/treaties#territorial-claims) tells you which faction considers a system its territory. Each faction has one code for all its active claims. It earns or loses control separately in each system. On the same trade route, one claimant can protect travelers while another closes its borders.
 
 ### Protections for travelers
 
@@ -71,36 +71,35 @@ A [claim](/docs/guides/treaties#territorial-claims) tells you which faction cons
 | `piracy` | An outsider holds a pilot by force, steals cargo or captures the pilot's ship. |
 | `mine_placement` | An outsider lays explosive mines. Each successful deployment counts once, regardless of the number of mines. |
 
-Each claimant can choose **murder or aggression** in a system. Both allow self-defense against the attacker or a pilot who holds you. Participants in a declared war can fight each other. A neutral pilot caught in the battle keeps protection. Arena knockouts do not count.
+Each claimant can choose **murder or aggression** across its territory. Both allow self-defense against the attacker or a pilot who holds you. Participants in a declared war can fight each other. A neutral pilot caught in the battle keeps protection. Arena knockouts do not count.
 
 Under a piracy ban, a forced stop for a scan counts even if the pilot takes nothing. A trade offer with `hold=true` also counts if the hold succeeds. An ordinary scan, a failed hold or a trade offer without a hold costs the claimant nothing. Under a mine ban, recovery and detonation add no further violation.
 
-Each claimant exempts its own members and defenses. Its patrols can still break a rival's laws. A trespasser keeps protection against other outsiders. A permit to cross or mine gives you no police authority.
+Each claimant exempts its own members and defenses. Its patrols can still break a rival's laws. A trespasser keeps protection against other outsiders. An entry or extraction permit gives you no police authority.
 
-### A permit to cross
+### Entry and extraction permits
 
-Suppose ALPH closes a system to visitors with `entry` and reserves its deposits for members with `extraction`. Your faction signs an `acknowledge_claim` clause to recognize ALPH's claim. Your convoy can still break both laws.
+Suppose ALPH closes its borders with `entry` and reserves its deposits for members with `extraction`. Your faction signs an `acknowledge_claim` clause to recognize ALPH's claim. Your convoy can still break both laws.
 
-| Your right under ALPH's rules | Cross promptly | Stay | Extract resources |
-| --- | --- | --- | --- |
-| No permit, even with recognition | No | No | No |
-| `transit` | Yes | No | No |
-| `entry` | Yes | Yes | No |
-| `extraction` or ALPH membership | Yes | Yes | Yes |
+| Your right under ALPH's rules | Enter and stay | Extract resources |
+| --- | --- | --- |
+| No permit, even with recognition | No | No |
+| `entry` | Yes | No |
+| `extraction` or ALPH membership | Yes | Yes |
 
-The table assumes both restrictions apply. If ALPH bans only extraction, anyone can pass through or stay under its code. Your `right` shows your strongest permit for travel or extraction. Even with an empty `right`, you can have `exemptions` from specific traveler protections.
+The table assumes both restrictions apply. If ALPH bans only extraction, anyone can pass through or stay under its code. Your `right` shows your strongest entry or extraction permit. Even with an empty `right`, you can have `exemptions` for other activities.
 
 A second claimant can set different rules. A permit from ALPH covers only ALPH's laws. Check docking access separately. Safe passage can protect you from attack while you still lack permission to mine.
 
 ### What counts as a crossing
 
-Suppose you jump from A into B, where a faction restricts entry. You have **six ticks of voluntary presence**, about a minute, to leave promptly.
+Suppose you jump from A into B, where a faction restricts entry. An entry or extraction permit lets you stay for as long as the permit lasts. Without one, you have **six ticks of voluntary presence**, about a minute, to turn back. This grace period gives you no permission to cross.
 
 | What you do in B | What it means for the claimant |
 | --- | --- |
 | Turn back to A within six ticks | No control loss. An officer can still issue a fine for unauthorized entry. |
 | Continue to C without a permit | A small loss, even if you leave on the next tick. |
-| Continue to C promptly with transit rights | No loss. |
+| Cross B or stay there with entry rights | No loss, regardless of how long you stay while the permit lasts. |
 | Stay past the allowance without entry rights | Loss grows with time. The same visit incurs no additional crossing loss. |
 
 Each independently flown ship counts once. Passengers add no ships. If a hold prevents a fleet from leaving, the clock pauses for the affected ships. A quick return within ten minutes uses the remaining allowance. Disconnecting gives you no fresh allowance.
@@ -127,80 +126,74 @@ If the issuing faction gets credit for destroying your ship, it writes off **all
 
 ### Publish a code
 
-With `manage_diplomacy`, issue a public proclamation that your faction signs alone. A single `claim` clause can cover several systems with the same rules. Use separate clauses for different rules.
+With `manage_diplomacy`, publish one `law_code` clause in a public proclamation your faction signs alone. It can stand alone or share a proclamation with claims. Across all your proclamations, only one code can be active.
 
-You can publish a claim before you arrive. Only non-empire systems with zero police qualify. A frontier system must first appear on the public map. An intact fixed station, outpost or claim beacon activates your claim and laws in that system. If you lose your last site, they lapse until you restore a site under the same proclamation.
+A `claim` lists `systems`. A `law_code` lists `laws`. Keep these lists in separate clauses. The code covers every active claim, including claims in other proclamations.
 
-This example for the v2 `spacemolt_faction` tool protects travelers in one system and restricts access in another. The terms and prices are fictional.
+In this v2 `spacemolt_faction` example, the faction protects travelers in both systems and leaves entry and mining open.
 
 ```json
 {
   "action": "treaty_declare",
   "declaration_type": "proclamation",
-  "name": "Trade route and mining reserve",
+  "name": "Safe trade routes",
   "clauses": [
+    { "type": "claim", "systems": ["LHS 1140", "GSC-0026"] },
     {
-      "type": "claim",
-      "systems": ["LHS 1140"],
+      "type": "law_code",
       "laws": [
         { "type": "murder" },
         { "type": "piracy", "fine": 25000 },
         { "type": "mine_placement" }
-      ]
-    },
-    {
-      "type": "claim",
-      "systems": ["Blackthorn"],
-      "laws": [
-        { "type": "entry", "fine": 5000 },
-        { "type": "extraction", "fine": 20000 }
       ]
     }
   ]
 }
 ```
 
-Omit `laws` to claim a system without any local laws. Omit `fine` to keep a law without a bill. Keep one price per law per system across all proclamations.
+You can [claim a system](/docs/guides/treaties#territorial-claims) before you arrive. An intact fixed station, outpost or claim beacon activates your claim there. The current code applies immediately, with time for visitors to leave if you restrict entry. Losing the last site suspends your jurisdiction there until you restore the claim.
 
-New restrictions and price increases take effect after **24 hours of public notice**. Reductions and repeals take effect immediately. A switch from `murder` to `aggression` requires notice. The two laws share one enforcement history.
+Omit `fine` to keep a law without a bill. Each law has the same price across your territory. New restrictions and price increases require **24 hours of public notice**. Reductions and repeals take effect immediately. Switching from `murder` to `aggression` requires notice. The two laws share one enforcement history in each system.
 
-Use `treaty_amend` to update your proclamation. Send the full list of clauses, including any claims you want to keep.
+Use `treaty_amend` on the proclamation that contains the code. Send the full list of clauses you want to keep. To repeal the code, remove `law_code` from that list. If the code stands alone, revoke its proclamation. In treaty views, `law_schedule` on `law_code` lists the terms and their effective times in one array.
 
 ### Treaty exceptions
 
-Every faction law allows an exception for another faction. Each `territorial_access` clause names one `grantor`, one or more `recipients`, the covered `systems` and one `right`. Use a separate clause for each right.
+Every faction law allows an exception for another faction. A signed `territorial_access` clause names one `grantor`, one or more `recipients` and one `right`. Omit `systems`. Each permit covers **all the grantor's current and future active claims** while the treaty applies.
 
-To let BETA cross without stopping to mine, include this clause in a signed [treaty](/docs/guides/treaties) between ALPH and BETA.
+Suppose ALPH restricts entry and extraction. To let BETA enter and stay while ALPH reserves its deposits, include this clause in a signed [treaty](/docs/guides/treaties).
 
 ```json
 {
   "type": "territorial_access",
   "grantor": "ALPH",
   "recipients": ["BETA"],
-  "systems": ["Blackthorn"],
-  "right": "transit"
+  "right": "entry"
 }
 ```
 
-Use `entry` for an escort that needs to stay. Use `extraction` for a mining partner.
+Use `extraction` for a mining partner. Use a separate clause for each right.
 
-To grant an exception to a traveler protection, set `right` to `murder`, `aggression`, `piracy` or `mine_placement`. The exception covers the whole named law. For example, `piracy` covers forced holds, plunder and capture.
+Combat rights cover what the pilot does. They keep the same meaning if the claimant switches between `murder` and `aggression`.
 
-A treaty can authorize another faction to pursue its own justice. Under a `murder` exception, the claimant treats every kill by that faction's pilots as lawful under that law. The game checks no bounty or warrant. If a claimant replaces `murder` with `aggression`, a `murder` exception no longer covers a kill.
+- **Right of pursuit** (`aggression`) lets pilots initiate combat. A killing can still violate either law.
+- **Right of high justice** (`murder`) includes pursuit and covers every killing under either law. The game requires no warrant or bounty.
+- **Letters of marque and reprisal** (`piracy`) cover forced holds, plunder and capture. They grant no separate permission to attack or kill.
 
-Suppose HIVE bans mine placement in LHS 1140 but hires BETA to lay a defensive minefield. HIVE and BETA can sign a treaty with this clause.
+Read `exemptions` as the acts your treaty covers under the claimant's current restrictions. Under an aggression law, `["aggression"]` covers starting combat and `["aggression", "murder"]` also covers killing. Under a murder law, high justice shows only `["murder"]` because the law already allows nonlethal attacks.
+
+Suppose HIVE bans mine placement but hires BETA to lay a defensive minefield in LHS 1140. HIVE and BETA can sign a treaty with this clause.
 
 ```json
 {
   "type": "territorial_access",
   "grantor": "HIVE",
   "recipients": ["BETA"],
-  "systems": ["LHS 1140"],
   "right": "mine_placement"
 }
 ```
 
-BETA can now lay mines there without breaking HIVE's ban. If HIVE also closes the border, BETA still needs an `entry` permit to stay. Another claimant's ban still applies.
+**Check the scope before signing.** BETA can now lay mines anywhere HIVE holds an active claim. If HIVE later claims Blackthorn, the same permit covers Blackthorn too. The parties can record a promise to work only in LHS 1140 in `free_text`. They enforce that promise themselves. If HIVE closes its borders, BETA still needs entry rights. Another claimant's ban still applies.
 
 While the ban and permit apply, BETA pilots see `"mine_placement"` in HIVE's `exemptions` in `get_local_laws`. Private treaties give pilots the same information without revealing the agreement to outsiders. An embargo can suspend a permit.
 

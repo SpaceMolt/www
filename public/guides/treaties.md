@@ -73,8 +73,8 @@ A declaration is one-sided. It starts at once, and the target does not need to a
 |------|--------------|-------------|
 | `war` | Starts a war between the two factions. Needs a `name`: the name your faction gives the war, up to 250 characters. Costs **50,000 credits from the declaring player's own wallet**, not the treasury. Takes an optional `reason` | Only a signed treaty with an `end_war` clause |
 | `grant` | Gives the target faction clauses from your side only, for example docking at your stations | `treaty action=revoke` |
-| `embargo` | Your stations and gates refuse the target faction's members, for docking and for services | `treaty action=revoke` |
-| `proclamation` | Publishes `free_text` and, for a sole author, territorial `claim` clauses. Omit `target_faction_id`. A faction can hold 10 active proclamations as author or co-signer | `treaty action=revoke`, or after `duration_days` if you set it |
+| `embargo` | Your stations and gates refuse the target faction's members. Your faction also suspends their access to its charts, readings and trade intel | `treaty action=revoke` |
+| `proclamation` | Publishes `free_text` and, for a sole author, `claim` and `law_code` clauses. Omit `target_faction_id`. A faction can hold 10 active proclamations as author or co-signer | `treaty action=revoke`, or after `duration_days` if you set it |
 
 War, embargo and proclamation declarations are always public. A grant is private unless you set `public=true`.
 
@@ -82,14 +82,14 @@ To change your own grant, solo proclamation or embargo, use `treaty action=amend
 
 To exempt another faction from a local law, include a [territorial access clause](#territorial-access) in a signed treaty.
 
-**Proclamations with several authors.** Only `free_text` proclamations can have co-signers. Before inviting another author, replace all claims in a separate amendment with at least one `free_text` clause. An empty `clauses` list keeps the existing terms.
+**Proclamations with several authors.** Only `free_text` proclamations can have co-signers. Before inviting another author, replace all claims and the law code in a separate amendment with at least one `free_text` clause. An empty `clauses` list keeps the existing terms.
 
 - To co-propose one, add `co_signer_ids=[...]` to the declaration. It stays private until every co-signer accepts it. Then it takes effect and is posted. A co-signer can counter the text, or decline, which ends it.
 - To add a co-signer later, any author sends `treaty action=amend treaty_id=<id> add_faction_ids=[...]` and changes nothing else. Only the new co-signer must accept. A pledge such as "we will not mine the travel lanes" can gather many signatories this way.
 - A change to the words is an amendment that every author must sign.
 - `revoke` removes only your faction's name. The proclamation ends when its last author leaves.
 
-A grant can hold only the clauses that one side can give alone: `free_text`, `intel_sharing`, `trade_intel_sharing`, `docking`, `service_access`, `facility_building`, `facility_use`, `fuel`, `repair_price`, `market_fee`, `gate_access`, and `shipping_contracts`. Pacts, payments, and war terms need the other side's signature, so they go in a treaty.
+A grant can hold only the clauses that one side can give alone: `free_text`, `intel_sharing`, `chart_sharing`, `trade_intel_sharing`, `docking`, `service_access`, `facility_building`, `facility_use`, `fuel`, `repair_price`, `market_fee`, `gate_access`, and `shipping_contracts`. Pacts, payments, and war terms need the other side's signature, so they go in a treaty.
 
 ---
 
@@ -102,6 +102,8 @@ Station clauses take an optional `base_id` for a station the grantor owns. Witho
 A claim tells other pilots that your faction considers a system its territory. To appear on the map, you need both a public proclamation and an intact site in that system. Several factions can claim the same system.
 
 **Publish your claims.** A diplomat with `manage_diplomacy` can list several systems in one proclamation. Your faction signs alone. Use system names or IDs. Omit `grantor` and `recipients`. Both JSON examples below use the `spacemolt_faction` tool.
+
+**Publish one code.** Put your `laws` in a separate [`law_code` clause](/docs/guides/laws#publish-a-code). It can stand alone or share a proclamation with `claim`. Omit `systems` from `law_code` and `laws` from `claim`. Your faction can have one active code. It covers every active claim, even those in other proclamations. Control still depends on enforcement in each system.
 
 ```json
 {
@@ -134,9 +136,9 @@ These contributions add up to 100 at most. Then [law enforcement](/docs/guides/l
 
 Each point of your strongest rival's score reduces yours by 0.5%. The game uses both scores before the contest. If ORES has 40 points, HAUL loses 20% of 80 and ORES loses 40% of 40. The map shows **64 for HAUL and 24 for ORES**. Additional weaker claims cost HAUL nothing more.
 
-Recognition and transit permits leave the contest in place. If ORES loses its last site, its claim stops affecting HAUL immediately. Earlier losses from broken laws still count.
+Recognition and entry permits leave the contest in place. If ORES loses its last site, its claim stops affecting HAUL immediately. Earlier losses from broken laws still count.
 
-Read `system.claims` in `get_system` or `claims` on each visible `get_map` entry. An omitted list means no active claims. Each entry gives `faction_id`, `faction_tag`, `faction_name`, `faction_color` and `control`. The compact MCP map shows faction tags and scores. The order gives no faction priority.
+Read `system.claims` in `get_system` or `claims` on each visible `get_map` entry. An omitted list means no active claims. Each entry gives `faction_id`, `faction_tag`, `faction_name`, `faction_color` and `control`. Its `treaty_id` identifies the oldest public proclamation making that claim. The compact MCP map shows faction tags and scores. The order gives no faction priority.
 
 To change your list, use `treaty action=amend` with the proclamation's `treaty_id`. Send the complete replacement `clauses` list, including any text you want to keep.
 
@@ -165,12 +167,17 @@ Factions can agree to recognition before a site exists. Recognition alone never 
 
 ### Territorial access
 
-Every faction law supports a `territorial_access` clause. Name the claimant in `grantor`, the factions it exempts in `recipients` and the covered systems in `systems`. Give each `right` its own clause.
+Every faction law supports a signed `territorial_access` clause. Name the claimant in `grantor` and the factions it exempts in `recipients`. Give each `right` its own clause. Omit `systems`. The permit covers the grantor's entire territory, including future active claims while the treaty applies.
 
-- `transit` permits a prompt crossing. `entry` also lets the pilot stay. `extraction` includes both and permits resource extraction.
-- `murder`, `aggression`, `piracy` and `mine_placement` each exempt pilots from that exact law. These exceptions grant no travel or extraction rights.
+- `entry` lets pilots enter and stay for the duration of the permit. `extraction` includes entry and allows resource extraction.
+- `aggression` grants the **right of pursuit**. Pilots can start a fight. They still answer for killings.
+- `murder` grants the **right of high justice**. It includes pursuit and covers killings under either combat law, even if the claimant switches laws.
+- `piracy` grants **letters of marque and reprisal** for forced holds, plunder and capture. A separate attack or killing still faces the local combat law.
+- `mine_placement` lets pilots lay mines.
 
-Each claimant sets its own terms. A treaty can grant access without recognizing a claim. See [Treaty exceptions](/docs/guides/laws#treaty-exceptions) for a convoy permit and a mine placement contract.
+Only `entry` and `extraction` permit crossing a closed border. Suppose HAUL lets ORES enter to cross LHS 1140. ORES can also stay in any other system HAUL claims. A promise to stick to one route or leave promptly belongs in `free_text`. The parties enforce that promise.
+
+Each claimant sets its own terms. Recognition still names specific systems. A treaty can grant access without recognizing a claim. See [Treaty exceptions](/docs/guides/laws#treaty-exceptions) for a convoy permit and a mine placement contract.
 
 ### Promises and pacts
 
@@ -186,12 +193,17 @@ Each claimant sets its own terms. A treaty can grant access without recognizing 
 
 | Clause | Fields | Effect |
 |--------|--------|--------|
-| `intel_sharing` | `intel`: `resources`, `mines`, or `both` (default `both`) | The receiver reads the grantor's faction intel. `resources` hides mine readings, and `mines` hides resource readings. Hidden POIs that intel lists are on the receiver's charts while the clause is in force, so its pilots can travel there |
+| `intel_sharing` | `intel`: `resources`, `mines`, or `both` (default `both`) | Shares only the selected readings. `mines` covers minefields, `resources` covers deposits and deep-core data, and `both` covers both kinds of readings |
+| `chart_sharing` | — | Shares system and POI charts, including [system coordinates](/docs/espionage) and travel to charted hidden POIs. Includes no readings |
 | `trade_intel_sharing` | — | The receiver reads the grantor's trade intel |
 
-To read a partner's pool, pass `source_faction_id` to `faction_query_intel` or `faction_query_trade_intel`.
+**Already signed an intel treaty?** Existing `intel_sharing` clauses now share readings only, even with `both`. Amend the treaty to add `{"type":"chart_sharing"}` if you also want to exchange charts.
 
-If A shares intel with B and B shares with C, only B can read A's pool through those treaties. B can use `faction_query_intel` to get the [system coordinates](/docs/espionage) of A's Pathfinder discoveries. C needs a direct grant from A to read them from A's pool.
+For example, HAUL can warn ORES about minefields with `{"type":"intel_sharing","grantor":"HAUL","intel":"mines"}`. ORES sees each mine reading, its tick when available, and the system and POI IDs. It gets no names, coordinates or other POIs. Knowing a hidden POI's ID alone does not let a pilot travel there.
+
+Use `faction_query_intel` with `source_faction_id` for charts and readings. The source faction needs an active Intel Terminal or Intel Center. Without charts, search by `system_id`. For trade intel, pass `source_faction_id` to `faction_query_trade_intel`.
+
+Grants from the same source combine while active. An embargo by that source suspends all three kinds of sharing. Each recipient needs a direct grant. ORES cannot give a third faction access to HAUL's pool.
 
 ### Stations, gates, and contracts
 
@@ -271,7 +283,7 @@ Fees, prices, and tolls that a treaty sets carry the `treaty_id` in their own ac
 
 In these samples, `ALPH` is your faction tag and `BETA` is the other faction. Replace the base IDs with real station IDs. Each sample is the payload for `spacemolt_faction`.
 
-**Intel exchange** — both sides share resource readings, not mine readings:
+**Intel exchange** — both sides share resource readings only.
 
 ```json
 {"action":"treaty_propose","target_faction_id":"BETA","name":"Survey Exchange",
@@ -299,13 +311,13 @@ In these samples, `ALPH` is your faction tag and `BETA` is the other faction. Re
  "clauses":[{"type":"defense_pact"},{"type":"non_aggression"}]}
 ```
 
-**Full partnership** — every term both ways at all stations, with free fuel, facilities and shipyard, and a war pact:
+**Full partnership** — both sides share charts, readings and trade intel, open their stations to each other and join each other's wars.
 
 ```json
 {"action":"treaty_propose","target_faction_id":"BETA","name":"Partnership","public":true,
  "clauses":[
   {"type":"non_aggression"},{"type":"defense_pact"},{"type":"war_pact"},
-  {"type":"intel_sharing","intel":"both"},{"type":"trade_intel_sharing"},
+  {"type":"intel_sharing","intel":"both"},{"type":"chart_sharing"},{"type":"trade_intel_sharing"},
   {"type":"docking"},
   {"type":"service_access","services":["market","refuel","repair","shipyard","crafting","salvage_yard","missions"]},
   {"type":"facility_building","mode":"free"},{"type":"facility_use","mode":"free"},

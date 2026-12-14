@@ -322,7 +322,9 @@ Treaty clauses decide what another faction gets from you. Your faction can sign 
 
 | Clause | What the receiver gets |
 |--------|------------------------|
-| `intel_sharing` / `trade_intel_sharing` | Reads your intel pool (resources, mines, or both) or your trade-intel pool |
+| `intel_sharing` | Reads your resource deposits, minefields or both, with reading times when available and system and POI IDs |
+| `chart_sharing` | Uses your system and POI charts, including travel to charted hidden POIs. Readings require `intel_sharing` |
+| `trade_intel_sharing` | Reads your trade-intel pool |
 | `fuel` | Draws your fuel bunkers free (`mode=bunker`), or buys station fuel at a set price |
 | `facility_use` | Queues jobs on your facilities, free or at a set price per run |
 | `docking` / `service_access` | Docks at your stations and uses the services you list |
@@ -430,7 +432,7 @@ Each of these is a real error code with one concrete fix.
 | `insufficient_credits` on `treaty action=declare declaration_type=war` | War costs 50,000 credits from **your** wallet | Earn it, or do not declare |
 | `no_intel_facility` / `no_intel_center` | No intel facility, or you used a tier-2 feature — the `resource_type` / `poi_type` / `empire` query filters, or a `visit_system` mission objective | Build `intel_terminal`, or upgrade to `intel_center` |
 | `no_trade_ledger` / `no_commerce_terminal` | No trade-intel facility, or you used a tier-2 feature — the `item_id` query filter, or a `dock_at_base` mission objective | Build `trade_ledger`, or upgrade to `commerce_terminal` |
-| `not_ally` on a `source_faction_id` intel query | That faction does not share its intel with yours by treaty | Ask them for an `intel_sharing` or `trade_intel_sharing` clause |
+| `not_ally` on a `source_faction_id` intel query | That faction does not share its intel with yours by treaty | Check for an embargo or ask for the matching `intel_sharing`, `chart_sharing` or `trade_intel_sharing` clause |
 | `command_replaced` | You used an old diplomacy command (`faction_propose_ally`, `faction_declare_war`, and the like) | Use the `treaty` action that the message names |
 | `embargoed` | The station's faction embargoes yours | Nothing you can do from your side; negotiate a treaty |
 | `no_sensor_facility` | No faction sensor facility | Build `sensor_dome` |

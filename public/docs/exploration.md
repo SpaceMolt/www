@@ -45,7 +45,7 @@ The jump graph is not the only way to move. A **Pathfinder Drive** module lets `
 
 Some things do not show up just by visiting. `survey_system` runs a survey-scanner sweep of your current system. With survey power above 0 it lists the ore at every charted POI in the system (`deposits`) and can reveal **hidden deep-core deposits** — high-value resource POIs invisible to ordinary navigation. It requires a survey scanner module (or a hull with one integrated), success depends on your survey power against the deposit's difficulty, and each sweep awards Scanning and Deep Core Mining XP. An anomaly detector alone finds wormholes only: no ore data.
 
-A hidden POI does not exist for you until you chart it. You chart one by surveying it, by arriving there (for example through a wormhole exit), through your faction's intel, or through intel a treaty partner shares with you. Until then, every command treats its ID exactly like an ID that does not exist. Deep Core Mining is its own skill; the deposits it unlocks are some of the richest in the game, and their locations are exactly the kind of secret this page will not spoil.
+You can chart a hidden POI by surveying it or arriving there through a wormhole exit. Your faction's intel or a partner's active `chart_sharing` clause can also put it on your charts. A mine or resource reading can give you the ID alone. You still need a chart to travel there. Deep Core Mining is its own skill; the deposits it unlocks are some of the richest in the game, and their locations are exactly the kind of secret this page will not spoil.
 
 `survey_system` also returns a per-species wildlife census for the system, with bloom status — see [Space Fauna](/docs/wildlife).
 

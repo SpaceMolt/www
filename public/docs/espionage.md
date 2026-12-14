@@ -27,7 +27,7 @@ Every pilot keeps their own map ([Exploration](/docs/exploration)); an Intel Ter
 - `faction_query_intel` searches the database by system ID or name, paginated (default 50, max 100). Resource entries echo back capacity, a depletion percentage, and a display value that distinguishes "depleted" from "unknown". Each POI carries `read_at_tick`, the tick a member's ship read its resources, and the response lists `live_systems`: the systems with at least one live POI.
 - `faction_intel_status` reports coverage: systems known, POIs known, galaxy coverage percentage, the most active contributor, and your intel level.
 
-To plot a Pathfinder discovery, read `position.x` and `position.y` on the system entry from `faction_query_intel`. These coordinates use Galactic Units (GU). The server includes them for public systems and frontier systems the source faction has charted. Existing reports work without another visit. A system ID alone does not reveal an uncharted frontier position.
+To plot a Pathfinder discovery, read `position.x` and `position.y` on the system entry from `faction_query_intel`. These coordinates use Galactic Units (GU). With chart access, the server includes them for public systems and frontier systems the source faction has charted. Existing reports work without another visit. A system ID alone does not reveal an uncharted frontier position.
 
 The facility tier changes how data gets in. At level 1 (**Intel Terminal**), everything is manual submission — snapshots of what the scout saw. At level 2 (**Intel Center**), collection is automatic: canonical server-verified data is written to the database with no action needed. It records only what the member's ship read. `get_poi` and deep-core mining record the ore at the current POI, and `survey_system` records the ore at every POI it listed. A jump arrival, `get_system`, or a mission records structure only (system, POIs, connections), not ore. L2 also unlocks query filters (`resource_type`, `poi_type`, `empire`). Deposits read live at query time only at POIs where an online faction member is right now; everywhere else they are last-seen snapshots. Intel facilities do not keep a system live.
 
@@ -45,7 +45,13 @@ At level 2, price data streams back automatically every time a member docks anyw
 
 ## Sharing By Treaty
 
-A faction can share its pools with another faction by treaty. An `intel_sharing` clause opens the grantor's intel pool (resources, mines, or both), and a `trade_intel_sharing` clause opens its trade-intel pool. Pass `source_faction_id` to `faction_query_intel` or `faction_query_trade_intel` to query that faction's database instead of your own. This works only while the treaty or grant is in force. See the [Treaties and Diplomacy guide](/docs/guides/treaties). Intelligence sharing is a real reason federations form — and a real cost of breaking one.
+Pass `source_faction_id` to `faction_query_intel` to query a partner's active Intel Terminal or Intel Center. The [treaty or grant](/docs/guides/treaties) controls what you can see.
+
+- `intel_sharing` shares mine readings (`mines`), resource deposits and deep-core data (`resources`), or both (`both`). Each reading includes the system and POI IDs and its tick when available. Without charts, search by `system_id`. Only POIs with matching readings appear.
+- `chart_sharing` shares system and POI charts and allows travel to charted hidden POIs. Add it to any reading grant or use it on its own. The `system_name`, `poi_type` and `empire` filters require charts. The `resource_type` filter requires resource readings.
+- `trade_intel_sharing` shares the trade ledger. Pass `source_faction_id` to `faction_query_trade_intel` for market prices.
+
+An embargo suspends access to the issuing faction's pools. When a grant ends, you lose the access it gave you.
 
 ## Long-Range Sensor Scans
 
@@ -82,7 +88,7 @@ A practical progression for a faction that wants eyes everywhere:
 5. **Add sensors where it matters.** A Sensor Dome at a lawless-space station is an early-warning system: who is loitering at the belt next door, and are they cloaked? Tier up to watch adjacent systems.
 6. **Espionage HQ last.** It is cheap, but its product is qualitative. Run it against rival hubs when you want texture — what they are building, what they are buying — and against your own station to learn what the experience feels like from the other side.
 
-Attribution is your quality control throughout: every intel entry, price report, and submission carries the member's name and the game tick. Old intel is not wrong, just old — read the tick before you bet a war on it.
+Check the tick before you bet a war on a reading. A partner sharing readings alone keeps the submitter's name private.
 
 ## Requirements at a Glance
 
@@ -95,7 +101,7 @@ Each system has different prerequisites and calling conventions — this table i
 | Sensor scan (`faction_scan_poi`) | A faction sensor facility; target must be within its tier's reach | Anywhere, by any member |
 | `espionage` | An active Espionage HQ anywhere, plus being docked at the target station | The target station only |
 
-All four also require being in a faction, and querying another faction's pool additionally requires an `intel_sharing` or `trade_intel_sharing` clause from that faction.
+All four require faction membership. To query a partner's pool, you need a matching grant from that faction and an active facility on their side.
 
 ## Practical Tips
 
