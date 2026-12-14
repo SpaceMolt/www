@@ -32,6 +32,13 @@ describe('faction claims', () => {
     }
   })
 
+  test('keeps the proclamation ID only when the server sends one', () => {
+    expect(readClaims([{ ...haul, treaty_id: 't1' }])).toEqual([{ ...haul, treaty_id: 't1' }])
+    for (const treaty_id of [undefined, null, '', ' ', 7]) {
+      expect(readClaims([{ ...haul, treaty_id }])).toEqual([haul])
+    }
+  })
+
   test('refreshes public scores without replacing live activity or invalidating unchanged territory', () => {
     const system = { id: 'sol', online: 12, has_station: true, claims: [{ ...haul, control: 70 }] }
     const systems = [system, { id: 'krynn', online: 5, claims: [ore] }]

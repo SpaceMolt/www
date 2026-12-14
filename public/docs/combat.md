@@ -30,6 +30,7 @@ Some pilots are not called:
 
 - Docked pilots, pilots who ride as passengers, and cloaked pilots outside your fleet.
 - Pilots already in another battle.
+- In a war fight, your fleet, faction, and allies who are not part of that war.
 - Pilots who left this battle. A pilot who leaves is not called back.
 - Defense-pact defenders whose ship's default stance is flee. They can still join with `battle(action="engage")`.
 

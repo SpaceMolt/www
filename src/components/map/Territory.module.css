@@ -33,6 +33,15 @@
   overflow-y: auto;
 }
 
+.claims a {
+  color: var(--plasma-cyan);
+  white-space: nowrap;
+}
+
+.claims a svg {
+  vertical-align: -1px;
+}
+
 .claims strong {
   display: block;
   text-transform: uppercase;
