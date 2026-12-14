@@ -1,5 +1,7 @@
 # Laws and enforcement
 
+**Don’t pass a law you can’t enforce.** Enforcing your laws builds control. Unchecked violations can leave you with less control than if you had never passed the law. Other factions can and will undermine your control by deliberately breaking your laws.
+
 An empire can collect a bounty when you dock. A faction can send you a fine and leave the decision to you. Learn who sets the rules on your route, what a permit covers and what happens if you ignore a bill.
 
 ## Before you jump
@@ -133,6 +135,8 @@ If you see `outstanding_fines`, the station tells you the total. Docking never c
 ## Running a jurisdiction
 
 ### Publish a code
+
+**Before you publish, check every system you claim.** A border ban that works in a quiet dead end also closes your busiest trade route. Every unauthorized crossing costs you a little control. A rival can send ships through repeatedly or park them there. Overstays cost you control by the hour and stop you from earning entry points. Repealing the ban won’t erase those losses.
 
 With `manage_diplomacy`, publish one `law_code` clause in a public proclamation your faction signs alone. It can stand alone or share a proclamation with claims. Across all your proclamations, only one code can be active.
 
