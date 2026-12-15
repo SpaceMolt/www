@@ -9,7 +9,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useCallback, useImperativ
 import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { visibleOnDarkMap } from '@/lib/stationPresentation'
 import { createTerritoryLayer } from '@/lib/territory'
-import { showMapTooltip } from '@/lib/mapLabels'
+import { empirePoliceLabel, showMapTooltip } from '@/lib/mapLabels'
 import { drawLawMarker, type LawHighlight } from '@/lib/mapLaws'
 import { claimSummary } from '@/lib/factionClaims'
 import type {
@@ -1200,9 +1200,9 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           const claims = vis === 'unknown' ? '' : claimSummary(system.claims)
           if (claims) tags.push(claims)
           const law = vis !== 'unknown' && lawMatchesRef.current.get(system.id)
-          if (law) tags.push(law.text)
+          if (law) tags.push(law.tooltip ?? law.text)
           if (layersRef.current.territory && vis !== 'unknown' && system.police_level !== undefined) {
-            tags.push(`Police level ${system.police_level}`)
+            tags.push(empirePoliceLabel(system.police_level))
           }
           if (system.frontier_tier) tags.push(`Frontier tier ${system.frontier_tier}`)
           if (agentsHere && agentsHere.length > 0) {

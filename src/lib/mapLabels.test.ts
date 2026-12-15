@@ -1,5 +1,28 @@
 import { expect, test } from 'bun:test'
-import { showMapTooltip } from './mapLabels'
+import { drawSystemLabel, empirePoliceLabel, showMapTooltip } from './mapLabels'
+
+test('zero and legacy security labels only describe empire patrols', () => {
+  expect(empirePoliceLabel(0)).toBe('No empire patrols')
+  expect(empirePoliceLabel(undefined, 'Lawless')).toBe('No empire patrols')
+  expect(empirePoliceLabel(0, 'Lawless (no police protection)')).toBe('No empire patrols')
+  expect(empirePoliceLabel()).toBe('')
+  expect(empirePoliceLabel(80)).toBe('Empire police 80')
+  expect(empirePoliceLabel(80, 'High Security')).toBe('High Security')
+})
+
+test('the map reserves numeric badges for systems with empire police', () => {
+  const labels: string[] = []
+  const ctx = {
+    canvas: { clientWidth: 200, clientHeight: 200 },
+    measureText: () => ({ width: 30 }),
+    save() {}, restore() {}, strokeText() {}, fillRect() {},
+    fillText(text: string) { labels.push(text) },
+  } as unknown as CanvasRenderingContext2D
+  for (const level of [0, undefined, 80]) {
+    drawSystemLabel(ctx, { name: 'Gate' }, { x: 100, y: 100 }, [], level)
+  }
+  expect(labels).toEqual(['Gate', 'Gate', 'Gate', '80'])
+})
 
 test('map tooltips flip at each edge and clamp when a longer label cannot fit either side', () => {
   const tip = {

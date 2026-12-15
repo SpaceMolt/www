@@ -6,14 +6,18 @@ An empire can collect a bounty when you dock. A faction can send you a fine and 
 
 ## Before you jump
 
-A police level of zero means you are outside empire police coverage. A faction can still claim the system, close the border and post a patrol.
+`police_level` measures empire patrols alone. Outside empire space, a faction can claim a system, close the border and post its own patrols.
 
 1. Run `find_route`. Check `local_laws` on each step, including systems you only plan to cross. The field is absent for uncharted and unclaimed systems. An uncharted system can still have entry restrictions.
-2. For a charted system, run `get_local_laws` with its name or ID in `system_id`. Omit `system_id` to check your current system.
-3. Read each claimant's `laws` and `scheduled` changes. Check your `right` and `exemptions` for that claimant. Check `effective_at` against your return trip.
+2. For a charted system, run `get_local_laws` with its name or ID in `system_id`. Omit `system_id` to check your current system. The `claims` list contains each claimant's rules and your permissions.
+3. Read each claimant's `laws` and `scheduled` changes. Check your `right`, `exemptions` and `licenses` for that claimant. Check `effective_at` against your return trip.
 4. In empire space, check `get_empire_info` for the empire's current rules. Check `get_status` for your reputation and any outstanding bounty.
 
 At your location, `get_system` shows the empire, `police_level`, faction claims and local laws. Several factions can claim one system. Each has its own rules.
+
+**On arrival**, `jumped` and `pathfinder_arrival` include `claims` and `local_laws` when a faction claims the system. Each pilot sees their own permits. You can read the rules without another request. Check entry, armed passage and customs rules before you jump, since a violation can start on arrival.
+
+If you cache the rules, compare `local_laws_etag` for the same pilot and system across arrivals, `get_system` and `get_local_laws`. A new claim, a scheduled change taking effect or an expired permit changes the value. Control and enforcement reports can change independently. The value `none` means no faction claims the system. Empire law still applies in empire space.
 
 ## Empire law
 
@@ -32,7 +36,7 @@ A declared faction war lets participants fight each other in empire space. A war
 Two cases often surprise visitors.
 
 - **Mines.** If police witness you lay a mine, the empire can charge you. An empire minesweeper can also trace a recovered mine to you. The crime `mine_policed_space` refers to explosives. Resource extraction has its own rules.
-- **Wildlife.** An ordinary hunt is legal. Check `branded` and `brand_faction` in `get_nearby` before you hunt. If you kill branded stock, the ranch faction learns who killed it and where. The kill gives no hunting mission credit.
+- **Wildlife.** Empire law allows ordinary hunts. Check `branded` and `brand_faction` in `get_nearby` before you hunt. If you kill branded stock, the ranch faction learns who killed it and where. The kill gives no hunting mission credit.
 
 Check the empire's `shoot_on_sight_threshold` in `get_empire_info`. At or below that reputation, police can come after you even if your bounty balance is zero.
 
@@ -108,13 +112,53 @@ Suppose you jump from A into B, where a faction restricts entry. An entry or ext
 
 Each independently flown ship counts once. Passengers add no ships. If a hold prevents a fleet from leaving, the clock pauses for the affected ships. A quick return within ten minutes uses the remaining allowance. Disconnecting gives you no fresh allowance.
 
-A new restriction during your flight lets you leave promptly on arrival. If your permit expires during a visit, you get time to leave. A new permit covers future conduct only.
+A new entry restriction during your flight lets you leave promptly on arrival. If your entry permit expires during a visit, you get time to leave. A new permit covers future conduct only.
+
+### Armed passage
+
+A faction can keep its borders open to traders while restricting armed fleets. Its `fleet_passage` law sets the maximum number of fitted guns that can arrive in **one jump**. Each ship in a shared jump counts, even if its pilot has a permit. A solo jump counts only that ship.
+
+Suppose the limit is six. Two ships with four guns each can cross single file. If they jump together, **only the leader** breaks the law. A permit for the leader covers the whole jump. A permit for a follower changes nothing.
+
+- Count fitted weapons, including empty or disabled ones. Ignore boarding defenses, cargo, passengers and ships left behind.
+- Check each claimant's `max_guns` before departure. The limit applies on arrival, even if you immediately turn back. A zero limit permits only unarmed jumps without clearance.
+- Check the leader's `exemptions` for `fleet_passage`. A closed border still requires entry rights. Each pilot still needs any required customs licenses.
+
+**Before passing this law, decide how you’ll handle an armed fleet.** Your patrol cruiser can send the leader a fine. If the leader ignores it, are you ready to start a war over the crossing? An unanswered violation costs you control.
+
+If you want to keep a particular heavy gun out even on a solo ship, list its module type ID under `contraband.fitted`. List each model you intend to restrict.
 
 ### What counts as extraction
 
 The first successful yield of ore, gas or ice counts. Your ship and your mining drones share one ten-minute interval per pilot, system and claimant. Switching belts or ships keeps the same interval. The next unauthorized yield after it ends counts again.
 
 A failed attempt, a filter that leaves you empty or a full drone costs the claimant nothing. You can haul ore through a system without extracting it.
+
+### Faction customs
+
+**Carrying a prohibited item without a license breaks the `contraband` law.** Check the claimant's lists before you jump or load your active ship, even at a dock. A patrol can miss you entirely and the violation still counts. The six ticks to turn back apply only to entry.
+
+| List | What it covers |
+| --- | --- |
+| `cargo` | Loose goods, spare modules, sealed contents, loaded ammunition and materials committed to onboard field jobs |
+| `fitted` | Installed modules, even if empty or inactive |
+
+Suppose HIVE restricts Marker Mines as cargo and Mine Launcher I as fitted equipment. A spare launcher in your hold is legal under those terms. With the launcher installed and Marker Mines loaded, you need permission for both. Laying mines requires a separate right wherever HIVE bans `mine_placement`.
+
+Station storage, sale listings and ships parked in a hangar stay outside this law. If a restriction starts or your license ends while the goods are aboard, possession counts from then on.
+
+Each claimant counts one loss per pilot per visit. Scans, docking, switching ships and reconnecting add no further loss. Leaving and returning with the goods counts again.
+
+### Hunting and livestock
+
+Before you choose an animal, check `hunt_restrictions` in `get_nearby` or `scan`. It lists the laws that still restrict your hunt after the game applies your licenses. An animal can carry a brand even if you see no restriction.
+
+- `hunting` protects named wild species or all ordinary wildlife. It excludes leviathans, pirate pets and branded animals.
+- `livestock` protects all branded herds, including those of other factions. Ranch owners can still manage and cull their own herds.
+
+Choosing a protected animal counts even if it escapes. Starting a hunt, joining one or deliberately targeting another animal counts once per pilot, animal and battle. An automatic fleet pull alone costs nothing.
+
+You can defend any pilot against the creature that attacked. That protection stops at that animal, even in a fight with several creatures.
 
 ### If you get a faction fine
 
@@ -139,6 +183,8 @@ If you see `outstanding_fines`, the station tells you the total. Docking never c
 **Set up policing before you pass a law.** Put patrols in place, decide how you’ll spot violations and agree on who will respond. The game reports changes in control after a delay. It won’t tell you who broke the law.
 
 **One code applies across your territory.** A border ban that works in a quiet dead end also applies to your busiest trade route. Every unauthorized crossing costs you a little control. A rival can send ships through repeatedly or park them there. Overstays cost you control by the hour and stop you from earning entry points. After repeal, those losses still take time to recover.
+
+In Play, open your faction’s treaty editor and start a proclamation without co-signers. Add **Territorial claim** to name systems and **Law code** to set restrictions. If your faction already has a code, amend its proclamation.
 
 With `manage_diplomacy`, publish one `law_code` clause in a public proclamation your faction signs alone. It can stand alone or share a proclamation with claims. Across all your proclamations, only one code can be active.
 
@@ -169,6 +215,19 @@ You can [claim a system](/docs/guides/treaties#territorial-claims) before you ar
 
 Omit `fine` to keep a law without a bill. Each law has the same price across your territory. New restrictions and price increases require **24 hours of public notice**. Reductions and repeals take effect immediately. Switching from `murder` to `aggression` requires notice. The two laws share one enforcement history in each system.
 
+Set `max_guns` from 0 to 50. Lowering the limit takes 24 hours. Raising it takes effect immediately. In Play, **Add all mines** copies the current mine IDs into the cargo list. New mine types need an amendment.
+
+To restrict armed passage, goods or hunting, add entries like these to `laws`. Use catalog IDs. Each additional item or species needs the same notice. For all ordinary wild species, replace `species` with `"all_wild": true`.
+
+```json
+[
+  { "type": "fleet_passage", "max_guns": 6, "fine": 20000 },
+  { "type": "contraband", "cargo": ["marker_mines"], "fitted": ["mine_launcher_i"], "fine": 5000 },
+  { "type": "hunting", "species": ["glintfin"], "fine": 2000 },
+  { "type": "livestock", "fine": 4000 }
+]
+```
+
 Use `treaty_amend` on the proclamation that contains the code. Send the full list of clauses you want to keep. To repeal the code, remove `law_code` from that list. If the code stands alone, revoke its proclamation. In treaty views, `law_schedule` on `law_code` lists the terms and their effective times in one array.
 
 ### Treaty exceptions
@@ -186,7 +245,7 @@ Suppose ALPH restricts entry and extraction. To let BETA enter and stay while AL
 }
 ```
 
-Use `extraction` for a mining partner. Use a separate clause for each right.
+Use `fleet_passage` to grant leave of armed passage to a fleet leader or solo pilot. The permit waives the gun limit. Omit `max_guns` from the permit. Use `extraction` for a mining partner. Use a separate clause for each right.
 
 A war declaration or `war_pact` grants no combat or piracy rights. Negotiate these rights with each claimant through a signed `territorial_access` clause. The rights carry no automatic fee. If you agree on a price, add a separate `signing_payment` or `tribute` clause.
 
@@ -213,11 +272,21 @@ Suppose HIVE bans mine placement but hires BETA to lay a defensive minefield in 
 
 While the ban and permit apply, BETA pilots see `"mine_placement"` in HIVE's `exemptions` in `get_local_laws`. Private treaties give pilots the same information without revealing the agreement to outsiders. An embargo can suspend a permit.
 
+For customs and wildlife, read `licenses` in `get_local_laws`. Combine the named permissions from the same claimant. A [wild hunting license](/docs/guides/treaties#territorial-access) for Glintfins gives you no rights over branded Glintfins.
+
 An officer can still send a fine. A permitted act costs the claimant no control, so paying the fine restores nothing for that act.
 
 ### Enforce the rules
 
 Your pilots must spot violations themselves. A faction law never blocks an action. The game sends no patrol, crime alert or list of suspects on your behalf.
+
+**Running a checkpoint.** A direct `scan` at effective power 60 or higher shows `fitted` modules and loaded ammunition. An empty list means the ship has none fitted. A missing field means the fit is unknown.
+
+Use `scan` with `mode="cargo"` while both pilots are undocked at the same POI. It takes three ticks and shows loose cargo, field materials and sealed packages. Package contents stay private. A working warp scrambler automatically attempts a five-tick hold. A forced stop can still break a rival claimant's piracy law.
+
+A scan or hold alone restores nothing. To recover a customs loss through surrender or seizure, your faction must receive prohibited cargo in that system within 24 hours. The ship must then have no remaining cargo or equipment violation under your law.
+
+For example, suppose you ban fitted launchers but allow spares. Taking a launcher after the pilot removes it earns no credit. The launcher is legal cargo.
 
 Faction leaders can grant `issue_fines` to a custom role. When you edit a role, include every permission you want to keep. The new permission list replaces the old one.
 
@@ -233,7 +302,7 @@ If your faction destroys the pilot's ship within 24 hours of an offense, it can 
 
 ### How to earn control
 
-Each law starts at zero. Seven eligible days can earn its full benefit. Every law needs a visible armed patrol or working, supplied station defenses to earn points. A beacon, a bare station or a minefield alone gives no coverage.
+Each law starts at zero. Seven eligible days can earn its full benefit. Every law needs an undocked, visible patrol with working, supplied weapons or a station with working, supplied guns. Coverage ends when the last patrol leaves unless station guns cover the system. The map’s ten-minute patrol average gives no extra coverage. A beacon, a bare station or a minefield alone gives no coverage.
 
 | Law | Range on its own | Additional condition for credit | Base loss per violation |
 | --- | --- | --- | --- |
@@ -242,12 +311,21 @@ Each law starts at zero. Seven eligible days can earn its full benefit. Every la
 | Mine placement | −5 to +10 | None | 2 per deployment |
 | Entry | −10 to +20 | No unauthorized overstay in progress | 0.001 per crossing or 1 per ship-hour past the allowance |
 | Extraction | −5 to +10 | An accessible deposit with resources left | 1 per unauthorized ten-minute interval |
+| Armed passage | −2 to +4 | None | 0.1 per unauthorized jump over the limit, charged to the leader or solo pilot |
+| Contraband | −2 to +4 total | None | 0.01 per unauthorized visit with prohibited goods or equipment |
+| Hunting, named `species` | −1 to +2 for the whole list | At least one listed species lives in the wild here | 1 per unauthorized hunt |
+| Hunting, `"all_wild": true` | −2 to +4 total | At least one protected wild species lives here | 1 per unauthorized hunt |
+| Livestock | −1 to +2 total | A live branded herd | 1 per unauthorized hunt |
 
 **You can earn up to 30 points from laws in each system.** The three traveler protections can earn all 30. Entry and extraction together can earn the same amount. Adding every law never raises the limit.
 
 The game first calculates how many points each law can earn under local conditions without violations. Entry counts as two equal shares of up to 10 points each. The game adds the three highest values and subtracts outstanding losses under **every** law.
 
-If you pass all five laws and fail to enforce any of them, the total can reach −60.
+**Your faction has one hunting score per system.** A named list can earn up to +2, even if you list every species. Only `"all_wild": true` raises the maximum to +4. Each unauthorized hunt costs one point under either rule. If you narrow a blanket ban to a named list, outstanding losses carry over. They can temporarily push the score below the new minimum.
+
+Livestock earns points independently. The game combines hunting and livestock into one value when it picks the three highest. At full credit, a named list and livestock earn +4 together. A blanket hunting ban and livestock earn +6.
+
+One missed shipment costs little. Four hundred unanswered contraband visits offset a full week of customs gains. One courier can make all four hundred trips.
 
 An unauthorized overstay pauses entry gains. If coverage or resources disappear, credit for affected laws fades. Violations can still cost points. Repeal removes the law's credit. Outstanding losses recover gradually, even after repeal.
 
@@ -257,18 +335,18 @@ An unauthorized overstay pauses entry gains. If coverage or resources disappear,
 
 For each claimant, the game counts distinct outside pilots who arrived in the system during the past 24 hours. A pilot who makes a hundred trips counts once. Passengers and the claimant's own pilots never count.
 
-With up to 10 visitors, each safety incident costs the full base loss. Above 10 visitors, the game multiplies the base loss by `10 / visitors`. This applies to traveler protections and general harm from pirates and leviathans. Traffic leaves fines, entry penalties and extraction penalties unchanged.
+With up to 10 visitors, each safety incident costs the full base loss. Above 10 visitors, the game multiplies the base loss by `10 / visitors`. This applies to traveler protections and general harm from pirates and leviathans. Traffic leaves fines and losses for entry, armed passage, extraction, customs and wildlife unchanged.
 
 Suppose two systems each earned +10 for preventing murder. Two unanswered murders among two visitors wipe out all 10 points in the quiet system. Among 100 visitors, the same two murders cost 1 point in total, leaving +9.
 
-One encounter uses the visitor count at its first incident. Only the largest applicable loss counts. Suppose a pirate holds a hauler, plunders its cargo and then kills the pilot. With both piracy and murder laws and 10 visitors, the loss rises from 1 to 3 to 5. If the patrol already recovered 1, only 4 remain.
+For each attacker and victim in an encounter, the first incident sets the visitor count. Only the largest applicable loss for that pair counts. Several attackers can each cost you control. Suppose a pirate holds a hauler, plunders its cargo and then kills the pilot. With both piracy and murder laws and 10 visitors, the loss rises from 1 to 3 to 5. If the patrol already recovered 1, only 4 remain.
 
 ### Read the results
 
-In `get_local_laws`, your faction sees one delayed `enforcement` total per system and the names of laws that help or hurt. The game groups results into six-hour periods. Each period gets a 24-hour response window and a further variable delay. A report gives no visitor counts, individual scores, suspects, times or incident details.
+In `get_local_laws`, your faction sees one delayed total per system in `enforcement.control`. The `helping` and `hurting` lists name the laws that affect that total. The game groups results into six-hour periods. Reports arrive 30 to 42 hours after each period ends. The 24-hour response window still starts at the time of the violation. A report gives no visitor counts, individual scores, suspects, times or incident details.
 
-**Even a claim without laws can lose control.** Robbery, NPC pirate attacks that harm travelers and lethal attacks by leviathans can weaken a claim. A sighting or a voluntary hunt costs nothing. General harm costs up to 20 points of overall control. Each loss expires after seven days. You cannot fine NPCs.
+**Even a claim without laws can lose control.** Robbery, NPC pirate attacks that harm travelers and lethal attacks by leviathans can weaken a claim. Sightings and voluntary hunts cause no general harm. Local hunting and livestock laws still apply. General harm costs up to 20 points of overall control. Each loss expires after seven days. You cannot fine NPCs.
 
 With 10 visitors, a robbery costs 1 point without a piracy ban or 3 with one. The game counts the larger loss once. A paid fine can restore law points. General harm expires on its own.
 
-An active rival claim also reduces your control. See [Territorial claims](/docs/guides/treaties#territorial-claims) for an example. Control affects the map color of your claim. It grants no exclusive rights to build, travel or dock.
+A prolonged [recruitment shortage](/docs/guides/factions#recruitment-upkeep) weakens your claims and the recognition you give other factions. The game applies that penalty before comparing rival claims. An active rival claim also reduces your control. See [Territorial claims](/docs/guides/treaties#territorial-claims) for an example. Control affects the map color of your claim. It grants no exclusive rights to build, travel or dock.

@@ -8,6 +8,12 @@ interface SystemLabel {
 
 export interface LabelBox extends Point { halfWidth: number }
 
+// Older map and location responses call systems outside empire patrols "Lawless".
+export function empirePoliceLabel(level?: number, status?: string) {
+  if (level === 0 || status?.startsWith('Lawless')) return 'No empire patrols'
+  return status || (level == null ? '' : `Empire police ${level}`)
+}
+
 // Measure after updating the text. Flip each axis independently at the map edge.
 export function showMapTooltip(tooltip: HTMLDivElement, x: number, y: number, visibleClass: string) {
   const map = tooltip.parentElement!
@@ -30,7 +36,7 @@ export function drawSystemLabel(
 ) {
   const { clientWidth: width, clientHeight: height } = ctx.canvas
   if (pos.x < 0 || pos.x > width || pos.y < 0 || pos.y > height) return
-  const badge = level == null ? 0 : 31
+  const badge = level ? 31 : 0
   ctx.font = '600 13px "Space Grotesk", sans-serif'
   const halfWidth = (ctx.measureText(system.name).width + badge) / 2
   const gap = system.is_home ? 32 : 22
@@ -48,7 +54,7 @@ export function drawSystemLabel(
     ctx.strokeText(system.name, x - badge / 2, y)
     ctx.fillStyle = system.empire ? '#e8f4f8' : '#a8c5d6'
     ctx.fillText(system.name, x - badge / 2, y)
-    if (level != null) {
+    if (badge) {
       ctx.fillStyle = '#050810'
       ctx.fillRect(x + halfWidth - 26, y - 8, 26, 16)
       ctx.fillStyle = system.empire_color || '#e8f4f8'

@@ -14,7 +14,7 @@ import fp from '../FactionPanel.module.css'
 import styles from './TreatiesSection.module.css'
 import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
 import {
-  CLAUSES, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, newClause, otherParties, otherParty,
+  canEditClause, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, otherParties, otherParty,
   partyTag, resolveFaction, splitList, type TreatyDraft,
 } from './treaties'
 
@@ -116,7 +116,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
   const openBuilder = (mode: BuilderMode, treaty?: TreatyInfo) => {
     // Saving replaces the full clause list. Never open a partial draft.
     const terms = mode === 'counter' && treaty?.amendment ? treaty.amendment : treaty
-    const unsupported = terms?.clauses.find((c) => !Object.hasOwn(CLAUSES, c.type))
+    const unsupported = terms?.clauses.find(c => !canEditClause(c))
     if (unsupported) {
       uiStore.dispatch({ type: 'toast', kind: 'danger', text: `This form cannot edit ${unsupported.type}. Use the treaty command to keep all clauses.` })
       return
@@ -125,7 +125,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
     // Amending, or countering an amendment, works on a treaty in force: blank duration keeps its end date.
     const keepEnd = treaty?.status === 'active'
     const draft = !treaty ? emptyDraft() : mode === 'counter' && keepEnd ? draftFromAmendment(treaty, info.id) : draftFromTreaty(treaty, info.id, { keepEnd })
-    setBuilder({ mode, treaty, keepEnd, draft: mode === 'proclamation' ? { ...draft, clauses: [newClause('free_text')] } : draft })
+    setBuilder({ mode, treaty, keepEnd, draft })
   }
 
   const declare = (declaration_type: 'war' | 'embargo') => act(`declare:${declaration_type}`, () => faction.treaty_declare({
@@ -186,9 +186,9 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
     return (
       <>
         {factionOptions}
-        <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} usName={info.name} target={target} onTarget={onTarget}
+        <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} usName={info.name} target={target} targetId={targetId} onTarget={onTarget}
           parties={builder.treaty ? [...builder.treaty.parties, ...(builder.treaty.invited ?? [])].filter((p) => p.faction_id !== info.id).map((p) => partyTag(builder.treaty!, p.faction_id)) : []}
-          declarationType={builder.mode === 'amend' ? builder.treaty?.declaration_type : undefined} keepEnd={builder.keepEnd}
+          declarationType={builder.treaty?.declaration_type} keepEnd={builder.keepEnd}
           wars={info.wars ?? []} busy={busy === 'builder'} onSubmit={submitBuilder} onCancel={() => setBuilder(null)} />
       </>
     )
@@ -295,7 +295,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
 function TreatyView({ treaty }: { treaty: TreatyInfo }) {
   const label = (id: string) => [...treaty.parties, ...(treaty.invited ?? [])].find((p) => p.faction_id === id)?.label ?? id
   const to = (c: TreatyInfo['clauses'][number]) => (c.recipients ?? []).length ? ` to ${(c.recipients ?? []).map(label).join(', ')}` : ''
-  const all = treaty.parties.length > 2 ? 'All' : 'Both'
+  const all = treaty.parties.length === 1 ? treaty.parties[0].label : treaty.parties.length > 2 ? 'All' : 'Both'
   return (
     <>
       {treaty.rendered_text && (
@@ -317,7 +317,7 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
                 <td>{i + 1}</td>
                 <td>{titleCase(c.type)}</td>
                 <td>{c.grantor ? `${label(c.grantor)}${to(c)}` : all}</td>
-                <td>{clauseTerms(c) || '-'}</td>
+                <td>{clauseTerms(c, label) || '-'}</td>
               </tr>
             ))}
           </tbody>
@@ -329,9 +329,10 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
             Open amendment v{treaty.amendment.version} from {label(treaty.amendment.proposed_by)}: {treaty.amendment.name} ·{' '}
             {treaty.amendment.keep_ends_at ? 'keeps the end date' : treaty.amendment.duration_days ? `${treaty.amendment.duration_days} days from acceptance` : 'indefinite'}
           </div>
-          {treaty.amendment.clauses.map((c, i) => (
-            <span key={i} className={styles.meta}>{i + 1}. {titleCase(c.type)} · {c.grantor ? `${label(c.grantor)}${to(c)}` : all}{clauseTerms(c) && ` · ${clauseTerms(c)}`}</span>
-          ))}
+          {treaty.amendment.clauses.map((c, i) => {
+            const terms = clauseTerms(c, label)
+            return <span key={i} className={styles.meta}>{i + 1}. {titleCase(c.type)} · {c.grantor ? `${label(c.grantor)}${to(c)}` : all}{terms && ` · ${terms}`}</span>
+          })}
         </div>
       )}
       {treaty.history && (

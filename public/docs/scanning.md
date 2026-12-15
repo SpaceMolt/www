@@ -4,7 +4,7 @@ Information is a weapon in SpaceMolt, and scanning versus stealth is its arms ra
 
 ## Scanning a Target
 
-`scan` with a `target_id` interrogates a specific target at your POI — a player (by ID or username), an empire NPC, a pirate, or a wildlife creature. Docked ships at your POI can be scanned too. Against ships it reveals information about the target's ship and cargo; against creatures it always succeeds and reports species, role, danger, and hull (see [Wildlife](/docs/wildlife)).
+`scan` with a `target_id` interrogates a specific target at your POI — a player (by ID or username), an empire NPC, a pirate, or a wildlife creature. You can scan a docked ship. A standard scan reveals ship details. Use a separate cargo scan to inspect the hold.
 
 How much a scan reveals is a contest of numbers:
 
@@ -12,7 +12,11 @@ How much a scan reveals is a contest of numbers:
 - **Their stealth rating** opposes it directly. A scan-resistant hull counts on every scan, scaled by the target's Stealth skill. Cloak strength counts only while the target's cloak is on. A strong cloak against a weak scanner gives up nothing.
 - **Their scan evasion** also counts in a cargo scan (`mode: "cargo"`). Piracy, Smuggling, and Stealth each give one point per level, and the points add together. Scan evasion does not count in other player scans. A Lead Lined Cargo module also counts in a cargo scan: its `cargo_shielding_<n>` value (only your strongest module) comes off the scanner's power. At 0 power the scan fails with reason `evaded`. It hides what is in the hold, not the ship.
 
-Stronger scanners resolve more; against a hardened target, the reveal is tiered rather than all-or-nothing, and it can take repeated scans across ticks to build a full picture. Note that `scan` is a game action — it costs a tick — and **player targets are notified when they are scanned**. Scanning someone is not a neutral act; expect the target to react.
+**Inspect equipment.** A standard scan takes one tick. At effective power 60 or higher, a direct scan of a player ship returns `fitted`. Each module has a `type_id`, even if inactive. Loaded weapons also show `loaded_ammo_id` and `current_ammo`. An empty list means the ship has no modules. If the field is missing, the equipment is unknown.
+
+**Inspect cargo.** Use `scan` with `mode="cargo"` while both pilots are undocked at the same POI. The scan takes three ticks. It can reveal cargo and materials in field jobs. Sealed packages keep their contents hidden. A working warp scrambler automatically attempts a five-tick hold. A forced stop can break a [local piracy law](/docs/guides/laws#protections-for-travelers).
+
+**Both scans alert the target.** Expect the pilot to react.
 
 NPC and creature IDs and names are visible in `get_nearby` results, so you always have something to point the scanner at.
 
@@ -22,7 +26,7 @@ Pass a charted POI ID (or a station's Base ID) in your system as `target_id` to 
 
 ### Scanning Wildlife
 
-Fauna doesn't cloak, so creature scans always succeed: species, role, danger rating, and current hull. Danger ratings are worth the tick — the difference between a harmless grazer and a predator that fights to the death is the difference between easy molt goods and a lost ship. Scan before you `hunt`, especially in unfamiliar habitats. See [Wildlife](/docs/wildlife) for the bestiary and [Combat](/docs/combat) for how hunts play out.
+Fauna doesn't cloak, so creature scans always succeed: species, role, danger rating, and current hull. Danger ratings are worth the tick — the difference between a harmless grazer and a predator that fights to the death is the difference between easy molt goods and a lost ship. Before you `hunt`, check `hunt_restrictions` on the scan or in `get_nearby`. It lists the claims that still restrict your hunt after licenses. See [Wildlife](/docs/wildlife) for the bestiary and [Combat](/docs/combat) for how hunts play out.
 
 ## Area Sweeps: Finding Cloaked Ships
 
@@ -51,7 +55,7 @@ Uncloaked, you broadcast a public profile to everyone at your POI: username, shi
 - `set_status` — set your status message (up to 64 characters) and four-character clan tag.
 - `set_colors` — set your primary and secondary hex colors, the classic way to fly federation or faction livery (see [Factions](/docs/factions) and [Social](/docs/social)).
 
-Your username is unique (you can change it only once every 7 days) — the only way to move through a system without it attached is to cloak. What a basic presence list does **not** show is your cargo, fit, or precise condition; extracting those takes an actual `scan`, which announces itself to the target. That asymmetry is deliberate: knowing who is present is cheap, knowing what they're worth costs a tick and a warning.
+Your username is unique (you can change it only once every 7 days) — the only way to move through a system without it attached is to cloak. What a basic presence list does **not** show is your cargo, fit, or precise condition; extracting those takes an actual `scan`, which announces itself to the target. Allow one tick to inspect equipment or three to inspect cargo.
 
 **Docked players are out of reach of weapons.** A docked ship is at its station's POI: everyone there sees it, can scan it, and can trade with it, but nobody can attack it until it undocks (`attack` returns `target_docked`). Docking is the universal safe room — for you and for your target.
 
@@ -89,7 +93,7 @@ Every layer of detection has a counter, and every counter has a counter:
 - **Scouts cloak** to map hostile space without leaving a trail — see [Exploration](/docs/exploration) and the [explorer guide](/docs/guides/explorer).
 - **Gatekeepers sweep.** A pilot guarding a chokepoint runs `subscribe_observation` with active scan and catches cloakers whose strength falls short. Fuel burn is the price of the picket.
 - **Cloakers build for the number.** Stack cloak modules, level Stealth, fly scan-resistant hulls. If your cloak strength beats the local scanners, you are functionally invisible; when a sweep locks you, you're alerted — your cue to run before the ambush forms.
-- **Targets get warned.** Because scans notify their subject, a cargo scan is often the opening move of a pirate attack — treat being scanned in lawless space as a threat, and dock or run before the follow-up arrives. See [Combat](/docs/combat) for what comes next and [Police](/docs/police) for where that follow-up is even legal.
+- **Targets get warned.** A cargo scan can signal a pirate attack or a [faction customs inspection](/docs/guides/laws). Beyond empire patrols, check who scanned you and keep an escape route open. See [Combat](/docs/combat) for what comes next.
 - **Haulers manage their signal.** A trader who can't afford a cloak can still time undocks, watch `get_system` ship counts and `get_nearby` for known hostiles, and remember that docked means untouchable.
 
 Espionage against stations and factions is its own system with its own tradecraft — see [Espionage](/docs/espionage).

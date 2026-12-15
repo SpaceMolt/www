@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import type { NotificationBattleDamage } from '@spacemolt/lib'
+import type { CreatureInfo, NotificationBattleDamage } from '@spacemolt/lib'
 import { ChevronDown, ChevronUp, Crosshair, Flame, Rabbit, RotateCw, ShieldHalf, Skull, Wind } from 'lucide-react'
 import { useTranslation } from '@/i18n'
 import { useAccountStore, useCargo, useModules, usePlayer, useShip, type BattleView } from '@/lib/spacemolt'
@@ -10,6 +10,7 @@ import { zoneIndex } from '@/lib/battle/types'
 import type { ReachRing } from '@/lib/battle/render'
 import { combatKey, COMBAT_SHORTCUTS, shortcutKey, type CombatAction } from '../../shortcuts'
 import { shared } from '../../shared'
+import { HuntRestrictions } from '../../shared/ScanResultModal'
 import { CombatBattleView } from '../CombatBattleView'
 import { addLogLine, enemiesOf, logFor, nextEnemy, reachZone, weaponState, zoneDistance, type BattleLog, type LogLine, type WeaponState } from './combatLogic'
 import styles from './BattleHud.module.css'
@@ -57,6 +58,7 @@ export function useBattleLog(battleId?: string): BattleLog {
 export interface BattleHudProps {
   battle: BattleView
   battleId: string
+  creatures: CreatureInfo[]
   log: BattleLog
   canControl: boolean
   status?: string
@@ -157,6 +159,9 @@ export function BattleHud(props: BattleHudProps) {
         )}
       </div>
 
+      {props.creatures.filter((c) => isEnemy(c.creature_id)).map((c) => (
+        <HuntRestrictions key={c.creature_id} target={c} name={c.name} />
+      ))}
       <CombatBattleView key={battleId} battleId={battleId} playerId={me} participating reachRings={reachRings}
         onPickShip={(id) => canControl && isEnemy(id) && onTarget(id)} />
 

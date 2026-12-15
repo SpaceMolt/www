@@ -116,6 +116,8 @@ A recovered mine is ordinary ammo. You can load it, sell it, or keep it as proof
 
 ## The Law and Minesweepers
 
+In claimed space, check `get_local_laws` before you travel. A [faction customs law](/docs/guides/laws#faction-customs) can restrict cargo and fitted equipment separately. Permission to carry mines gives no exemption from `mine_placement`.
+
 **Placing mines in front of police is a crime.** If you place a mine in a policed empire system while that empire's police ship is at your POI, you lose reputation and get a bounty (`mine_policed_space`). `get_empire_info` shows each empire's `bounty_mine` and `rep_penalty_mine`.
 
 **Each empire runs 2 minesweepers.** They patrol the POIs of the empire's policed systems and clear mines they can see, with the same rolls you use:

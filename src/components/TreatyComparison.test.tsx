@@ -68,3 +68,44 @@ test('counts duplicate payments and ignores recipient and service order', () => 
   expect(diff.removed).toEqual(['Tribute · 10 cr'])
   expect(diff.changes.map(c => c.field)).toEqual(['Tribute order'])
 })
+
+test('reports changes inside law schedules and ignores the order of restrictions', () => {
+  const cargo = { type: 'contraband', cargo: ['marker_mines'], effective_at: '2026-12-02T00:00:00Z' }
+  const hunt = { type: 'hunting', species: ['glintfin'], effective_at: cargo.effective_at }
+  const signed = { ...first, clauses: [{ type: 'law_code', law_schedule: [cargo, hunt] }] }
+  const order = { ...first, version: 2, clauses: [{ type: 'law_code', law_schedule: [hunt, cargo] }] }
+  expect(treatyDiff([signed, order], 0, 1, label).added).toEqual([])
+  const next = { ...first, version: 3, clauses: [{ type: 'law_code', law_schedule: [hunt,
+    { ...cargo, fitted: ['mine_launcher_i'], fine: 2500 },
+  ] }] }
+  const diff = treatyDiff([signed, next], 0, 1, label)
+  expect(diff.removed).toHaveLength(1)
+  expect(diff.removed[0]).toContain('Marker Mines')
+  expect(diff.removed[0]).not.toContain('Mine Launcher I')
+  expect(diff.added[0]).toContain('Mine Launcher I')
+  expect(diff.added[0]).toContain('2,500 cr')
+  expect(diff.added[0]).toContain('Glintfin')
+  expect(diff.added[0]).toContain('2026-12-02')
+})
+
+test('a zero gun limit is visible in an amendment', () => {
+  const law = (max_guns: number) => ({ type: 'law_code', laws: [{ type: 'fleet_passage', max_guns }] })
+  const diff = treatyDiff([{ ...first, clauses: [law(6)] }, { ...first, version: 2, clauses: [law(0)] }], 0, 1, label)
+  expect(diff.removed[0]).toContain('6 guns per jump')
+  expect(diff.added[0]).toContain('0 guns per jump')
+})
+
+test('shows the separate kinds of leave in a pending treaty', () => {
+  const grant = { type: 'territorial_access', right: 'contraband', cargo: ['marker_mines'] }
+  const signed = { ...first, clauses: [grant] }
+  const amendment = { ...first, version: 2, signed_at: undefined, clauses: [
+    { ...grant, fitted: ['mine_launcher_i'] },
+    { type: 'territorial_access', right: 'hunting', species: ['glintfin'] },
+    { type: 'territorial_access', right: 'livestock', brands: ['a'] },
+  ] }
+  const html = renderToStaticMarkup(<TreatyComparison versions={[signed]} amendment={amendment} parties={[party]} />)
+  expect(html).toContain('Cargo · Marker Mines')
+  expect(html).toContain('Fitted · Mine Launcher I')
+  expect(html).toContain('Wild species · Glintfin')
+  expect(html).toContain('Ranch owners · Alpha')
+})

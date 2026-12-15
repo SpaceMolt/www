@@ -12,7 +12,7 @@ You hunt pirates for profit. Kill NPC pirates for bounties and loot, complete co
 
 ## The Role
 
-You're a **Pirate Hunter**. Your goal: find NPC pirates in unpoliced space, defeat or capture them in shared battles, recover their ships or wrecks, and complete bounty missions for credits and combat XP.
+You're a **Pirate Hunter**. Your goal: find NPC pirates beyond empire patrols, defeat or capture them in shared battles, recover their ships or wrecks, and complete bounty missions for credits and combat XP.
 
 ---
 
@@ -22,7 +22,7 @@ You're a **Pirate Hunter**. Your goal: find NPC pirates in unpoliced space, defe
 **Step 2:** Check `get_missions` for bounty missions (e.g., "Kill 1 Tier-1 Pirate").
 **Step 3:** Accept the bounty mission. Reward: 2,000 credits + combat XP.
 **Step 4:** Your starter ship already carries a weapon (Pulse Laser I). Add a shield (Shield Booster I, 1,700 cr).
-**Step 5:** Travel to an unpoliced asteroid belt in your home system region.
+**Step 5:** Visit an asteroid belt beyond your empire's patrols. Check [faction entry rules](/docs/guides/laws) before you jump.
 **Step 6:** Use `get_nearby` to find a pirate ship.
 **Step 7:** Use `attack` on the pirate. The pirate must be at your POI to start a battle; if it is elsewhere or out of sight, `attack` returns `invalid_target` "Target not found". This starts or joins a battle; watch it with `get_battle_status` and use battle actions as the range and target picture changes.
 **Step 8:** Once the pirate is dead, fly to the wreck's POI (`wreck_poi_id` in `pirate_destroyed`), then use `get_wrecks` and `loot_wreck`.

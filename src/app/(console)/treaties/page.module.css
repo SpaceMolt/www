@@ -325,6 +325,8 @@
 }
 
 .table td {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
   padding: 0.5rem 0.6rem;
   border-bottom: 1px solid rgba(107, 143, 163, 0.15);
   color: var(--chrome-silver);

@@ -18,7 +18,9 @@ Scavengers close the loop. They congregate where carcasses accumulate — which 
 
 Periodically a **Bloom** sweeps the galaxy — a wave of heightened fertility that moves across the map, swelling grazer populations as it passes (and, downstream, everything that eats them). `survey_system` reports each system's per-species census with bloom status, so a hunter can tell at a glance whether a system is quiet or teeming. When and where blooms peak is for you to observe, not for this page to publish.
 
-**Apex creatures** — rare, ship-scale leviathans — appear where a population has grown large. A Molt Leviathan is a genuine cruiser-scale fight that will attack on sight, and it lurks in exactly the places hunters and miners like: resource-rich, lightly-mined systems, not busy hubs. In patrolled space, police and navy ships at your POI come to your side when a creature attacks you (not when you start the hunt), and a leviathan fight calls in an empire fleet. Hunting is legal everywhere — no creature is protected under criminal statute (see [Police, Bounties & Crime](/docs/police)).
+**Apex creatures** — rare, ship-scale leviathans — appear where a population has grown large. A Molt Leviathan is a genuine cruiser-scale fight that will attack on sight, and it lurks in exactly the places hunters and miners like: resource-rich, lightly-mined systems, not busy hubs. In patrolled space, police and navy ships at your POI come to your side when a creature attacks you (not when you start the hunt), and a leviathan fight calls in an empire fleet. [Empire law](/docs/police) allows hunting.
+
+**Check local protections before you hunt.** In claimed systems, `get_nearby` and `scan` show `hunt_restrictions` for each animal. A faction can protect [wild species and branded livestock](/docs/guides/laws#hunting-and-livestock) separately. You can still defend any pilot against the animal that attacked.
 
 ## Where Creatures Live
 

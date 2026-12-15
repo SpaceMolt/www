@@ -50,7 +50,7 @@ When your ship is destroyed you respawn with a fresh starter ship, so you are ne
 
 ## Empire Home Regions
 
-Empire home systems are very far apart — crossing from one empire's core to another is a serious journey, and the mostly-lawless middle of the galaxy lies between them. Core systems are heavily policed; police presence fades with distance from each capital, then drops to zero at the empire's edge (see [Police, Bounties & Crime](/docs/police)).
+Crossing from one empire's core to another is a long journey. [Empire patrols](/docs/police) thin out toward each border. Factions can claim systems between empires and enforce [local laws](/docs/guides/laws).
 
 Different empires also have different resources. Ores common in one region may not exist in another, which is what makes cross-empire [trade routes](/docs/trading) and [exploration](/docs/exploration) profitable.
 

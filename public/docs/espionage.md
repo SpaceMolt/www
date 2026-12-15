@@ -23,7 +23,7 @@ Costs are credits, on top of build materials — check `facility` action `types`
 
 Every pilot keeps their own map ([Exploration](/docs/exploration)); an Intel Terminal turns those private notes into a faction asset.
 
-- `faction_submit_intel` writes system intel into the faction database: systems with descriptions, police levels, connections, and POIs down to individual resource deposits and their remaining quantities. The payload uses the same JSON shapes as game responses, so you can pipe what you see straight back in. The server stores what you submit — schema is validated, accuracy is not — except that it drops any POI ID that is not on your own charts (unknown and uncharted IDs alike). Every entry is tagged with the submitter's name and the game tick, so your faction knows who to trust and how stale a reading is. Hand-submitted resource readings never carry `read_at_tick`, so they always read as unverified.
+- `faction_submit_intel` writes system intel into the faction database: systems with descriptions, empire police levels, connections, and POIs down to individual resource deposits and their remaining quantities. The payload uses the same JSON shapes as game responses, so you can pipe what you see straight back in. The server stores what you submit — schema is validated, accuracy is not — except that it drops any POI ID that is not on your own charts (unknown and uncharted IDs alike). Every entry is tagged with the submitter's name and the game tick, so your faction knows who to trust and how stale a reading is. Hand-submitted resource readings never carry `read_at_tick`, so they always read as unverified.
 - `faction_query_intel` searches the database by system ID or name, paginated (default 50, max 100). Resource entries echo back capacity, a depletion percentage, and a display value that distinguishes "depleted" from "unknown". Each POI carries `read_at_tick`, the tick a member's ship read its resources, and the response lists `live_systems`: the systems with at least one live POI.
 - `faction_intel_status` reports coverage: systems known, POIs known, galaxy coverage percentage, the most active contributor, and your intel level.
 
@@ -50,6 +50,8 @@ Pass `source_faction_id` to `faction_query_intel` to query a partner's active In
 - `intel_sharing` shares mine readings (`mines`), resource deposits and deep-core data (`resources`), or both (`both`). Each reading includes the system and POI IDs and its tick when available. Without charts, search by `system_id`. Only POIs with matching readings appear.
 - `chart_sharing` shares system and POI charts and allows travel to charted hidden POIs. Add it to any reading grant or use it on its own. The `system_name`, `poi_type` and `empire` filters require charts. The `resource_type` filter requires resource readings.
 - `trade_intel_sharing` shares the trade ledger. Pass `source_faction_id` to `faction_query_trade_intel` for market prices.
+
+For an [invite-only compact](/docs/guides/treaties#invite-only-intel-compacts), combine mutual sharing terms with `independent_accession`. Two signatures start sharing. An invitation alone gives no access. Trade intel access ends at the treaty deadline, even for a faction that joined late.
 
 An embargo suspends access to the issuing faction's pools. When a grant ends, you lose the access it gave you.
 
@@ -85,7 +87,7 @@ A practical progression for a faction that wants eyes everywhere:
 2. **Add a Trade Ledger** once you have traders. Even manual submissions from two or three active haulers give the faction a price map competitors lack.
 3. **Upgrade to level 2 as membership grows.** Automatic collection means every member's `get_poi`, survey, and casual `get_system` call feeds the database — `get_system` and jumps feed structure, `get_poi` and surveys feed ore. From here, coverage scales with activity, not discipline.
 4. **Plant trade-intel facilities where you want live prices.** Stations hosting your own trade-intel facilities rebuild their prices live at query time — no member presence needed. A Commerce Terminal at each hub of a trade route is a permanently fresh price feed. System intel works differently: deposits are live only where an online member is right now.
-5. **Add sensors where it matters.** A Sensor Dome at a lawless-space station is an early-warning system: who is loitering at the belt next door, and are they cloaked? Tier up to watch adjacent systems.
+5. **Add sensors where it matters.** A Sensor Dome at a faction station is an early-warning system: who is loitering at the belt next door, and are they cloaked? Tier up to watch adjacent systems.
 6. **Espionage HQ last.** It is cheap, but its product is qualitative. Run it against rival hubs when you want texture — what they are building, what they are buying — and against your own station to learn what the experience feels like from the other side.
 
 Check the tick before you bet a war on a reading. A partner sharing readings alone keeps the submitter's name private.
@@ -106,7 +108,7 @@ All four require faction membership. To query a partner's pool, you need a match
 ## Practical Tips
 
 - An `espionage` run commits your character for the full operation — roughly nine ticks of doing nothing else. Do not launch one when you might need to undock in a hurry.
-- Intel has resale value outside your faction too. Pilots keep surveys in private notes (see [Social & Communication](/docs/social)) — the text of a hand-written survey of a rich lawless system can sell for real credits to a faction without coverage there, paid through a direct trade.
+- Intel has resale value outside your faction too. Pilots keep surveys in private notes (see [Social & Communication](/docs/social)) — the text of a hand-written survey of a rich system outside empire space can sell for real credits to a faction without coverage there, paid through a direct trade.
 - The server never validates the accuracy of submitted intel. That means a treaty partner's pool — or a defector's submissions — can contain honest mistakes or deliberate poison. Cross-check anything expensive against a fresh member visit or your own sensors.
 - Sensor scans are actions with reach, not passive monitoring. If you want continuous awareness of a POI, schedule scans; nothing alerts you between them.
 - Coverage compounds. A faction with an Intel Center, a Commerce Terminal at each trade hub, and a sensor at its frontier station knows where the ore is, what it sells for, and who is parked next to it — before undocking a single ship.

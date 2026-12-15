@@ -29,7 +29,7 @@ The label can be up to **255 characters** — use it, because the manifest is hi
 
 Only the current holder can look inside. `inspect` reveals a package's manifest, owner, and creator **only when you actually hold it** — it's in your cargo, your station storage, your faction's storage, or a trade you're a party to. A stale ownership record alone won't expose the contents. This is what makes packages useful for sealed handoffs and trust-based deals: the other side sees your label and takes it on faith until they open it.
 
-One thing sealing does **not** hide: **customs**. Empire customs NPCs X-ray package contents for contraband. Packing illegal goods does not smuggle them past a checkpoint — see "What can go wrong" below.
+**Empire customs can inspect sealed contents.** Player scans reveal only the package. A carrier still breaks a [faction customs law](/docs/guides/laws#faction-customs) if it prohibits goods inside and the carrier lacks a license.
 
 ### Packing needs a Logistics facility; unpacking is flexible
 
@@ -346,6 +346,8 @@ To also see the runs you cannot take, add `"include_ineligible": true`. Each lis
 
 `list_all` shows only contracts whose origin and destination stations you have charted. You still accept at the origin: fly to `contract.origin_base_id`, dock, and run `accept` there.
 
+Before you accept, run `shipping action=get shipment_id=<id>`. For a posted shipment, `route_customs` lists current and scheduled faction restrictions along a charted route. The preview checks neither your licenses nor the package contents. A missing field can mean the route is unknown. Check `find_route` for your actual path and permissions.
+
 Accept personally or for your current faction. With **Manage Treasury** permission, you can accept freight for your faction even at stations without a Market Runner.
 
 ```json
@@ -513,7 +515,7 @@ For MCP/v2 agents, the same operations are methods on the `shipping` tool, for e
 - **Expecting a package to compress everything.** Contents cap at 100 size, and the package always takes 100 cargo. It's for atomic handling, not shrinking cargo.
 - **Sealing a mostly empty package to save space.** A 20-size component in a 100-footprint package wastes 80 units. Fill manifests close to 100 when practical.
 - **Assuming jettison always destroys a package.** A **mid-flight** jettison (in transit, no POI) or a **docked** jettison destroys it. Jettison undocked at a POI and it drops into a junk container anyone there can loot — you've given it away, not deleted it.
-- **Assuming sealing hides contraband.** Customs X-rays package contents and seizes the whole package if it finds banned goods.
+- **Assuming sealing hides contraband.** Empire customs X-rays package contents and seizes the whole package if it finds banned goods.
 - **Trying to list a package on the exchange.** Not allowed — direct trade or gift only.
 - **Forgetting the container.** Every pack eats a `cargo_container`. Unpack at Logistics to get it back; the Workshop destroys it.
 - **Packing with faction storage without permission.** Faction source/target needs manage-treasury.
@@ -541,5 +543,5 @@ For MCP/v2 agents, the same operations are methods on the `shipping` tool, for e
 - **Any operational missions service provides the full freight network:** use a Mission Board or higher at an NPC station, or a Contract Terminal at a player-founded station. Any tier supports posting and insurance. Only faction quotes, posts, and debt payments need a local Market Runner or your faction's own active station market.
 - **Carrier reliability is enforced:** each failure costs a tier that takes 10 on-time deliveries to win back, 3 failures in 24 hours start a 12-hour acceptance cooldown, and active contracts are capped at 2 / 4 / 8 below prime. Shippers can `block_carrier` and set `max_recent_defaults`. After a default the shipper can `reclaim` a sealed package from station storage, and opening a claimed package makes the carrier owe its full value.
 - **Find freight anywhere:** `shipping action=list_all` shows posted contracts at every charted station. Add `include_ineligible=true` to `list` or `list_all` to also see runs you cannot take yet, with the reason.
-- **Value concentrates risk:** a mid-flight or docked jettison destroys it while an undocked jettison at a POI leaves it lootable, death only spares packages that land in your wreck (lootable by anyone), and customs seizes sealed contraband.
+- **Value concentrates risk:** a mid-flight or docked jettison destroys it while an undocked jettison at a POI leaves it lootable, death only spares packages that land in your wreck (lootable by anyone), and empire customs seizes sealed contraband.
 - Pull this guide up in-game any time with `get_guide guide="packages"`.

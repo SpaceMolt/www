@@ -1,19 +1,35 @@
 import type { FactionClaim } from './factionClaims'
-import type { PublicTreaty } from './treaties'
+import { titleCase } from './format'
+import type { ClaimLaw, PublicTreaty } from './treaties'
 
 export const lawLabels = {
   entry: 'Closed borders',
+  fleet_passage: 'Fleet gun limit',
   extraction: 'Extraction ban',
   mine_placement: 'Mine laying ban',
   piracy: 'Piracy ban',
   aggression: 'Aggression ban',
   murder: 'Murder ban',
+  contraband: 'Contraband ban',
+  hunting: 'Wild hunting ban',
+  livestock: 'Livestock protection',
 }
 export type MapLaw = keyof typeof lawLabels
 export type LawScope = 'map' | 'play' | 'recon'
-export type LawHighlight = { closed: boolean; text: string }
-type Restriction = { type: MapLaw; fine?: number }
+export type LawHighlight = { closed: boolean; text: string; tooltip?: string }
+type Restriction = { type: MapLaw; fine?: number; scope?: string }
 export type LawCodes = Record<string, Restriction[]>
+
+export function lawScopeText(law: ClaimLaw) {
+  const names = (ids: string[]) => ids.map(id => titleCase(id).replace(/\b(Ii|Iii|Iv|Vi)$/, tier => tier.toUpperCase())).join(', ')
+  return [
+    law.max_guns != null && `${law.max_guns} ${law.max_guns === 1 ? 'gun' : 'guns'} per jump`,
+    law.cargo?.length && 'Cargo · ' + names(law.cargo),
+    law.fitted?.length && 'Fitted · ' + names(law.fitted),
+    law.species?.length && 'Wild species · ' + names(law.species),
+    law.all_wild && 'All wild species except leviathans and pirate pets',
+  ].filter(Boolean).join(' · ')
+}
 
 export function readLawSelection(scope: LawScope, saved: string | null): MapLaw[] {
   const keys = Object.keys(lawLabels) as MapLaw[]
@@ -30,17 +46,18 @@ export function activeLawCodes(treaties: PublicTreaty[], now: number): LawCodes 
     if (t.ends_at && Date.parse(t.ends_at) <= now) continue
     const schedule = t.clauses.find(c => c.type === 'law_code')?.law_schedule
     if (!schedule) continue
-    const active = new Map<string, { type: MapLaw; fine?: number; start: number }>()
+    const active = new Map<string, Restriction & { start: number }>()
     for (const law of schedule) {
+      if (!law.effective_at) continue
       const start = Date.parse(law.effective_at)
       if (!Object.hasOwn(lawLabels, law.type) || !(start <= now)) continue
       // Aggression replaces murder, sometimes after 24 hours' notice.
       const key = law.type === 'aggression' ? 'murder' : law.type
       if (start > (active.get(key)?.start ?? -Infinity)) {
-        active.set(key, { type: law.type as MapLaw, fine: law.fine, start })
+        active.set(key, { type: law.type as MapLaw, fine: law.fine, scope: lawScopeText(law) || undefined, start })
       }
     }
-    if (active.size) codes[t.parties[0].faction_id] = Array.from(active.values(), ({ type, fine }) => ({ type, fine }))
+    if (active.size) codes[t.parties[0].faction_id] = Array.from(active.values(), ({ start, ...restriction }) => restriction)
   }
   return codes
 }
@@ -54,6 +71,8 @@ export function matchLawSystems(systems: LawSystem[], codes: LawCodes, selected:
   for (const system of systems) {
     if (!system.claims?.length || (visible && !visible(system.id))) continue
     const lines: string[] = []
+    const summaries: string[] = []
+    const counts: string[] = []
     let closed = false
     for (const claim of system.claims) {
       const terms = codes[claim.faction_id]?.filter(law =>
@@ -62,9 +81,21 @@ export function matchLawSystems(systems: LawSystem[], codes: LawCodes, selected:
       closed ||= terms.some(law => law.type === 'entry')
       const labels = terms.map(law => lawLabels[law.type] + (law.fine ? ' (' + law.fine.toLocaleString('en-US') + ' cr)' : ''))
       const name = claim.faction_tag ? `[${claim.faction_tag}]` : claim.faction_name
-      lines.push(`${name} ${labels.join(', ')}`)
+      const details = terms.map((law, i) => law.scope ? labels[i] + ' · ' + law.scope : labels[i])
+      lines.push(`${name} ${details.join(', ')}`)
+      summaries.push(`${name} ${labels.join(', ')}`)
+      counts.push(`${name} ${terms.length} law${terms.length === 1 ? '' : 's'}`)
     }
-    if (lines.length) matches.set(system.id, { closed, text: lines.join(' · ') })
+    if (lines.length) {
+      const text = lines.join(' · ')
+      // Keep every claimant visible. The selection panel has the full schedule.
+      const highlight: LawHighlight = { closed, text }
+      if (text.length > 180) {
+        const summary = summaries.join(' · ')
+        highlight.tooltip = (summary.length <= 180 ? summary : counts.join(' · ')) + ' · Select for details'
+      }
+      matches.set(system.id, highlight)
+    }
   }
   return matches
 }

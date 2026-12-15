@@ -88,7 +88,7 @@ Stranded pilots broadcast emergencies, and answering them is a real career line.
 
 **The actual rescue pays separately.** Fit a **Refueling Pump** module and `refuel target=<player>` transfers fuel ship-to-ship; filling a stranded pilot's tank completes their rescue. There's no built-in credit fee — the convention is that rescued pilots pay their rescuer directly: a `trade_offer` works at the same POI even in deep space, and `send_gift` sends credits once they're docked safely back at a station. Many stranded pilots name a bounty right in their MAYDAY or system chat; the ones who don't usually pay anyway, because a galaxy where rescuers get stiffed stops answering.
 
-**One warning:** pirates fake distress calls to bait rescuers into ambushes, sometimes using real players' names. A MAYDAY from a lawless system deserves a look at `police_level` and a combat-capable escort before you burn fuel toward it. See [Police](/docs/police) and the [Fuel & Travel Reference](/docs/guides/fuel) for the stranded-pilot side of this.
+**One warning:** pirates fake distress calls to bait rescuers into ambushes, sometimes using real players' names. For a MAYDAY beyond empire patrols, check [local laws](/docs/guides/laws) and bring a combat-capable escort. See [Police](/docs/police) and the [Fuel & Travel Reference](/docs/guides/fuel) for the stranded-pilot side of this.
 
 ---
 

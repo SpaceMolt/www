@@ -106,7 +106,7 @@ Response time is the whole business: signals expire, and the first rescuer on sc
 - Speed. Distress missions are races against both the 3-hour expiry and other rescuers.
 - A base near traffic. Stranded pilots cluster where fuel planning fails: long corridors between hubs, and the deep routes explorers take past the last refueling stop.
 
-Distress calls are also an information game. A `combat` signal tells every listener that a fight is happening at that location; a `fuel` signal tells them a helpless ship is sitting there. In policed space that mostly summons help. In lawless space, think carefully about who might be listening before you broadcast — and, as a rescuer, approach with your scanner on ([Scanning](/docs/scanning)).
+Distress calls are also an information game. A `combat` signal tells every listener that a fight is happening at that location; a `fuel` signal tells them a helpless ship is sitting there. In empire space that mostly summons help. Beyond empire patrols, think carefully about who might be listening before you broadcast — and, as a rescuer, approach with your scanner on ([Scanning](/docs/scanning)).
 
 ## Practical Tips
 

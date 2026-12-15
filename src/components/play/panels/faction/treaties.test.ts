@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 import type { TreatyInfo } from '@spacemolt/lib'
 import {
-  SAMPLES, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, feeBps, groupTreaties, intelSources, joinedWars, newClause, resolveFaction, validateDraft,
+  LAW_TYPES, SAMPLES, canEditClause, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, feeBps, groupTreaties, intelSources, joinedWars,
+  lawDraft, mineItemIDs, newClause, resolveFaction, validateDraft,
 } from './treaties'
 
 const ids = { us: 'f_us', them: 'BETA' }
@@ -96,6 +97,101 @@ describe('draftFromAmendment', () => {
     expect(draftFromAmendment({ ...base, amendment: { ...amendment, keep_ends_at: true } } as TreatyInfo, 'f_us')).toMatchObject({ name: 'Pact II', duration: '' })
     expect(draftFromAmendment({ ...base, amendment } as TreatyInfo, 'f_us')).toMatchObject({ duration: '0' })
     expect(draftTerms(draftFromAmendment({ ...base, amendment: { ...amendment, keep_ends_at: true } } as TreatyInfo, 'f_us'), ids)).not.toHaveProperty('duration_days')
+  })
+})
+
+describe('territorial terms', () => {
+  const solo = { proclamation: true }
+  const code = (...laws: ReturnType<typeof lawDraft>[]) => emptyDraft({ clauses: [newClause('law_code', { laws })] })
+
+  it('preserves claim IDs and the proposed code, without copying the effective schedule back', () => {
+    const laws = [
+      { type: 'entry' }, { type: 'extraction' }, { type: 'murder', fine: 12000 }, { type: 'piracy' }, { type: 'mine_placement' },
+      { type: 'contraband', cargo: ['marker_mines'], fitted: ['mine_launcher_i'] },
+      { type: 'hunting', all_wild: true }, { type: 'livestock' }, { type: 'fleet_passage', max_guns: 0, fine: 2000 },
+    ]
+    const claim = { type: 'claim', systems: ['rift', 'blackthorn'] }
+    const decl = treaty({ clauses: [
+      { ...claim, system_names: ['Rift', 'Blackthorn'] },
+      { type: 'law_code', laws, law_schedule: [{ type: 'hunting', species: ['glintfin'] }] },
+    ] })
+    const draft = draftFromTreaty(decl, ids.us, { keepEnd: true })
+    expect(validateDraft(draft, solo)).toEqual([])
+    expect(draftTerms(draft, ids).clauses).toEqual([claim, { type: 'law_code', laws }])
+    expect(validateDraft(draft, { ...solo, parties: 2 })).toHaveLength(2)
+    expect(validateDraft(draft)).toHaveLength(2)
+  })
+
+  it('rejects duplicate codes and conflicting laws, missing scopes and unsafe numbers', () => {
+    const one = code(lawDraft('entry'))
+    expect(validateDraft({ ...one, clauses: [...one.clauses, ...one.clauses] }, solo)).toHaveLength(1)
+    for (const invalid of [
+      code(), code(lawDraft('murder'), lawDraft('aggression')), code(lawDraft('contraband')), code(lawDraft('hunting')),
+      code({ ...lawDraft('entry'), fine: '9007199254740992' }), code({ ...lawDraft('livestock'), fine: '-1' }),
+      ...['', '0.5', '-2', '51'].map(max_guns => code({ ...lawDraft('fleet_passage'), max_guns })),
+    ]) expect(validateDraft(invalid, solo)).toHaveLength(1)
+    const draft = code({ ...lawDraft('fleet_passage'), max_guns: '50' }, { ...lawDraft('hunting'), species: ' glintfin, crab ' })
+    expect(validateDraft(draft, solo)).toEqual([])
+    expect(draftTerms(draft, ids).clauses).toEqual([{ type: 'law_code', laws: [
+      { type: 'fleet_passage', max_guns: 50 }, { type: 'hunting', species: ['glintfin', 'crab'] },
+    ] }])
+  })
+
+  it('keeps every right explicit when countering an amendment, including a permit without a gun limit', () => {
+    const scopes = {
+      hunting: { species: ['glintfin'] }, livestock: { brands: ['ranch_owner'] },
+      contraband: { cargo: ['marker_mines', 'scrap_mines'], fitted: ['mine_launcher_i'] },
+    }
+    const clauses = LAW_TYPES.map(right => ({
+      type: 'territorial_access', grantor: 'f_us', recipients: ['f_b'], right, ...scopes[right],
+    }))
+    const t = treaty({ amendment: { version: 2, proposed_by: 'f_b', at: '', name: 'Permits', public: false, clauses } })
+    const draft = draftFromAmendment(t, ids.us)
+    expect(validateDraft(draft)).toEqual([])
+    expect(draftTerms(draft, ids).clauses).toEqual(clauses.map(c => ({ ...c, recipients: ['BETA'] })))
+  })
+
+  it('keeps the claimant and the exact permit recipients on a multiparty agreement', () => {
+    const base = treaty({})
+    const t = treaty({
+      parties: [...base.parties, { faction_id: 'f_c', label: 'Gamma [GAMM]' }],
+      clauses: [
+        { type: 'acknowledge_claim', grantor: 'f_b', recipients: ['f_us'], systems: ['rift'] },
+        { type: 'territorial_access', grantor: 'f_c', recipients: ['f_us', 'f_b'], right: 'fleet_passage' },
+      ],
+    })
+    const draft = draftFromTreaty(t, ids.us)
+    expect(validateDraft(draft, { parties: 3 })).toEqual([])
+    expect(draftTerms(draft, ids).clauses).toEqual([
+      { type: 'acknowledge_claim', grantor: 'BETA', recipients: ['US'], systems: ['rift'] },
+      { type: 'territorial_access', grantor: 'GAMM', recipients: ['US', 'BETA'], right: 'fleet_passage' },
+    ])
+    expect(validateDraft(draft, { grantOnly: true })).toHaveLength(2)
+    draft.clauses[0].recipients = 'US, GAMM'
+    draft.clauses[1].recipients = ''
+    expect(validateDraft(draft)).toHaveLength(2)
+    for (const right of ['contraband', 'hunting', 'livestock'] as const) {
+      const clause = newClause('territorial_access', { recipients: 'BETA', permit: lawDraft(right) })
+      expect(validateDraft(emptyDraft({ clauses: [clause] }))).toHaveLength(1)
+    }
+  })
+
+  it('uses only actual catalog mine items and freezes their IDs in the selected scope', () => {
+    const items = [
+      { id: 'mine_launcher_i', ammo_type: 'mine' }, { id: 'minerals' }, { id: 'miner', effect: { subtype: 'mining' } },
+      { id: 'marker_mines', effect: { mine: {} } }, { id: 'hidden_charge', effect: { mine: {} } },
+    ]
+    const cargo = mineItemIDs(items).join(', ')
+    items.push({ id: 'later_mine', effect: { mine: {} } })
+    const d = code({ ...lawDraft('contraband'), cargo })
+    expect(draftTerms(d, ids).clauses).toEqual([{ type: 'law_code', laws: [{ type: 'contraband', cargo: ['hidden_charge', 'marker_mines'] }] }])
+  })
+
+  it('blocks editing unknown terms before a replacement could drop them', () => {
+    expect(canEditClause({ type: 'law_code', laws: [{ type: 'entry' }, { type: 'new_law' }] })).toBe(false)
+    expect(canEditClause({ type: 'territorial_access', right: 'new_right' })).toBe(false)
+    expect(canEditClause({ type: 'law_code', law_schedule: [{ type: 'entry' }] })).toBe(false)
+    expect(canEditClause({ type: 'territorial_access', right: 'fleet_passage' })).toBe(true)
   })
 })
 

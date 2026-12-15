@@ -236,9 +236,9 @@ Your current ship goes into the bay, and the bay ship becomes active. Each ship 
 
 ### Outposts as caches
 
-An outpost is a members-only base in lawless space with faction storage and a fuel bunker. Use it as a lockbox and fuel dump on your route.
+An outpost is a members-only base outside empire space with faction storage and a fuel bunker. Use it as a lockbox and fuel dump on your route.
 
-- `build_outpost` — undocked, at a POI with no base (not a star or wormhole), in a lawless system, with an `outpost_kit` in cargo. Needs `manage_bases`.
+- `build_outpost` — undocked, at a POI with no base (not a star or wormhole), outside empire space, with an `outpost_kit` in cargo. Needs `manage_bases`.
 - Fee: 100,000 credits (treasury first). Limit: 8 per faction. No rent and no maintenance.
 - `dismantle_outpost` — docked there. **Faction storage must be empty first**, including fuel and garaged ships. You get the kit back.
 - The `outpost_kit` is facility-only (Outpost Frame Assembler). See [Factions](/docs/guides/factions) Part 7.
@@ -342,7 +342,7 @@ A checklist for setting up a nomadic faction:
 - **Fuel:** `refuel target=<player>` from the tanker at the same POI. Fuel cells as backup. Onboard hydrogen or H2O2 refineries, which stack, to stretch your range.
 - **Production:** mine, refine passively, and craft hand-craftable recipes undocked with the Field Workshop. Cancel field jobs before you sell or gift that ship.
 - **Sharing:** `trade_offer` in open space, credit `send_gift` from anywhere, the faction treasury from anywhere, and carrier bays for hulls. Never use `jettison` as storage.
-- **Caches:** outposts in lawless space for storage and fuel.
+- **Caches:** outposts outside empire space for storage and fuel.
 - **Safety:** `set_home_base` and `buy_insurance` at each stop. Keep a `ship_maintenance_bay` ship and repair kits along.
 - **Faction:** a recruitment office before 20 members, one intel and one trade-intel facility anywhere, and a lockbox-based back office on your route. When you can afford it, commission a mobile base at your empire's capital.
 - Pull this guide up in-game any time with `get_guide guide="nomad"`.

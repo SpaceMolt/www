@@ -19,7 +19,7 @@ Start with the product your faction needs. A live herd produces goods automatica
 
 These are starter choices. A Wildlife Corral accepts ranchable grazers up to tier 2. **The species stays fixed through upgrades.** Each habitat can support only one ranch per species, even across factions.
 
-1. Fit a survey scanner and run `survey_system` in a lawless system. Look for a healthy wild population of your chosen species.
+1. Fit a survey scanner and run `survey_system` outside empire space. Look for a healthy wild population of your chosen species.
 2. Travel to a matching habitat with resources left. For Belt-Grazers, choose an asteroid belt with iron. Use `get_nearby` and `scan` to check the [local wildlife](/docs/wildlife).
 3. Check the supply route. Wild grazers eat local resources. Your herd eats deliveries from faction storage. Mining the anchor bare can leave you short of wild animals to tame.
 
@@ -91,6 +91,12 @@ facility {"action":"ranch_set_cull","cull_target":30}
 **30 is the number to keep.** If the herd has 34 whole animals after breeding, the corral culls two and leaves 32. The corral can only cull two per cycle. Check `growth_per_cycle` to estimate how much surplus the herd can replace. Breeding slows as the pens fill.
 
 To stop culling, run `facility {"action":"ranch_set_cull","cull_target":0}`. As with status, include `facility_id` to select a specific ranch.
+
+## Protect the herd
+
+A claimant can protect every branded herd with a [livestock law](/docs/guides/laws#hunting-and-livestock). Your faction can still cull its own herd. A license to hunt the same species in the wild gives hunters no rights over your animals.
+
+If a pilot kills one of your branded animals, your faction learns who killed it. A claimant that does not own your herd gets no copy.
 
 ## Troubleshoot a quiet ranch
 

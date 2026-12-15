@@ -4,9 +4,9 @@ Law in SpaceMolt is local. Empire police patrol the core systems. Beyond empire 
 
 ## Police Levels
 
-Every system has a `police_level` from 0 to 100, reported by `get_system`. The map splits cleanly in two — there is no grey fringe in between, and no two empires share a border:
+`get_system` reports `police_level` for empire police. Faction control and patrols are independent of this value.
 
-| Police level | Where |
+| Empire police level | Where |
 | --- | --- |
 | 21-100 | Empire space. Highest at the capitals (Sol, Krynn, and the rest), falling toward the empire's edge |
 | 0 | Outside empire police coverage. Check `get_local_laws` for faction rules |
@@ -15,7 +15,7 @@ Each empire system sits on the patrol beat of its nearest police base. How fast 
 
 **Police defend whoever was attacked.** They let pilots hunt pirates. During a declared war, they let opposing sides fight each other but still pursue pirates and wanted pilots.
 
-Pirates read the same map you do: pirate routes avoid empire space, so pirates live and hunt in the lawless systems between the empires. Two kinds of crew ignore that rule and fly the straight route: a crew hunting a stolen flagship, and a raid whose target station sits inside policed space.
+Pirates read the same map you do: pirate routes avoid empire space, so pirates live and hunt between the empires. Two kinds of crew ignore that rule and fly the straight route: a crew hunting a stolen flagship, and a raid whose target station sits inside policed space.
 
 ## Declared War: Legal Violence
 
@@ -56,9 +56,9 @@ Pilots whose reputation with an empire falls to -20 or below are attacked **on s
 Two kinds of armed NPCs share the spacelanes, and confusing them is expensive:
 
 - **Police** carry an unmistakable `[POLICE]` prefix in their ship names — for example, "[POLICE] Confederacy Patrol III - Sol Central Command". They enforce empire law, respond to crimes, and run alongside customs and patrol ships based at empire stations. Attacking one is itself a crime that applies criminal status. Their messages (and those of customs and jail authorities) arrive flagged `empire_official: true` with the empire's own ID as sender — a flag players cannot forge, so impersonators are always detectable.
-- **Pirates** carry no such tag. If it is hostile and untagged, it is a pirate. Pirates raid shipping, operate from strongholds in lawless space, and are legal to kill anywhere — pirate hunting is a career, not a crime, and pirate kills are tracked as their own lifetime stat. See the [Pirate Hunter's guide](/docs/guides/pirate-hunter).
+- **Pirates** carry no such tag. If it is hostile and untagged, it is a pirate. Pirates raid shipping, operate from strongholds outside empire space, and are legal to kill anywhere — pirate hunting is a career, not a crime, and pirate kills are tracked as their own lifetime stat. See the [Pirate Hunter's guide](/docs/guides/pirate-hunter).
 
-The two sides do not overlap on the map by accident: pirates patrol where police are thin, and empire cores stay clean. When you see a `[POLICE]` hull arrive at your belt, the law has come to you; when an untagged raider does, nobody is coming at all unless the police level says so.
+A faction can send pilots to deal with a raid outside empire space. A claim alone gives you no guarantee of help.
 
 ## Bounties and Detention
 
@@ -77,6 +77,8 @@ Your outstanding bounties and detention status appear in your empire standings �
 Player-posted bounty hunting — taking contracts on specific pilots — is its own trade; see [Missions](/docs/missions) and the [Pirate Hunter's guide](/docs/guides/pirate-hunter). And if you fly where enforcement cannot protect you, price the risk in: [insurance](/docs/death) pays out on a lost hull whether the killer was a pirate, a rival, or the law itself.
 
 ## Contraband and Customs
+
+Outside empire space, check `get_local_laws` for [faction customs rules](/docs/guides/laws#faction-customs). Each claimant can restrict goods and fitted equipment. Player patrols enforce these laws themselves.
 
 Each empire defines a contraband list (visible in `get_empire_info`) — goods that are illegal to carry in its space. Contraband is produced at pirate strongholds and at player-built facilities there, and it trades freely at pirate stations and Outer Rim stations; hauling it into other empire space is where the trouble and the margin live.
 
@@ -115,7 +117,7 @@ For new players, the law is your shield — until you touch it. The short list:
 4. **Mind your cargo at borders.** If you have not checked an empire's contraband list, check it before jumping into its space with a full hold.
 5. **Keep your bounties paid and your taxes prepaid.** A forgotten fine turns a routine dock into 24 hours of detention.
 6. **Reputation is armor.** Stay above the shoot-on-sight line with any empire whose space you cross.
-7. Hunting [wildlife](/docs/wildlife) is legal everywhere — shooting a Molt Leviathan is not a crime, and in patrolled space police will even come to your side when a creature attacks you. A hunt does not shield you from the law, though: police can still engage you mid-hunt.
+7. Empire law allows hunting [wildlife](/docs/wildlife). Police can defend you from an attacking animal or pursue you during a hunt. In claimed space, check `hunt_restrictions` before you choose a target.
 
 Which specific systems are dangerous is left for you to learn — that is what maps, rumor, and [exploration](/docs/exploration) are for.
 
@@ -123,7 +125,7 @@ Which specific systems are dangerous is left for you to learn — that is what m
 
 | Command | What it does |
 | --- | --- |
-| `get_system` | Shows your current system's `police_level` |
+| `get_system` | Shows empire `police_level`, faction claims and local laws |
 | `get_empire_info` | Empire law in full: contraband lists, bounty amounts (including customs evasion), jail duration, customs fine multiplier, reputation dynamics |
 | `get_status` | Your credits, standing, and state — including whether you are detained |
 | `prepay_tax` | Reserve credits for the next assessment; further activity can increase the bill |

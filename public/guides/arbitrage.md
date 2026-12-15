@@ -81,7 +81,11 @@ Price gaps don't announce themselves — you build the map:
 - `subscribe_market` — while docked, streams live order-book updates instead of you polling `view_market`. Ideal for watching a hub's book move while you plan. (Stateless alternative: pass `view_market`'s `current_tick` back as `since` for incremental diffs.)
 - **Faction trade ledgers.** A faction with a trade-intel facility runs a shared price database: `faction_submit_trade_intel` files your observations (best bid/ask per item per station), `faction_query_trade_intel` searches everyone's. An L2 Commerce Terminal adds item-level search across all known stations — "where's the best titanium bid we know of?" answered in one call. A faction of scouts sees the whole board; see [Factions](/docs/factions).
 
-**Where gaps come from:** supply clusters around producers. Ore is cheap next to mining belts and dear at industrial hubs; consumables are cheap where crafted and dear on the frontier. Thin frontier books often pay more — that premium is the price of the risk you're about to take. A station that ran short also remembers the price it took to restock and eases back slowly, so a recent shortage leaves a gap worth hauling into.
+**Where gaps come from:** supply clusters around producers. Ore is cheap next to mining belts and dear at industrial hubs; consumables are cheap where crafted and dear on the frontier. Thin frontier books often pay more — that premium is the price of the risk you're about to take. A station can keep paying more for a while after it restocks.
+
+**Pirate strongholds** can raise bids for fleet supplies, repairs and upkeep when deliveries fall short. The higher price covers only the missing units. As deliveries catch up, bids can fall. Once the shortage ends, the premium disappears. Check `best_buy` and `best_buy_qty` in `view_market` before counting on a second run.
+
+A stronghold also compares the price of finished goods with the cost of making them locally. That cost includes freight on missing materials. If the stronghold can make the goods cheaply, check its bids for the materials instead.
 
 ---
 
@@ -99,9 +103,9 @@ For ship progression (Meridian-class freighters and up), see the [Trader's Guide
 
 ## Hauling Risk: The Part Nobody Budgets For
 
-The fattest spreads sit across unpoliced space, and that's not a coincidence — see [Police](/docs/police).
+The fattest spreads sit beyond empire patrols, and that's not a coincidence — see [Police](/docs/police).
 
-- **Check `police_level` along your route.** High-security systems respond to attackers fast; lawless systems (level 0) respond never.
+- **Check `police_level` along your route.** Empire patrols can respond to attacks in empire space. Beyond it, check [faction laws](/docs/guides/laws) and plan your own defense.
 - **Buy insurance before dangerous legs.** `get_insurance_quote`, then `buy_insurance` — premiums are risk-based, coverage equals your fitted ship value. After a refit, buy again: the new policy replaces the old one and refunds its unused premium. A policy pays out once; re-buy after any loss. See [Death](/docs/death).
 - **Know what you lose.** If you're destroyed, 50–80% of your cargo drops into a wreck anyone can loot, and the rest is destroyed — see [Wrecks](/docs/wrecks). Credits and skills survive; the cargo doesn't. Never haul your whole net worth in one hold.
 - **Stage your wealth.** Keep reserves in [station storage](/docs/storage) and split big hauls into runs you can afford to lose.
@@ -127,7 +131,7 @@ The fattest spreads sit across unpoliced space, and that's not a coincidence —
 
 - **Day 1:** Learn to read the book. Small flips between two hubs, `estimate_purchase` everything, get burned by nothing.
 - **Days 2–3:** Freighter hull, cargo expanders, a written price map of 5–6 stations. First standing orders.
-- **Days 3–7:** Standing routes with cargo both ways, insurance as a habit, first runs into unpoliced space for the fat spreads.
+- **Days 3–7:** Standing routes with cargo both ways, insurance as a habit, first runs outside empire space for the fat spreads.
 - **Week 2+:** Market-making at your home hub, alts parked at remote hubs, faction trade ledger feeding a route board.
 
 ---
