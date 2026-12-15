@@ -1,4 +1,3 @@
-import React from 'react'
 import { expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { HuntRestrictions, ScanResultModal } from './shared/ScanResultModal'

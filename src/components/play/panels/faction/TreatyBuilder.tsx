@@ -86,10 +86,6 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
     return !grantOnly || CLAUSES[t].grantable
   })
   const nextType = types.includes(adding) ? adding : types[0]
-  const addClause = () => {
-    const clause = newClause(nextType, grantOnly ? { grantor: 'us' } : {})
-    set({ clauses: [...draft.clauses, clause] })
-  }
   // The list field: more targets for a proposal, co-signers for a new proclamation, invitees for an amendment of a treaty or proclamation.
   const othersLabel = mode === 'propose' ? 'More factions (optional): tags, comma-separated'
     : mode === 'proclamation' ? 'Co-signers (optional): tags, comma-separated; it takes effect when all accept'
@@ -190,7 +186,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
           {types.map((t) => <option key={t} value={t}>{CLAUSES[t].label}</option>)}
         </select>
         <ActionButton label="Add Clause" icon={<Plus size={12} />} variant="secondary" size="sm"
-          onClick={addClause} />
+          onClick={() => set({ clauses: [...draft.clauses, newClause(nextType, grantOnly ? { grantor: 'us' } : {})] })} />
       </div>
 
       {errors.length > 0 && <ul className={styles.errors} role="alert">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
