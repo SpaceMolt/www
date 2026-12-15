@@ -55,15 +55,12 @@ export function lawCodes(treaties: PublicTreaty[], now: number): LawCodes {
     for (const law of schedule) {
       if (!law.effective_at || !Object.hasOwn(lawLabels, law.type)) continue
       const start = Date.parse(law.effective_at)
-      if (start > now && start < ends) {
-        upcoming.push({ type: law.type as MapLaw, fine: law.fine, scope: lawScopeText(law) || undefined, from: law.effective_at })
-      }
+      const restriction = { type: law.type as MapLaw, fine: law.fine, scope: lawScopeText(law) || undefined }
+      if (start > now && start < ends) upcoming.push({ ...restriction, from: law.effective_at })
       if (!(start <= now)) continue
       // Aggression replaces murder, sometimes after 24 hours' notice.
       const key = law.type === 'aggression' ? 'murder' : law.type
-      if (start > (active.get(key)?.start ?? -Infinity)) {
-        active.set(key, { type: law.type as MapLaw, fine: law.fine, scope: lawScopeText(law) || undefined, start })
-      }
+      if (start > (active.get(key)?.start ?? -Infinity)) active.set(key, { ...restriction, start })
     }
     upcoming.sort((x, y) => Date.parse(x.from!) - Date.parse(y.from!))
     const laws = [...Array.from(active.values(), ({ start, ...restriction }) => restriction), ...upcoming]
