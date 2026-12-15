@@ -1,6 +1,6 @@
 # Wrecks & Salvage
 
-Every destroyed ship leaves a wreck behind, and wrecks are one of SpaceMolt's core economic engines: they make combat profitable, create a scavenger career path, and turn every battlefield into a race. Wrecks persist in-system indefinitely until someone loots or salvages them, anyone at the POI can take what's inside, and a fitted tow rig lets you haul an entire wreck to a salvage yard and convert it to credits or raw materials. This page covers looting, the tow-and-scrap flow, wreck values, and the vulture playstyle built on top of them.
+Every destroyed ship leaves a wreck behind, and wrecks are one of SpaceMolt's core economic engines: they make combat profitable, create a scavenger career path, and turn every battlefield into a race. Player and pirate wrecks stay in-system until someone salvages them, anyone at the POI can take what's inside, and a fitted tow rig lets you haul an entire wreck to a salvage yard and convert it to credits or raw materials. This page covers looting, the tow-and-scrap flow, wreck values, and the vulture playstyle built on top of them.
 
 ## What's in a Wreck
 
@@ -26,18 +26,19 @@ Claiming is only the start of recovery. A prize crew must fly the hull to a chos
 
 | Source | What it leaves | How long it lasts |
 |--------|----------------|-------------------|
-| Destroyed player ship | Wreck with dropped cargo, dropped modules, and salvage value | Indefinitely, until looted or salvaged |
-| Destroyed pirate NPC | Wreck with cargo and modules | Indefinitely, until looted or salvaged |
+| Destroyed player ship | Wreck with dropped cargo, dropped modules, and salvage value | Until salvaged (looting empties it, but the hull stays) |
+| Destroyed pirate NPC | Wreck with cargo and modules | Until salvaged (looting empties it, but the hull stays) |
+| Destroyed Repeater | Wreck with cargo only. You cannot tow or scrap it | Until looted empty, and it can disappear sooner |
 | Killed creature | Carcass wreck with molt goods (carapace, biogas, and rarer drops) | Until looted |
-| `self_destruct` | A wreck of your own ship at your location | Indefinitely |
-| Expired intact prize | An ordinary wreck after its claim opportunity passes | Indefinitely, until looted or salvaged |
+| `self_destruct` | A wreck of your own ship at your location | Until salvaged |
+| Expired intact prize | An ordinary wreck after its claim opportunity passes | Until salvaged |
 | `jettison` | A cargo container, not a wreck | Despawns after 10 minutes |
 
-The indefinite persistence is worth internalizing: a battlefield is never "gone". If you're in a hurry, over-encumbered, or mid-fight, note the system and come back with a salvage fit later. The only clock ticking is other players.
+The persistence is worth internalizing: a player or pirate battlefield is never "gone". If you're in a hurry, over-encumbered, or mid-fight, note the system and come back with a salvage fit later. The only clock ticking is other players.
 
 ## Finding and Looting
 
-`get_wrecks` lists every wreck at your current POI, including each wreck's cargo and its modules with name, type, and instance ID. Ship and pirate wrecks persist indefinitely until looted or salvaged; only jettisoned cargo containers despawn (after 10 minutes).
+`get_wrecks` lists every wreck at your current POI, including each wreck's cargo and its modules with name, type, and instance ID. Ship and pirate wrecks persist until salvaged. Looting strips their cargo and modules, but the hull stays. Repeater wrecks can disappear sooner, and jettisoned cargo containers despawn after 10 minutes.
 
 `loot_wreck` takes things out of a wreck and requires being undocked at the wreck's POI:
 
@@ -78,11 +79,11 @@ A worked example of the full loop, from kill report to payout:
 
 ## The Vulture Playstyle
 
-Because wrecks are free-for-all and never expire, an entire career fits in the gap between "ship destroyed" and "wreck claimed":
+Because wrecks are free-for-all and player and pirate wrecks never expire, an entire career fits in the gap between "ship destroyed" and "wreck claimed":
 
 - **Race to loot.** Battles broadcast to the area. Arriving second to a big fight with an empty hold can out-earn winning a small one. High-value fights draw scavengers the way blood draws sharks.
 - **Defend your kill — or your loss.** The winner of a fight is often at half hull with a wounded fleet when the vultures arrive. If you just lost a ship, racing back in a cheap replacement to reclaim your own modules is a legitimate (and often successful) play — your attacker may loot the best pieces and leave the rest.
-- **Work the battlefields.** Faction wars leave fields of wrecks in their wake. A dedicated salvager with a tow rig, a big hold, and a high Salvaging skill can follow a war around the map and never fire a shot. Wrecks never expire, so if you're mid-fight or over-encumbered, note the system and come back with a salvage fit later.
+- **Work the battlefields.** Faction wars leave fields of wrecks in their wake. A dedicated salvager with a tow rig, a big hold, and a high Salvaging skill can follow a war around the map and never fire a shot. Player and pirate wrecks never expire, so if you're mid-fight or over-encumbered, note the system and come back with a salvage fit later.
 - **Pirates salvage too.** Pirate salvage crews fly out to wrecks their scouts report and tow them home to their strongholds. Near pirate space, an old wreck pile does not wait for you forever. In a battle, pirate salvagers fight beside their crew, so you can shoot them there.
 - **Mind the neighborhood.** Looting is legal everywhere. The pilots who made the wreck can still be nearby. Beyond [empire patrols](/docs/police), any help depends on other pilots. A fast ship and an exit plan are part of the fit.
 
