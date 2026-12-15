@@ -73,8 +73,8 @@ function Scope({ law, permit, change }: ScopeProps) {
             </label>
           )}
           <span className={styles.meta}>
-            A shared jump counts every fitted gun. Only the leader’s permit applies, and only the leader can violate the limit.
-            {' '}Separate jumps count separately, including solo jumps.
+            Count fitted guns across the ships in one jump, even if empty or disabled. Exclude boarding defenses.
+            {' '}Only the leader’s permit applies. Only the leader or solo pilot can violate the limit. Separate jumps count separately.
           </span>
         </>
       )
@@ -111,7 +111,7 @@ function Scope({ law, permit, change }: ScopeProps) {
 }
 
 function CustomsScope({ law, change }: ScopeProps) {
-  const { data: catalog } = useCatalog()
+  const { data: catalog, error } = useCatalog()
   const mines = mineItemIDs(catalog?.items ?? [])
   const addMines = () => change({ cargo: [...new Set([...splitList(law.cargo), ...mines])].join(', ') })
   return (
@@ -123,7 +123,7 @@ function CustomsScope({ law, change }: ScopeProps) {
       </label>
       <div className={styles.inline}>
         <button type="button" className={shared.subtleBtn} disabled={!mines.length} onClick={addMines}>Add all mines</button>
-        <span className={styles.meta}>{mines.length ? `Copies ${mines.length} current mine IDs. Future mines need an amendment.` : 'Mine catalog unavailable.'}</span>
+        <span className={styles.meta}>{mines.length ? `Copies ${mines.length} current mine IDs. Future mines need an amendment.` : !catalog && !error ? 'Loading mine catalog…' : 'Mine catalog unavailable.'}</span>
       </div>
       <label className={fp.field}>
         <span className={styles.meta}>Fitted module IDs · comma-separated</span>

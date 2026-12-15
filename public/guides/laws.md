@@ -333,7 +333,7 @@ An unauthorized overstay pauses entry gains. If coverage or resources disappear,
 
 For each claimant, the game counts distinct outside pilots who arrived in the system during the past 24 hours. A pilot who makes a hundred trips counts once. Passengers and the claimant's own pilots never count.
 
-With up to 10 visitors, each safety incident costs the full base loss. Above 10 visitors, the game multiplies the base loss by `10 / visitors`. This applies to traveler protections and general harm from pirates and leviathans. Traffic leaves fines and losses for entry, extraction, customs and wildlife unchanged.
+With up to 10 visitors, each safety incident costs the full base loss. Above 10 visitors, the game multiplies the base loss by `10 / visitors`. This applies to traveler protections and general harm from pirates and leviathans. Traffic leaves fines and losses for entry, armed passage, extraction, customs and wildlife unchanged.
 
 Suppose two systems each earned +10 for preventing murder. Two unanswered murders among two visitors wipe out all 10 points in the quiet system. Among 100 visitors, the same two murders cost 1 point in total, leaving +9.
 

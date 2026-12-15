@@ -9,7 +9,7 @@ function editor(mode: BuilderMode, clauses: ClauseDraft[] = [], others = '') {
     spyOn(bindings, 'useStations').mockReturnValue({ data: [], error: null })
     spyOn(bindings, 'useCatalog').mockReturnValue({ data: { items: [{ id: 'marker_mines', effect: { mine: {} } }] }, error: null })
     return renderToStaticMarkup(<TreatyBuilder mode={mode} initial={emptyDraft({ clauses, others })}
-      usId="alpha" usName="Alpha" target="Beta" targetId="beta" onTarget={() => {}} wars={[]} busy={false}
+      usId="alpha" usName="Alpha" target="Beta" targetId="beta" parties={mode === 'counter' ? ['BETA'] : []} onTarget={() => {}} wars={[]} busy={false}
       onSubmit={() => {}} onCancel={() => {}} />)
   } finally {
     mock.restore()
@@ -29,6 +29,20 @@ test('only solo proclamations offer claims and codes, even with a target left in
     expect(treaty).toContain(`value="${type}"`)
     for (const other of [solo, joint, grant]) expect(other).not.toContain(`value="${type}"`)
   }
+})
+
+test('two-party territorial terms follow the current target and grantor while explicit multiparty recipients stay editable', () => {
+  const terms = [
+    newClause('territorial_access', { recipients: 'old-target' }),
+    newClause('acknowledge_claim', { grantor: 'them', systems: 'rift' }),
+  ]
+  const pair = editor('propose', terms)
+  expect(pair).not.toContain('old-target')
+  expect(pair).toMatch(/readOnly[^>]*value="beta"/)
+  expect(pair).toMatch(/readOnly[^>]*value="alpha"/)
+  const group = editor('propose', terms, 'old-target')
+  expect(group).toMatch(/Recipients · [^<]*<\/span><input[^>]*value="old-target"/)
+  expect(group).not.toContain('readOnly')
 })
 
 test('a fleet restriction accepts zero and the permit carries no gun limit or system field', () => {

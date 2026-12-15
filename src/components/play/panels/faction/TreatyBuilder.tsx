@@ -22,6 +22,8 @@ const GRANTOR_LABELS: Record<string, string> = { us: 'We give', them: 'They give
 /** The grantor picker's label: our words for us, them and both, else "[TAG] gives". */
 const grantorLabel = (g: Grantor, many: boolean) => (g === 'both' && many ? 'All give' : GRANTOR_LABELS[g] ?? `${g} gives`)
 
+const territorialGrant = (type: ClauseType) => type === 'acknowledge_claim' || type === 'territorial_access'
+
 const PRICE_LABELS: Partial<Record<ClauseType, string>> = {
   facility_building: 'Rent per cycle',
   facility_use: 'Price per run',
@@ -70,6 +72,12 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
   const reasonOnly = declarationType === 'embargo'
   // Every other party: the treaty's, or the target and the extra targets typed; an amendment adds its invitees.
   const others = [...(parties.length || proclamation ? parties : [targetId].filter(Boolean)), ...splitList(draft.others)]
+  // A two-party grant has exactly one possible recipient. Derive it for
+  // display and submission without overwriting a multi-party selection.
+  const clauses = others.length > 1 ? draft.clauses : draft.clauses.map(c => {
+    if (!territorialGrant(c.type)) return c
+    return c.grantor === 'us' ? { ...c, recipients: others[0] ?? '' } : { ...c, grantor: 'them', recipients: usId }
+  })
   const solo = proclamation && others.length === 0
   const types = CLAUSE_TYPES.filter(t => {
     if (t === 'claim') return solo
@@ -79,11 +87,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
   })
   const nextType = types.includes(adding) ? adding : types[0]
   const addClause = () => {
-    const directed = nextType === 'acknowledge_claim' || nextType === 'territorial_access'
-    const clause = newClause(nextType, {
-      ...(grantOnly && { grantor: 'us' }),
-      ...(directed && others.length === 1 && { recipients: others[0] }),
-    })
+    const clause = newClause(nextType, grantOnly ? { grantor: 'us' } : {})
     set({ clauses: [...draft.clauses, clause] })
   }
   // The list field: more targets for a proposal, co-signers for a new proclamation, invitees for an amendment of a treaty or proclamation.
@@ -96,9 +100,10 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
     set({ clauses: draft.clauses.map((c, j) => (j === i ? { ...c, ...fields } : c)) })
 
   const submit = () => {
-    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(draft, { grantOnly, proclamation, parties: others.length + 1 })]
+    const terms = { ...draft, clauses }
+    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(terms, { grantOnly, proclamation, parties: others.length + 1 })]
     setErrors(found)
-    if (found.length === 0) onSubmit(draft)
+    if (found.length === 0) onSubmit(terms)
   }
 
   const sample = (key: string) => {
@@ -176,8 +181,8 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
       )}
 
       {!reasonOnly && <div className={fp.label}>Clauses ({draft.clauses.length}/30)</div>}
-      {!reasonOnly && draft.clauses.map((c, i) => (
-        <ClauseEditor key={i} index={i} clause={c} oneSided={grantOnly || proclamation} usId={usId} others={others} ourStations={ourStations} theirStations={theirStations}
+      {!reasonOnly && clauses.map((c, i) => (
+        <ClauseEditor key={i} index={i} clause={c} oneSided={grantOnly || proclamation} others={others} ourStations={ourStations} theirStations={theirStations}
           wars={wars} onChange={(fields) => setClause(i, fields)} onRemove={() => set({ clauses: draft.clauses.filter((_, j) => j !== i) })} />
       ))}
       <div className={styles.inline} hidden={reasonOnly}>
@@ -202,7 +207,6 @@ interface StationOption { base_id: string; name: string; system_name: string }
 
 interface ClauseEditorProps {
   index: number
-  usId: string
   clause: ClauseDraft
   /** Grants and proclamations: the author alone speaks, so no grantor picker. */
   oneSided: boolean
@@ -216,10 +220,10 @@ interface ClauseEditorProps {
 }
 
 /** One clause: exactly the fields its type takes. */
-function ClauseEditor({ index, clause: c, oneSided, usId, others, ourStations, theirStations, wars, onChange, onRemove }: ClauseEditorProps) {
+function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirStations, wars, onChange, onRemove }: ClauseEditorProps) {
   const spec = CLAUSES[c.type]
   const many = others.length > 1
-  const directed = c.type === 'acknowledge_claim' || c.type === 'territorial_access'
+  const directed = territorialGrant(c.type)
   const theirs: Grantor[] = many ? others : ['them']
   const grantors: Grantor[] = spec.grantor === 'required' ? ['us', ...theirs] : ['us', ...theirs, 'both']
   const show = (field: ClauseField) => showsField(c, field)
@@ -230,10 +234,7 @@ function ClauseEditor({ index, clause: c, oneSided, usId, others, ourStations, t
       <div className={styles.clauseHead}>
         <span>{index + 1}. {spec.label}</span>
         {!oneSided && spec.grantor !== 'none' && (
-          <select className={fp.roleSelect} aria-label="Grantor" value={many && c.grantor === 'them' ? others[0] : c.grantor} onChange={e => onChange({
-            grantor: e.target.value,
-            ...(directed && others.length === 1 && { recipients: e.target.value === 'us' ? others[0] : usId }),
-          })}>
+          <select className={fp.roleSelect} aria-label="Grantor" value={many && c.grantor === 'them' ? others[0] : c.grantor} onChange={e => onChange({ grantor: e.target.value })}>
             {grantors.map((g) => <option key={g} value={g}>{grantorLabel(g, many)}</option>)}
           </select>
         )}
@@ -260,7 +261,7 @@ function ClauseEditor({ index, clause: c, oneSided, usId, others, ourStations, t
       {directed && (
         <label className={fp.field}>
           <span className={styles.meta}>{c.type === 'acknowledge_claim' ? 'Claimant · one faction tag or ID' : 'Recipients · faction tags or IDs, comma-separated'}</span>
-          <input className={fp.input} list="treaty-factions" value={c.recipients} onChange={e => onChange({ recipients: e.target.value })} />
+          <input className={fp.input} list={many ? 'treaty-factions' : undefined} readOnly={!many} placeholder={many ? undefined : 'Pick a target faction'} value={c.recipients} onChange={e => onChange({ recipients: e.target.value })} />
         </label>
       )}
       {(c.type === 'claim' || c.type === 'acknowledge_claim') && (
