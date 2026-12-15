@@ -21,6 +21,17 @@ const code: PublicTreaty = {
 }
 
 describe('public faction laws', () => {
+  it('shows the active jump limit including zero, independently of entry', () => {
+    const limits = { ...code, clauses: [{ type: 'law_code', law_schedule: [
+      { type: 'fleet_passage', max_guns: 1, effective_at: signed },
+      { type: 'fleet_passage', max_guns: 0, effective_at: tomorrow },
+    ] }] }
+    const marker = (at: string) => matchLawSystems([{ id: 'here', claims: [a] }],
+      activeLawCodes([limits], Date.parse(at)), ['fleet_passage']).get('here')
+    expect(marker(signed)).toEqual({ closed: false, text: '[AAA] Fleet gun limit · 1 gun per jump' })
+    expect(marker(tomorrow)?.text).toContain('0 guns per jump')
+  })
+
   it('applies the signed schedule at the effective time, including changes to fines and combat scope', () => {
     expect(activeLawCodes([code], Date.parse(signed) - 1)).toEqual({})
     expect(activeLawCodes([code], Date.parse(signed))).toEqual({ a: [

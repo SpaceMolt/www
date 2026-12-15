@@ -88,6 +88,13 @@ test('reports changes inside law schedules and ignores the order of restrictions
   expect(diff.added[0]).toContain('2026-12-02')
 })
 
+test('a zero gun limit is visible in an amendment', () => {
+  const law = (max_guns: number) => ({ type: 'law_code', laws: [{ type: 'fleet_passage', max_guns }] })
+  const diff = treatyDiff([{ ...first, clauses: [law(6)] }, { ...first, version: 2, clauses: [law(0)] }], 0, 1, label)
+  expect(diff.removed[0]).toContain('6 guns per jump')
+  expect(diff.added[0]).toContain('0 guns per jump')
+})
+
 test('shows the separate kinds of leave in a pending treaty', () => {
   const grant = { type: 'territorial_access', right: 'contraband', cargo: ['marker_mines'] }
   const signed = { ...first, clauses: [grant] }

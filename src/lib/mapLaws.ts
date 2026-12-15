@@ -4,6 +4,7 @@ import type { ClaimLaw, PublicTreaty } from './treaties'
 
 export const lawLabels = {
   entry: 'Closed borders',
+  fleet_passage: 'Fleet gun limit',
   extraction: 'Extraction ban',
   mine_placement: 'Mine laying ban',
   piracy: 'Piracy ban',
@@ -22,6 +23,7 @@ export type LawCodes = Record<string, Restriction[]>
 export function lawScopeText(law: ClaimLaw) {
   const names = (ids: string[]) => ids.map(id => titleCase(id).replace(/\b(Ii|Iii|Iv|Vi)$/, tier => tier.toUpperCase())).join(', ')
   return [
+    law.max_guns != null && `${law.max_guns} ${law.max_guns === 1 ? 'gun' : 'guns'} per jump`,
     law.cargo?.length && 'Cargo · ' + names(law.cargo),
     law.fitted?.length && 'Fitted · ' + names(law.fitted),
     law.species?.length && 'Wild species · ' + names(law.species),

@@ -26,6 +26,7 @@ export interface ClaimLaw extends LicenseScope {
   type: string
   fine?: number
   all_wild?: boolean
+  max_guns?: number
   effective_at?: string
 }
 
@@ -178,8 +179,9 @@ export function treatyTimeline(t: PublicTreaty): TimelineEntry[] {
   return out
 }
 
-const territorialRights: Record<string, string> = {
+export const territorialRights: Record<string, string> = {
   entry: 'Entry and residence',
+  fleet_passage: 'Armed fleet passage (gun limit only)',
   extraction: 'Extraction, entry and residence',
   aggression: 'Right of pursuit (attacks only)',
   murder: 'High justice (attacks and killings)',

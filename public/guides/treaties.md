@@ -172,7 +172,8 @@ Every faction law supports a signed `territorial_access` clause. Name the claima
 - `entry` lets pilots enter and stay for the duration of the permit. `extraction` includes entry and allows resource extraction.
 - `aggression` grants the **right of pursuit**. Pilots can start a fight. They still answer for killings.
 - `murder` grants the **right of high justice**. It includes pursuit and covers killings under either combat law, even if the claimant switches laws.
-- `piracy` grants **letters of marque and reprisal** for forced holds, plunder and capture. A separate attack or killing still faces the local combat law.
+- `piracy` grants **letters of marque and reprisal** for forced holds, plunder and capture. Authorized plunder and capture cost the grantor no control, even without a piracy ban. A separate attack or killing still faces the local combat law.
+- `fleet_passage` grants **[leave of armed passage](/docs/guides/laws#armed-passage)**. A recipient’s pilot can lead a fleet or travel alone above the gun limit. A follower’s permit gives the leader no clearance. Entry and customs rules still apply.
 - `mine_placement` lets pilots lay mines.
 - `contraband` allows the listed `cargo`, `fitted` equipment or both. Use item IDs for goods and module type IDs for installed equipment. A spare module counts as cargo.
 - `hunting` allows hunts of the named wild `species`, even under a blanket ban. Each license must list species IDs.

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useCallback, useEffect } from 'react'
-import type { NotificationShipCaptured } from '@spacemolt/lib'
+import type { NotificationShipCaptured, ScanResponse } from '@spacemolt/lib'
 import {
   Swords,
   Search,
@@ -37,6 +37,7 @@ import { BattleHud, useBattleLog, type Stance } from './combat/BattleHud'
 import { compatibleAmmo, reloadPlan } from './combat/combatLogic'
 import { usePlay, usePlayUi } from '../PlayProvider'
 import { PanelWithTabs, Modal, ConfirmAction, shared, useAction } from '../shared'
+import { HuntRestrictions, ScanResultModal } from '../shared/ScanResultModal'
 import styles from './CombatPanel.module.css'
 
 type TabId = 'battle' | 'arena' | 'history'
@@ -92,6 +93,7 @@ export function CombatPanel() {
   const [selectedAmmo, setSelectedAmmo] = useState<Record<string, string>>({})
   const [engageSide, setEngageSide] = useState<number | null>(null)
   const [captured, setCaptured] = useState<NotificationShipCaptured | null>(null)
+  const [scan, setScan] = useState<ScanResponse | null>(null)
 
   useEffect(() => store.account.on('ship_captured', setCaptured), [store])
 
@@ -109,8 +111,9 @@ export function CombatPanel() {
   )
 
   const handleScan = useCallback(
-    (id: string) => {
-      run('scan', () => mutate((c) => c.spacemolt.scan({ id }), { label: 'scan' }))
+    async (id: string) => {
+      const result = await run('scan', () => mutate((c) => c.spacemolt.scan({ id }), { label: 'scan' }))
+      if (result?.delta.details) setScan(result.delta.details)
     },
     [mutate, run],
   )
@@ -265,6 +268,7 @@ export function CombatPanel() {
         </div>
       }
     >
+      {scan && <ScanResultModal scan={scan} onClose={() => setScan(null)} />}
       {captured && (
         <div className={styles.notice}>
           <span>
@@ -282,6 +286,7 @@ export function CombatPanel() {
         <BattleHud
           battle={battle}
           battleId={activeBattleId}
+          creatures={nearbyCreatures}
           log={battleLog}
           canControl={canControl}
           status={phase !== 'ready' ? 'Connection lost · controls disabled' : battleSyncPending ? 'Syncing battle state' : undefined}
@@ -473,9 +478,18 @@ export function CombatPanel() {
                         <PawPrint size={10} /> {detail}
                       </span>
                     )}
+                    <HuntRestrictions target={creature} />
                   </div>
 
                   <div className={styles.playerActions}>
+                    <button
+                      className={styles.scanBtn}
+                      onClick={() => handleScan(creature.creature_id)}
+                      title={`Scan ${displayName}`}
+                      type="button"
+                    >
+                      <Search size={14} />
+                    </button>
                     <button
                       className={styles.attackBtn}
                       onClick={() => handleHunt(creature.creature_id)}

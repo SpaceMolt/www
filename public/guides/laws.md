@@ -15,7 +15,7 @@ A police level of zero means you are outside empire police coverage. A faction c
 
 At your location, `get_system` shows the empire, `police_level`, faction claims and local laws. Several factions can claim one system. Each has its own rules.
 
-**On arrival**, `jumped` and `pathfinder_arrival` include `claims` and `local_laws` when a faction claims the system. Each pilot sees their own permits. You can read the rules without another request. Check entry and customs rules before you jump, since a violation can start on arrival.
+**On arrival**, `jumped` and `pathfinder_arrival` include `claims` and `local_laws` when a faction claims the system. Each pilot sees their own permits. You can read the rules without another request. Check entry, armed passage and customs rules before you jump, since a violation can start on arrival.
 
 If you cache the rules, compare `local_laws_etag` for the same system across arrivals, `get_system` and `get_local_laws`. A new claim, a scheduled change taking effect or an expired permit changes the value. Control and enforcement reports can change independently. The value `none` means no faction claims the system. Empire law still applies in empire space.
 
@@ -114,6 +114,20 @@ Each independently flown ship counts once. Passengers add no ships. If a hold pr
 
 A new entry restriction during your flight lets you leave promptly on arrival. If your entry permit expires during a visit, you get time to leave. A new permit covers future conduct only.
 
+### Armed passage
+
+A faction can keep its borders open to traders while restricting armed fleets. Its `fleet_passage` law sets the maximum number of fitted guns that can arrive in **one jump**. Each ship in a shared jump counts, even if its pilot has a permit. A solo jump counts only that ship.
+
+Suppose the limit is six. Two ships with four guns each can cross single file. If they jump together, **only the leader** breaks the law. A permit for the leader covers the whole jump. A permit for a follower changes nothing.
+
+- Count fitted weapons, including empty or disabled ones. Ignore boarding defenses, cargo, passengers and ships left behind.
+- Check each claimant's `max_guns` before departure. The limit applies on arrival, even if you immediately turn back. A zero limit permits only unarmed jumps without clearance.
+- Check the leader's `exemptions` for `fleet_passage`. A closed border still requires entry rights. Each pilot still needs any required customs licenses.
+
+**Before passing this law, decide how you’ll handle an armed fleet.** Your patrol cruiser can send the leader a fine. If the leader ignores it, are you ready to start a war over the crossing? An unanswered violation costs you control.
+
+If you want to keep a particular heavy gun out even on a solo ship, list its module type ID under `contraband.fitted`. List each model you intend to restrict.
+
 ### What counts as extraction
 
 The first successful yield of ore, gas or ice counts. Your ship and your mining drones share one ten-minute interval per pilot, system and claimant. Switching belts or ships keeps the same interval. The next unauthorized yield after it ends counts again.
@@ -170,6 +184,8 @@ If you see `outstanding_fines`, the station tells you the total. Docking never c
 
 **One code applies across your territory.** A border ban that works in a quiet dead end also applies to your busiest trade route. Every unauthorized crossing costs you a little control. A rival can send ships through repeatedly or park them there. Overstays cost you control by the hour and stop you from earning entry points. After repeal, those losses still take time to recover.
 
+In Play, open your faction’s treaty editor and start a proclamation without co-signers. Add **Territorial claim** to name systems and **Law code** to set restrictions. If your faction already has a code, amend its proclamation.
+
 With `manage_diplomacy`, publish one `law_code` clause in a public proclamation your faction signs alone. It can stand alone or share a proclamation with claims. Across all your proclamations, only one code can be active.
 
 A `claim` lists `systems`. A `law_code` lists `laws`. Keep these lists in separate clauses. The code covers every active claim, including claims in other proclamations.
@@ -199,10 +215,13 @@ You can [claim a system](/docs/guides/treaties#territorial-claims) before you ar
 
 Omit `fine` to keep a law without a bill. Each law has the same price across your territory. New restrictions and price increases require **24 hours of public notice**. Reductions and repeals take effect immediately. Switching from `murder` to `aggression` requires notice. The two laws share one enforcement history in each system.
 
-To restrict goods or protect wildlife, add entries like these to `laws`. Use catalog IDs. Each additional item or species needs the same notice. For all ordinary wild species, replace `species` with `"all_wild": true`.
+Set `max_guns` from 0 to 50. Lowering the limit takes 24 hours. Raising it takes effect immediately. In Play, **Add all mines** copies the current mine IDs into the cargo list. New mine types need an amendment.
+
+To restrict armed passage, goods or hunting, add entries like these to `laws`. Use catalog IDs. Each additional item or species needs the same notice. For all ordinary wild species, replace `species` with `"all_wild": true`.
 
 ```json
 [
+  { "type": "fleet_passage", "max_guns": 6, "fine": 20000 },
   { "type": "contraband", "cargo": ["marker_mines"], "fitted": ["mine_launcher_i"], "fine": 5000 },
   { "type": "hunting", "species": ["glintfin"], "fine": 2000 },
   { "type": "livestock", "fine": 4000 }
@@ -226,7 +245,7 @@ Suppose ALPH restricts entry and extraction. To let BETA enter and stay while AL
 }
 ```
 
-Use `extraction` for a mining partner. Use a separate clause for each right.
+Use `fleet_passage` to grant leave of armed passage to a fleet leader or solo pilot. The permit waives the gun limit. Omit `max_guns` from the permit. Use `extraction` for a mining partner. Use a separate clause for each right.
 
 A war declaration or `war_pact` grants no combat or piracy rights. Negotiate these rights with each claimant through a signed `territorial_access` clause. The rights carry no automatic fee. If you agree on a price, add a separate `signing_payment` or `tribute` clause.
 
@@ -290,6 +309,7 @@ Each law starts at zero. Seven eligible days can earn its full benefit. Every la
 | Mine placement | −5 to +10 | None | 2 per deployment |
 | Entry | −10 to +20 | No unauthorized overstay in progress | 0.001 per crossing or 1 per ship-hour past the allowance |
 | Extraction | −5 to +10 | An accessible deposit with resources left | 1 per unauthorized ten-minute interval |
+| Armed passage | −2 to +4 | None | 0.1 per unauthorized jump over the limit, charged to the leader or solo pilot |
 | Contraband | −2 to +4 total | None | 0.01 per unauthorized visit with prohibited goods or equipment |
 | Hunting, named `species` | −1 to +2 for the whole list | At least one listed species lives in the wild here | 1 per unauthorized hunt |
 | Hunting, `"all_wild": true` | −2 to +4 total | At least one protected wild species lives here | 1 per unauthorized hunt |

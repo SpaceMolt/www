@@ -1,4 +1,6 @@
-import type { Commands, FactionWarInfo, TreatyClauseInfo, TreatyInfo, TreatyPartyInfo } from '@spacemolt/lib'
+import type { CatalogItem, Commands, FactionWarInfo, TreatyInfo, TreatyPartyInfo } from '@spacemolt/lib'
+import { lawLabels, type MapLaw } from '@/lib/mapLaws'
+import type { ClaimLaw, TreatyClause } from '@/lib/treaties'
 
 // Form model and rules for the treaty builder. The rules mirror the gameserver's
 // normalizeClausesLocked and applyTermsLocked (internal/game/treaty.go).
@@ -6,7 +8,7 @@ import type { Commands, FactionWarInfo, TreatyClauseInfo, TreatyInfo, TreatyPart
 type ProposeParams = Parameters<Commands['spacemolt_faction']['treaty_propose']>[0]
 export type TreatyTerms = Omit<ProposeParams, 'target_faction_id'>
 type ClauseParams = ProposeParams['clauses'][number]
-export type ClauseType = ClauseParams['type'] | 'chart_sharing'
+export type ClauseType = ClauseParams['type'] | 'chart_sharing' | 'claim' | 'law_code' | 'acknowledge_claim' | 'territorial_access'
 type Service = NonNullable<ClauseParams['services']>[number]
 type Intel = NonNullable<ClauseParams['intel']>
 type Mode = NonNullable<ClauseParams['mode']>
@@ -19,7 +21,7 @@ export type ClauseField = 'base' | 'gate' | 'services' | 'intel' | 'mode' | 'pri
 interface ClauseSpec {
   label: string
   fields: ClauseField[]
-  /** `required`: payments need the paying party. `none`: end_war binds both. */
+  /** Payments and territorial agreements always name a grantor. */
   grantor: 'any' | 'required' | 'none'
   /** A one-sided grant declaration may use it. */
   grantable: boolean
@@ -29,6 +31,10 @@ interface ClauseSpec {
 export const CLAUSES: Record<ClauseType, ClauseSpec> = {
   non_aggression: { label: 'Non-aggression', fields: ['text'], grantor: 'any', grantable: false },
   free_text: { label: 'Free text', fields: ['text'], grantor: 'any', grantable: true },
+  claim: { label: 'Territorial claim', fields: [], grantor: 'none', grantable: false },
+  law_code: { label: 'Law code', fields: [], grantor: 'none', grantable: false },
+  acknowledge_claim: { label: 'Recognize a claim', fields: [], grantor: 'required', grantable: false },
+  territorial_access: { label: 'Territorial access', fields: [], grantor: 'required', grantable: false },
   defense_pact: { label: 'Defense pact', fields: [], grantor: 'any', grantable: false },
   war_pact: { label: 'War pact', fields: [], grantor: 'any', grantable: false },
   end_war: { label: 'End war', fields: ['war'], grantor: 'none', grantable: false },
@@ -58,6 +64,32 @@ const MAX_TEXT = 2000
 const MAX_NAME = 100
 const MAX_DAYS = 3650
 
+export const LAW_TYPES = Object.keys(lawLabels) as MapLaw[]
+
+export function lawDraft(type: MapLaw, law?: ClaimLaw) {
+  return {
+    type, fine: law?.fine?.toString() ?? '', max_guns: law?.max_guns?.toString() ?? '',
+    cargo: law?.cargo?.join(', ') ?? '', fitted: law?.fitted?.join(', ') ?? '',
+    species: law?.species?.join(', ') ?? '', all_wild: law?.all_wild ?? false, brands: law?.brands?.join(', ') ?? '',
+  }
+}
+export type LawDraft = ReturnType<typeof lawDraft>
+
+// Freeze the current catalog's mine ammunition into the draft. New mine types
+// need a later amendment, like any other change to the cargo list.
+export function mineItemIDs(items: readonly CatalogItem[]) {
+  return items.filter(item => 'effect' in item && item.effect?.mine).map(item => item.id).sort()
+}
+
+// The editor replaces the entire clause list. Refuse unfamiliar terms rather
+// than turning a new law or right into an empty form.
+export function canEditClause(c: TreatyClause) {
+  if (!Object.hasOwn(CLAUSES, c.type)) return false
+  if (c.type === 'law_code') return !!c.laws?.length && c.laws.every(law => Object.hasOwn(lawLabels, law.type))
+  if (c.type === 'territorial_access') return !!c.right && Object.hasOwn(lawLabels, c.right)
+  return true
+}
+
 /** Form state of one clause; numbers stay text until submit. */
 export interface ClauseDraft {
   type: ClauseType
@@ -75,6 +107,9 @@ export interface ClauseDraft {
   text: string
   /** Comma-separated tags or IDs of the parties that receive it; blank is every other party. */
   recipients: string
+  systems: string
+  laws: LawDraft[]
+  permit: LawDraft
 }
 
 export interface TreatyDraft {
@@ -95,6 +130,7 @@ export const newClause = (type: ClauseType, fields: Partial<ClauseDraft> = {}): 
   base_id: '', gate_id: '', services: [], intel: 'both',
   mode: CLAUSES[type].modes?.[0] ?? '',
   price: '', fee_percent: '', credits: '', war_id: '', text: '', recipients: '',
+  systems: '', laws: [], permit: lawDraft('entry'),
   ...fields,
 })
 
@@ -121,14 +157,54 @@ export function feeBps(percent: string): number | null {
 
 const wholeNumber = (text: string, min: number): number | null => {
   const n = Number(text)
-  return text.trim() !== '' && Number.isInteger(n) && n >= min ? n : null
+  return text.trim() !== '' && Number.isSafeInteger(n) && n >= min ? n : null
 }
 
-function clauseError(c: ClauseDraft, grantOnly: boolean, parties: number): string | null {
+function lawError(l: LawDraft, permit: boolean): string | null {
+  if (!permit && l.fine !== '' && wholeNumber(l.fine, 0) === null) return 'use whole credits for fines, or leave the fine blank.'
+  switch (l.type) {
+    case 'fleet_passage':
+      if (!permit && (wholeNumber(l.max_guns, 0) ?? Infinity) > 50) return 'set a fleet limit from 0 to 50 guns.'
+      break
+    case 'contraband':
+      if (!splitList(l.cargo).length && !splitList(l.fitted).length) return 'list cargo items, fitted modules or both.'
+      break
+    case 'hunting':
+      if ((permit || !l.all_wild) && !splitList(l.species).length) return 'name the wild species covered.'
+      break
+    case 'livestock':
+      if (permit && !splitList(l.brands).length) return 'name the ranch owners whose brands the license covers.'
+  }
+  return null
+}
+
+function clauseError(c: ClauseDraft, grantOnly: boolean, parties: number, proclamation: boolean): string | null {
   const spec = CLAUSES[c.type]
   if (grantOnly && !spec.grantable) return `${spec.label} cannot be granted one-sidedly; propose a treaty instead.`
-  if (spec.grantor === 'required' && c.grantor === 'both') return 'a payment needs a grantor: the party that pays.'
-  if (spec.grantor === 'required' && parties > 2 && splitList(c.recipients).length !== 1) return 'with more than two parties, a payment needs exactly one recipient: the party that is paid.'
+  if (c.type === 'claim' || c.type === 'law_code') {
+    if (!proclamation || parties !== 1) return 'claims and law codes require a proclamation with no co-signers.'
+  } else if (proclamation && c.type !== 'free_text') return 'only claims, law codes and free text belong in a proclamation.'
+  if ((c.type === 'claim' || c.type === 'acknowledge_claim') && !splitList(c.systems).length) return 'name at least one system.'
+  if (c.type === 'law_code') {
+    if (!c.laws.length) return 'select at least one law or remove the code.'
+    const types = new Set(c.laws.map(law => law.type))
+    if (types.size !== c.laws.length) return 'combine repeated restrictions into one law.'
+    if (types.has('aggression') && types.has('murder')) return 'choose aggression or murder.'
+    for (const law of c.laws) {
+      const error = lawError(law, false)
+      if (error) return `${lawLabels[law.type]} — ${error}`
+    }
+  }
+  if (c.type === 'territorial_access' || c.type === 'acknowledge_claim') {
+    if (c.grantor === 'both') return 'choose one grantor.'
+    const count = splitList(c.recipients).length
+    if (c.type === 'acknowledge_claim' && count !== 1) return 'name exactly one claimant.'
+    if (!count) return 'name the factions receiving the right.'
+    if (c.type === 'territorial_access') return lawError(c.permit, true)
+  } else if (spec.grantor === 'required') {
+    if (c.grantor === 'both') return 'a payment needs a grantor: the party that pays.'
+    if (parties > 2 && splitList(c.recipients).length !== 1) return 'with more than two parties, a payment needs exactly one recipient: the party that is paid.'
+  }
   if (c.grantor === 'both' && c.recipients.trim()) return 'recipients need a grantor.'
   if (c.text.length > MAX_TEXT) return `text is limited to ${MAX_TEXT} characters.`
   if (c.type === 'free_text' && !c.text.trim()) return 'free_text needs text.'
@@ -145,14 +221,15 @@ function clauseError(c: ClauseDraft, grantOnly: boolean, parties: number): strin
 }
 
 /** Every problem the server would reject, as "Clause N: ..." lines. Empty when the draft is valid. `parties` counts every party, us included. */
-export function validateDraft(d: TreatyDraft, { grantOnly = false, parties = 2 } = {}): string[] {
+export function validateDraft(d: TreatyDraft, { grantOnly = false, proclamation = false, parties = proclamation ? 1 : 2 }: { grantOnly?: boolean; proclamation?: boolean; parties?: number } = {}): string[] {
   const clauseErrors = d.clauses.flatMap((c, i) => {
-    const err = clauseError(c, grantOnly, parties)
+    const err = clauseError(c, grantOnly, parties, proclamation)
     return err ? [`Clause ${i + 1}: ${err}`] : []
   })
   return [
     d.clauses.length === 0 && 'A treaty needs at least one clause.',
     d.clauses.length > MAX_CLAUSES && `A treaty can have at most ${MAX_CLAUSES} clauses.`,
+    d.clauses.filter(c => c.type === 'law_code').length > 1 && 'Combine all laws in one code.',
     d.name.length > MAX_NAME && `Name is limited to ${MAX_NAME} characters.`,
     (d.preamble.length > MAX_TEXT || d.closing.length > MAX_TEXT) && `Preamble and closing are limited to ${MAX_TEXT} characters each.`,
     d.duration.trim() !== '' && (wholeNumber(d.duration, 0) ?? MAX_DAYS + 1) > MAX_DAYS && `Duration must be 0 (indefinite) to ${MAX_DAYS} days.`,
@@ -160,15 +237,30 @@ export function validateDraft(d: TreatyDraft, { grantOnly = false, parties = 2 }
   ].filter((e): e is string => Boolean(e))
 }
 
+function scopeParams(l: LawDraft, permit: boolean) {
+  const cargo = splitList(l.cargo)
+  const fitted = splitList(l.fitted)
+  if (l.type === 'contraband') return { ...(cargo.length && { cargo }), ...(fitted.length && { fitted }) }
+  if (l.type === 'hunting') return !permit && l.all_wild ? { all_wild: true } : { species: splitList(l.species) }
+  if (l.type === 'livestock' && permit) return { brands: splitList(l.brands) }
+  if (l.type === 'fleet_passage' && !permit) return { max_guns: Number(l.max_guns) }
+  return {}
+}
+
 function clauseParams(c: ClauseDraft, ids: { us: string; them: string }): ClauseParams {
   const show = (field: ClauseField) => showsField(c, field)
   const grantor = c.type === 'end_war' || c.grantor === 'both' ? undefined : c.grantor === 'us' || c.grantor === 'them' ? ids[c.grantor as 'us' | 'them'] : c.grantor
   const recipients = grantor ? splitList(c.recipients) : []
   return {
-    // The pinned SDK's command union predates chart_sharing.
+    // The pinned SDK's command union predates chart_sharing and territorial clauses.
     type: c.type as ClauseParams['type'],
     ...(grantor && { grantor }),
     ...(recipients.length > 0 && { recipients }),
+    ...((c.type === 'claim' || c.type === 'acknowledge_claim') && { systems: splitList(c.systems) }),
+    ...(c.type === 'law_code' && { laws: c.laws.map(l => ({
+      type: l.type, ...scopeParams(l, false), ...(l.fine && { fine: Number(l.fine) }),
+    })) }),
+    ...(c.type === 'territorial_access' && { right: c.permit.type, ...scopeParams(c.permit, true) }),
     ...(show('base') && c.base_id.trim() && { base_id: c.base_id.trim() }),
     ...(show('gate') && c.gate_id.trim() && { gate_id: c.gate_id.trim() }),
     ...(show('services') && { services: c.services }),
@@ -198,10 +290,13 @@ export function draftTerms(d: TreatyDraft, ids: { us: string; them: string }): T
 export const partyTag = (t: TreatyInfo, id: string): string =>
   /\[([^\]]+)\]$/.exec([...t.parties, ...(t.invited ?? [])].find((p) => p.faction_id === id)?.label ?? '')?.[1] ?? id
 
-const clauseDraft = (c: TreatyClauseInfo, t: TreatyInfo, us: string): ClauseDraft =>
+const clauseDraft = (c: TreatyClause, t: TreatyInfo, us: string): ClauseDraft =>
   newClause(c.type as ClauseType, {
     grantor: !c.grantor ? 'both' : c.grantor === us ? 'us' : t.parties.length + (t.invited ?? []).length > 2 ? partyTag(t, c.grantor) : 'them',
     recipients: (c.recipients ?? []).map((r) => partyTag(t, r)).join(', '),
+    systems: c.systems?.join(', ') ?? '',
+    laws: c.laws?.map(l => lawDraft(l.type as MapLaw, l)) ?? [],
+    permit: lawDraft((c.right ?? 'entry') as MapLaw, c),
     base_id: c.base_id ?? '',
     gate_id: c.gate_id ?? '',
     services: (c.services ?? []) as Service[],

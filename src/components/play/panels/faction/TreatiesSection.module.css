@@ -140,6 +140,44 @@
   margin-left: auto;
 }
 
+.notice {
+  padding: 0.4rem 0.55rem;
+  color: var(--star-white);
+  font-size: 0.75rem;
+  line-height: 1.45;
+  border-left: 2px solid var(--plasma-cyan);
+  background: rgba(0, 212, 255, 0.05);
+}
+
+.law {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  border-top: 1px solid rgba(0, 212, 255, 0.12);
+  padding: 0.3rem 0;
+}
+
+.lawHead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.lawHead > input {
+  width: 8rem;
+}
+
+.lawHead label:has(:disabled) {
+  opacity: 0.6;
+}
+
+.clause :is(select, input, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .inline {
   display: flex;
   flex-wrap: wrap;

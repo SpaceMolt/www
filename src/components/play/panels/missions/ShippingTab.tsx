@@ -4,6 +4,7 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { Ban, ChevronLeft, ChevronRight, MapPin, PackageCheck, RotateCcw, Send, Truck, Undo2, X } from 'lucide-react'
 import type {
   ShippingActiveContract,
+  ShippingContractResponse,
   ShippingListing,
   ShippingQuote,
   ShippingSettlementResponse,
@@ -13,6 +14,7 @@ import type {
 } from '@spacemolt/lib'
 import { useAccountStore, useCargo, useCommandMutation, useCommandQuery, useLocationState, usePendingAction, usePlayer, useStations } from '@/lib/spacemolt'
 import { titleCase } from '@/lib/format'
+import { clauseTerms, type ClaimLaw } from '@/lib/treaties'
 import { ConfirmAction, Credits, shared, useAction } from '../../shared'
 import { useStationServices } from '../../hooks/useGates'
 import { packageOptions, settleBlock, shipFormError, type ShipForm } from './logic'
@@ -248,10 +250,9 @@ function ListingCard({ listing: l, destName, originName, blocked, disabled, onAc
         Full bonus within {ticks(l.target_ticks)}; deadline {ticks(l.deadline_ticks)}; recovery {ticks(l.recovery_ticks)} after that.
       </div>
       {confirming ? (
-        <ConfirmAction
-          variant="accent"
-          message={`Accept? If you break the seal, lose the box or miss the recovery window you owe ${c.failure_debt.toLocaleString()} cr freight debt.`}
-          confirmLabel="Accept"
+        <ConfirmHaul
+          contract={c}
+          disabled={disabled || Boolean(blocked)}
           onConfirm={() => {
             setConfirming(false)
             onAccept()
@@ -267,6 +268,58 @@ function ListingCard({ listing: l, destName, originName, blocked, disabled, onAc
         </>
       )}
     </div>
+  )
+}
+
+type ShipmentCustoms = { system_id: string; faction_id: string; faction_tag: string; rules: ClaimLaw[] }
+
+export function RouteCustoms({ entries }: { entries?: ShipmentCustoms[] }) {
+  if (!entries?.length) {
+    return <div className={css.hint}>No restrictions listed. The route can include uncharted systems.</div>
+  }
+  return (
+    <div className={`${css.card} ${css.cardWarn}`}>
+      <div className={`${css.name} ${css.warn}`}>Public customs rules along this route</div>
+      {entries.map((entry) => (
+        <div key={`${entry.system_id}:${entry.faction_id}`}>
+          <div className={css.name}>{titleCase(entry.system_id)} · [{entry.faction_tag || entry.faction_id}]</div>
+          <div className={css.value} style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
+            {clauseTerms({ type: 'law_code', law_schedule: entry.rules })}
+          </div>
+        </div>
+      ))}
+      <div className={css.hint}>These rules reveal nothing about the sealed package. Check your permits before departure.</div>
+    </div>
+  )
+}
+
+// Fetch the public schedule only for a haul the pilot is about to accept.
+function ConfirmHaul({ contract, disabled, onConfirm, onCancel }: {
+  contract: ShippingListing['contract']
+  disabled: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const preview = useCommandQuery<ShippingContractResponse & { route_customs?: ShipmentCustoms[] } | undefined>(
+    async (account) => (await account.commands.spacemolt_shipping.get({ shipment_id: contract.id })).structuredContent,
+    [contract.id],
+  )
+  const withdrawn = preview.data && preview.data.contract.status !== 'posted'
+  return (
+    <>
+      {preview.loading ? <div className={css.hint} role="status">Checking route customs…</div>
+        : withdrawn ? <div className={css.warn}>This haul is no longer available.</div>
+        : !preview.data ? <div className={css.warn}>Route customs unavailable. Check local laws before departure.</div>
+        : <RouteCustoms entries={preview.data.route_customs} />}
+      <ConfirmAction
+        variant="accent"
+        message={`If you break the seal, lose the box or miss the recovery window, you owe ${contract.failure_debt.toLocaleString()} cr in freight debt.`}
+        confirmLabel="Accept"
+        confirmDisabled={disabled || preview.loading || withdrawn}
+        onConfirm={onConfirm}
+        onCancel={onCancel}
+      />
+    </>
   )
 }
 

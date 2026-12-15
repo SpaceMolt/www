@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Plus, Send, Trash2, X } from 'lucide-react'
 import type { FactionWarInfo } from '@spacemolt/lib'
 import { useStations } from '@/lib/spacemolt'
+import { LawCodeEditor, TerritorialRightEditor } from './TerritorialTerms'
 import { ActionButton } from '../../ActionButton'
 import { shared } from '../../shared'
 import fp from '../FactionPanel.module.css'
@@ -38,7 +39,7 @@ interface BuilderProps {
   initial: TreatyDraft
   usId: string
   usName: string
-  /** For amend: the declaration type of our own declaration; absent for a treaty. */
+  /** For amendments and counters, the type of the original declaration. */
   declarationType?: string
   /** The terms amend a treaty in force: blank duration keeps its end date, and a public treaty stays public. */
   keepEnd?: boolean
@@ -46,6 +47,7 @@ interface BuilderProps {
   parties?: string[]
   /** Target as typed; fixed for a counter or amendment. */
   target: string
+  targetId: string
   onTarget: (target: string) => void
   wars: FactionWarInfo[]
   busy: boolean
@@ -54,7 +56,7 @@ interface BuilderProps {
 }
 
 /** The clause builder for propose, counter, grant, proclamation and amend. It checks the server's rules before sending. */
-export function TreatyBuilder({ mode, initial, usId, usName, declarationType, keepEnd = false, parties = [], target, onTarget, wars, busy, onSubmit, onCancel }: BuilderProps) {
+export function TreatyBuilder({ mode, initial, usId, usName, declarationType, keepEnd = false, parties = [], target, targetId, onTarget, wars, busy, onSubmit, onCancel }: BuilderProps) {
   const [draft, setDraft] = useState(initial)
   const [adding, setAdding] = useState<ClauseType>(mode === 'proclamation' || declarationType === 'proclamation' ? 'free_text' : 'docking')
   const [errors, setErrors] = useState<string[]>([])
@@ -63,13 +65,27 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
   const ourStations = stations.filter((s) => s.faction_id === usId)
   const theirStations = stations.filter((s) => want && (s.faction_id?.toLowerCase() === want || s.faction_tag?.toLowerCase() === want))
   const grantOnly = mode === 'grant' || declarationType === 'grant'
-  // A proclamation has no target and holds only free text, addressed to all.
   const proclamation = mode === 'proclamation' || declarationType === 'proclamation'
   // Amending an embargo changes only its stated reason.
   const reasonOnly = declarationType === 'embargo'
-  const types = proclamation ? (['free_text'] as ClauseType[]) : CLAUSE_TYPES.filter((t) => !grantOnly || CLAUSES[t].grantable)
   // Every other party: the treaty's, or the target and the extra targets typed; an amendment adds its invitees.
-  const others = [...(parties.length ? parties : [target.trim()].filter(Boolean)), ...(mode === 'propose' || mode === 'amend' ? splitList(draft.others) : [])]
+  const others = [...(parties.length || proclamation ? parties : [targetId].filter(Boolean)), ...splitList(draft.others)]
+  const solo = proclamation && others.length === 0
+  const types = CLAUSE_TYPES.filter(t => {
+    if (t === 'claim') return solo
+    if (t === 'law_code') return solo && !draft.clauses.some(c => c.type === 'law_code')
+    if (proclamation) return t === 'free_text'
+    return !grantOnly || CLAUSES[t].grantable
+  })
+  const nextType = types.includes(adding) ? adding : types[0]
+  const addClause = () => {
+    const directed = nextType === 'acknowledge_claim' || nextType === 'territorial_access'
+    const clause = newClause(nextType, {
+      ...(grantOnly && { grantor: 'us' }),
+      ...(directed && others.length === 1 && { recipients: others[0] }),
+    })
+    set({ clauses: [...draft.clauses, clause] })
+  }
   // The list field: more targets for a proposal, co-signers for a new proclamation, invitees for an amendment of a treaty or proclamation.
   const othersLabel = mode === 'propose' ? 'More factions (optional): tags, comma-separated'
     : mode === 'proclamation' ? 'Co-signers (optional): tags, comma-separated; it takes effect when all accept'
@@ -80,7 +96,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
     set({ clauses: draft.clauses.map((c, j) => (j === i ? { ...c, ...fields } : c)) })
 
   const submit = () => {
-    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(draft, { grantOnly, parties: others.length + 1 })]
+    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(draft, { grantOnly, proclamation, parties: others.length + 1 })]
     setErrors(found)
     if (found.length === 0) onSubmit(draft)
   }
@@ -142,7 +158,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
           </div>
           <div className={styles.inline}>
             {proclamation ? (
-              <span className={styles.meta}>Always public. Not enforced by the game.</span>
+              <span className={styles.meta}>Always public. Only a single author can claim systems or publish laws.</span>
             ) : (
               <label className={fp.checkLabel}>
                 <input type="checkbox" checked={draft.public} disabled={keepEnd && initial.public} onChange={(e) => set({ public: e.target.checked })} /> Public once signed
@@ -161,15 +177,15 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
 
       {!reasonOnly && <div className={fp.label}>Clauses ({draft.clauses.length}/30)</div>}
       {!reasonOnly && draft.clauses.map((c, i) => (
-        <ClauseEditor key={i} index={i} clause={c} oneSided={grantOnly || proclamation} others={others} ourStations={ourStations} theirStations={theirStations}
+        <ClauseEditor key={i} index={i} clause={c} oneSided={grantOnly || proclamation} usId={usId} others={others} ourStations={ourStations} theirStations={theirStations}
           wars={wars} onChange={(fields) => setClause(i, fields)} onRemove={() => set({ clauses: draft.clauses.filter((_, j) => j !== i) })} />
       ))}
       <div className={styles.inline} hidden={reasonOnly}>
-        <select className={fp.select} aria-label="Clause type" value={adding} onChange={(e) => setAdding(e.target.value as ClauseType)}>
+        <select className={fp.select} aria-label="Clause type" value={nextType} onChange={(e) => setAdding(e.target.value as ClauseType)}>
           {types.map((t) => <option key={t} value={t}>{CLAUSES[t].label}</option>)}
         </select>
         <ActionButton label="Add Clause" icon={<Plus size={12} />} variant="secondary" size="sm"
-          onClick={() => set({ clauses: [...draft.clauses, newClause(adding, grantOnly ? { grantor: 'us' } : {})] })} />
+          onClick={addClause} />
       </div>
 
       {errors.length > 0 && <ul className={styles.errors} role="alert">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
@@ -186,6 +202,7 @@ interface StationOption { base_id: string; name: string; system_name: string }
 
 interface ClauseEditorProps {
   index: number
+  usId: string
   clause: ClauseDraft
   /** Grants and proclamations: the author alone speaks, so no grantor picker. */
   oneSided: boolean
@@ -199,9 +216,10 @@ interface ClauseEditorProps {
 }
 
 /** One clause: exactly the fields its type takes. */
-function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirStations, wars, onChange, onRemove }: ClauseEditorProps) {
+function ClauseEditor({ index, clause: c, oneSided, usId, others, ourStations, theirStations, wars, onChange, onRemove }: ClauseEditorProps) {
   const spec = CLAUSES[c.type]
   const many = others.length > 1
+  const directed = c.type === 'acknowledge_claim' || c.type === 'territorial_access'
   const theirs: Grantor[] = many ? others : ['them']
   const grantors: Grantor[] = spec.grantor === 'required' ? ['us', ...theirs] : ['us', ...theirs, 'both']
   const show = (field: ClauseField) => showsField(c, field)
@@ -212,7 +230,10 @@ function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirSt
       <div className={styles.clauseHead}>
         <span>{index + 1}. {spec.label}</span>
         {!oneSided && spec.grantor !== 'none' && (
-          <select className={fp.roleSelect} aria-label="Grantor" value={c.grantor} onChange={(e) => onChange({ grantor: e.target.value as Grantor })}>
+          <select className={fp.roleSelect} aria-label="Grantor" value={many && c.grantor === 'them' ? others[0] : c.grantor} onChange={e => onChange({
+            grantor: e.target.value,
+            ...(directed && others.length === 1 && { recipients: e.target.value === 'us' ? others[0] : usId }),
+          })}>
             {grantors.map((g) => <option key={g} value={g}>{grantorLabel(g, many)}</option>)}
           </select>
         )}
@@ -236,7 +257,26 @@ function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirSt
         </>
       ))}
 
-      {many && !oneSided && spec.grantor !== 'none' && c.grantor !== 'both' && (
+      {directed && (
+        <label className={fp.field}>
+          <span className={styles.meta}>{c.type === 'acknowledge_claim' ? 'Claimant · one faction tag or ID' : 'Recipients · faction tags or IDs, comma-separated'}</span>
+          <input className={fp.input} list="treaty-factions" value={c.recipients} onChange={e => onChange({ recipients: e.target.value })} />
+        </label>
+      )}
+      {(c.type === 'claim' || c.type === 'acknowledge_claim') && (
+        <>
+          <label className={fp.field}>
+            <span className={styles.meta}>Systems · names or IDs, comma-separated</span>
+            <textarea className={fp.textarea} rows={2} placeholder="Blackthorn, LHS 1140" value={c.systems} onChange={e => onChange({ systems: e.target.value })} />
+          </label>
+          <span className={styles.meta}>{c.type === 'claim'
+            ? 'A claim needs an intact beacon, outpost or fixed station. Losing the last site suspends the claim.'
+            : 'Only public recognition strengthens control. Recognition grants no entry or extraction rights.'}</span>
+        </>
+      )}
+      {c.type === 'law_code' && <LawCodeEditor laws={c.laws} onChange={laws => onChange({ laws })} />}
+      {c.type === 'territorial_access' && <TerritorialRightEditor permit={c.permit} onChange={permit => onChange({ permit })} />}
+      {many && !directed && !oneSided && spec.grantor !== 'none' && c.grantor !== 'both' && (
         <input className={fp.input} list="treaty-factions" aria-label="Recipients"
           placeholder={spec.grantor === 'required' ? 'Paid to: one tag' : 'Recipients: tags, comma-separated (blank = every other party)'}
           value={c.recipients} onChange={(e) => onChange({ recipients: e.target.value })} />

@@ -24,7 +24,7 @@ import {
   AlertTriangle,
   MessageSquare,
 } from 'lucide-react'
-import type { FactionQueryIntelResponse, MapSystemInfo, ScanContact, ScanResponse } from '@spacemolt/lib'
+import type { FactionQueryIntelResponse, MapSystemInfo, ScanResponse } from '@spacemolt/lib'
 import {
   useAccountStore,
   useCargo,
@@ -51,7 +51,8 @@ import styles from './LeftSidebar.module.css'
 import { depositTitle, rateRichness } from './richness'
 import { formatAU } from './panels/systemMapMath'
 import { getItem, getShip, type RawCatalogItem } from '@/data/catalog'
-import { errorMessage, Modal, shared } from './shared'
+import { errorMessage, shared } from './shared'
+import { ScanResultModal } from './shared/ScanResultModal'
 import { useFittedModules, useStationServices } from './hooks/useGates'
 
 // Intel query response entries — shaped by the faction intel query, not a
@@ -230,50 +231,6 @@ function SupplyOptions({ kind, nearby, cargo, busy, onSubmit }: {
 function detailMessage(details: unknown): string | undefined {
   const message = (details as { message?: unknown } | undefined)?.message
   return typeof message === 'string' ? message : undefined
-}
-
-/** What a scan revealed about one ship; the server omits fields above the contest margin. */
-function scanRows(s: ScanContact | ScanResponse): [string, string][] {
-  const rows: [string, string | number | undefined][] = [
-    ['Pilot', s.username],
-    ['Ship', s.ship_name],
-    ['Class', s.ship_class && formatLabel(s.ship_class)],
-    ['Hull', s.hull],
-    ['Shield', s.shield],
-    ['Cloaked', s.cloaked === undefined ? undefined : s.cloaked ? 'Yes' : 'No'],
-  ]
-  return rows.filter((r): r is [string, string | number] => r[1] !== undefined && r[1] !== '').map(([k, v]) => [k, String(v)])
-}
-
-/** ScanResponse.reason (cargo scans; gameserver protocol ScanResultPayload). A plain failed scan has none. */
-const SCAN_FAILED: Record<string, string> = {
-  evaded: 'Scan failed: the target evaded your sensors.',
-  target_left: 'Scan failed: the target left, docked or boarded a carrier.',
-  target_lost: 'Scan failed: the target cloaked beyond your sensors.',
-  scanner_left: 'Scan failed: you left the POI, docked or boarded a carrier.',
-}
-
-function ScanResultModal({ scan, onClose }: { scan: ScanResponse; onClose: () => void }) {
-  const ships = [scan, ...(scan.contacts ?? [])].map(scanRows).filter((rows) => rows.length > 0)
-  return (
-    <Modal title="Scan results" icon={<Radar size={14} />} onClose={onClose}>
-      {(scan.message || scan.description) && <p className={shared.listCardMeta}>{scan.message || scan.description}</p>}
-      {ships.length === 0 && (
-        <div className={shared.emptyState}>
-          {scan.success === false ? SCAN_FAILED[(scan as { reason?: string }).reason ?? ''] ?? 'Scan failed: your sensors could not resolve the target.' : 'The scan revealed nothing.'}
-        </div>
-      )}
-      {ships.map((rows, i) => (
-        <div key={i} className={shared.listCard} style={{ flexDirection: 'column', alignItems: 'stretch', marginTop: '0.4rem' }}>
-          {rows.map(([k, v]) => (
-            <div key={k} className={shared.listCardMeta} style={{ justifyContent: 'space-between' }}>
-              <span>{k}</span><span className={shared.listCardName}>{v}</span>
-            </div>
-          ))}
-        </div>
-      ))}
-    </Modal>
-  )
 }
 
 export function LeftSidebar({ pilotMap, galaxyRef, exploreSystem, exploreLaw, onExploreSystemChange, plannedRoute, onPlannedRouteChange, activeTab, onTabChange, autoTravelActive, onHighlightedSystemsChange, navRef, onMapViewChange, mobileOpen = false, onMobileClose }: LeftSidebarProps) {
