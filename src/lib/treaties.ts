@@ -25,6 +25,7 @@ export interface LicenseScope {
 export interface ClaimLaw extends LicenseScope {
   type: string
   fine?: number
+  respect_declared_wars?: boolean
   all_wild?: boolean
   max_guns?: number
   effective_at?: string
@@ -35,6 +36,8 @@ export interface TreatyClause extends LicenseScope {
   grantor?: string
   /** Parties that receive a granted term; absent is every party but the grantor. */
   recipients?: string[]
+  claimant?: string
+  claimant_label?: string
   systems?: string[]
   system_names?: string[]
   base_id?: string
@@ -192,6 +195,10 @@ export const territorialRights: Record<string, string> = {
   livestock: 'Livestock license',
 }
 
+export function clauseLabel(type: string): string {
+  return type === 'object_claim' ? 'Claim Objection' : titleCase(type)
+}
+
 /** The clause table and version comparisons use the same terms. */
 export function clauseTerms(c: TreatyClause, label: (id: string) => string = id => id): string {
   if (c.type === 'law_code') {
@@ -204,6 +211,7 @@ export function clauseTerms(c: TreatyClause, label: (id: string) => string = id 
     ].filter(Boolean).join(' · ')).join('\n') ?? ''
   }
   return [
+    c.claimant && 'Claimant ' + (c.claimant_label || c.claimant),
     c.systems?.map((id, i) => c.system_names?.[i] || id).join(', '),
     c.war_id && `war ${c.war_id}`,
     c.base_id && `base ${c.base_id}`,

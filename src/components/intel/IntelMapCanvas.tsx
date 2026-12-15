@@ -7,7 +7,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, useCallback, useImperativeHandle, useMemo, forwardRef } from 'react'
 import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
-import { visibleOnDarkMap } from '@/lib/stationPresentation'
+import { stationRingOwner, visibleOnDarkMap } from '@/lib/stationPresentation'
 import { createTerritoryLayer } from '@/lib/territory'
 import { empirePoliceLabel, showMapTooltip } from '@/lib/mapLabels'
 import { drawLawMarker, type LawHighlight } from '@/lib/mapLaws'
@@ -188,7 +188,8 @@ function markerColor(base: PublicMobileBase, systems: Map<string, IntelMapSystem
 }
 
 export function getStationRingStyle(stations: PublicStation[], systemColor: string) {
-  const factionStation = stations.find((station) => station.faction_id)
+  const factionStation = stationRingOwner(stations)
+  if (factionStation === 'multiple') return { color: systemColor, dashed: true }
   if (factionStation?.faction_id) {
     return {
       color: visibleOnDarkMap(factionStation.faction_color || fallbackFactionColor(factionStation.faction_id)),

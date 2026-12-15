@@ -4,6 +4,7 @@ export interface FactionClaim {
   faction_name: string
   faction_color: string
   control?: number
+  construction_restricted?: boolean
   treaty_id?: string
 }
 
@@ -21,6 +22,8 @@ export function readClaims(value: unknown): FactionClaim[] {
     // A malformed or older duplicate must not hide a valid score, including 0.
     const score = Number.isInteger(control) && control >= 0 && control <= 100 ? control : unique.get(faction_id)?.control
     if (score !== undefined) row.control = score
+    // Eligibility has a timer and a lower retention threshold. Never infer it from the rounded score.
+    if (claim.construction_restricted === true) row.construction_restricted = true
     if (typeof treaty_id === 'string' && treaty_id.trim()) row.treaty_id = treaty_id
     unique.set(faction_id, row)
   }
@@ -33,6 +36,7 @@ export function claimSummary(value: unknown): string {
   return (claims.length > 1 ? 'Contested · ' : 'Claimed by ') +
     claims.map(c => {
       const name = c.faction_tag ? `[${c.faction_tag}]` : c.faction_name
-      return c.control === undefined ? name : `${name} (${c.control}/100)`
+      const summary = c.control === undefined ? name : `${name} (${c.control}/100)`
+      return c.construction_restricted ? summary + ' · Station permit required' : summary
     }).join(' ')
 }

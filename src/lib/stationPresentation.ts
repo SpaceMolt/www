@@ -3,6 +3,17 @@ export interface StationKind {
   faction_id?: string
 }
 
+// A single ring must not give one faction credit for a multi-owner system.
+export function stationRingOwner<T extends StationKind>(stations: T[]) {
+  let owner: T | undefined
+  for (const station of stations) {
+    if (!station.faction_id) continue
+    if (owner && owner.faction_id !== station.faction_id) return 'multiple'
+    owner = station
+  }
+  return owner
+}
+
 export function isFactionOutpost(station: StationKind): boolean {
   return station.type === 'outpost'
 }

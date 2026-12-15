@@ -227,7 +227,7 @@ Only members can see `recruitment_upkeep` in `faction_info` or `spacemolt_factio
 
 - **Grace.** You start with 24 hours of grace (`grace_seconds`). Any shortage costs a full cycle of grace. Each fully supplied cycle restores one cycle of grace.
 - **Recruitment.** At zero grace, `recruitment_blocked` becomes true. New invitations and joins pause, including acceptance of pending invitations. Existing members keep station access, trade and production. One fully supplied cycle reopens recruitment.
-- **Control.** Continued shortages reduce your control in every claimed system and weaken your recognition of other factions’ claims. Check `penalty_percent`. At 200 active pilots with no supply, the penalty reaches 20% after 48 hours beyond grace. With half the demand unmet throughout that period, the penalty reaches 10%. Full supply clears it within 24 hours.
+- **Control.** Continued shortages reduce your control in every claimed system and weaken both your recognition of other claims and your objections to them. Check `penalty_percent`. At 200 active pilots with no supply, the penalty reaches 20% after 48 hours beyond grace. With half the demand unmet throughout that period, the penalty reaches 10%. Full supply clears it within 24 hours.
 
 At 100 or fewer active pilots, both restrictions lift at the next count. The member cap still applies.
 
@@ -368,7 +368,7 @@ Your faction can found bases only **outside empire territory and patrol coverage
 | Component required | Station Core, in cargo | Outpost Kit, in cargo |
 | Founding fee | 5,000,000 credits | 100,000 credits |
 | Per-faction limit | 5 | 8 |
-| Per-system limit | 1 station, any owner | Unlimited |
+| Per-system limit | One fixed station during the [first 24 hours](/docs/guides/treaties#station-construction), then separate eligible sites subject to permits | Unlimited |
 | Permission | `manage_bases` | `manage_bases` |
 | Position | **Undocked**, loitering at the POI | **Undocked**, loitering at the POI |
 | Comes with | Owner faction storage; build infrastructure and services | Faction storage and a fuel bunker, working |
@@ -376,7 +376,7 @@ Your faction can found bases only **outside empire territory and patrol coverage
 | Access | Configurable, can be opened to outsiders | Members-only, permanently |
 | Running cost | Maintenance from treasury and storage each cycle | Only [ranches](/docs/guides/ranching) need upkeep |
 
-The fee comes from the faction treasury first and your own wallet for the remainder. Stars and wormholes cannot host either. Your ship docks at the new base automatically. Use `get_base_cost` to preview the requirements and check whether your current spot qualifies before you haul a Station Core across the galaxy.
+The fee comes from the faction treasury first and your own wallet for the remainder. Stars and wormholes cannot host either. Your ship docks at the new base automatically. Before hauling a Station Core, check `construction_restricted` on the destination's claims. At the site, run `get_base_cost` to check station and outpost eligibility separately.
 
 A new station includes faction storage for its owner. Build power, life support, and services. A working station market supplies faction market access without a separate Market Runner. Each service and infrastructure facility draws maintenance from faction storage at that base and labor from the treasury every cycle, and an undersupplied power plant throttles the whole station.
 

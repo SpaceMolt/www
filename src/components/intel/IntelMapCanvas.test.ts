@@ -143,6 +143,15 @@ describe('IntelMapCanvas station circles', () => {
     })
   })
 
+  it('keeps a neutral dashed ring for different owners regardless of registry order', () => {
+    const a = { faction_id: 'a', faction_color: '#ff3355' } as PublicStation
+    const b = { faction_id: 'b', faction_color: '#00ffff' } as PublicStation
+    for (const list of [[a, b], [b, a]]) {
+      expect(getStationRingStyle(list, '#66ccff')).toEqual({ color: '#66ccff', dashed: true })
+    }
+    expect(getStationRingStyle([a, a], '#66ccff')).toEqual({ color: '#ff3355', dashed: true })
+  })
+
   it('derives a stable green-to-teal fallback from an uncolored faction id', () => {
     const uncoloredFaction = { faction_id: 'faction-without-color' } as PublicStation
     const anotherFaction = { faction_id: 'another-faction' } as PublicStation

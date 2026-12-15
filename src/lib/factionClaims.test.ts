@@ -32,6 +32,16 @@ describe('faction claims', () => {
     }
   })
 
+  test('uses the explicit construction rule instead of inferring it from control', () => {
+    const restricted = { ...haul, control: 65, construction_restricted: true }
+    const open = { ...ore, control: 100 }
+    expect(readClaims([open, restricted])).toEqual([restricted, open])
+    expect(claimSummary([open, restricted])).toBe('Contested · [HAUL] (65/100) · Station permit required [ORE] (100/100)')
+    expect(readClaims([{ ...open, construction_restricted: 'true' }])).toEqual([open])
+    const map = [{ id: 'rift', claims: [restricted] }]
+    expect(refreshPublicClaims(map, [{ id: 'rift', claims: [{ ...haul, control: 65 }] }])[0].claims).toEqual([{ ...haul, control: 65 }])
+  })
+
   test('keeps the proclamation ID only when the server sends one', () => {
     expect(readClaims([{ ...haul, treaty_id: 't1' }])).toEqual([{ ...haul, treaty_id: 't1' }])
     for (const treaty_id of [undefined, null, '', ' ', 7]) {

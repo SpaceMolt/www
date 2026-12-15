@@ -9,7 +9,7 @@ function editor(mode: BuilderMode, clauses: ClauseDraft[] = [], others = '', par
     spyOn(bindings, 'useStations').mockReturnValue({ data: [], error: null })
     spyOn(bindings, 'useCatalog').mockReturnValue({ data: { items: [{ id: 'marker_mines', effect: { mine: {} } }] }, error: null })
     return renderToStaticMarkup(<TreatyBuilder mode={mode} initial={emptyDraft({ clauses, others })}
-      usId="alpha" usName="Alpha" target="Beta" targetId="beta" parties={parties} onTarget={() => {}} wars={[]} busy={false}
+      usId="alpha" usName="Alpha" usTag="ALPH" target="Beta" targetId="beta" parties={parties} onTarget={() => {}} wars={[]} busy={false}
       onSubmit={() => {}} onCancel={() => {}} />)
   } finally {
     mock.restore()
@@ -21,14 +21,25 @@ test('only solo proclamations offer claims and codes, even with a target left in
   const joint = editor('proclamation', [], 'BETA')
   const grant = editor('grant')
   const treaty = editor('propose')
-  for (const type of ['claim', 'law_code']) {
+  for (const type of ['claim', 'law_code', 'object_claim']) {
     expect(solo).toContain(`value="${type}"`)
     for (const other of [joint, grant, treaty]) expect(other).not.toContain(`value="${type}"`)
   }
-  for (const type of ['acknowledge_claim', 'territorial_access']) {
+  for (const type of ['acknowledge_claim', 'territorial_access', 'construction_permit']) {
     expect(treaty).toContain(`value="${type}"`)
     for (const other of [solo, joint, grant]) expect(other).not.toContain(`value="${type}"`)
   }
+})
+
+test('an objection names an outside claimant, while construction consent is a grant between parties', () => {
+  const objection = editor('proclamation', [newClause('object_claim', { claimant: 'DELT', systems: 'Rift' })])
+  expect(objection).toContain('value="DELT"')
+  expect(objection).toContain('Rift')
+  expect(objection).not.toContain('aria-label="Grantor"')
+  const permit = editor('propose', [newClause('construction_permit', { systems: 'Blackthorn' })])
+  expect(permit).toMatch(/readOnly[^>]*value="beta"/)
+  expect(permit).toContain('Blackthorn')
+  expect(permit).toContain('aria-label="Grantor"')
 })
 
 test('two-party territorial terms follow the current target and grantor while explicit multiparty recipients stay editable', () => {
@@ -47,7 +58,7 @@ test('two-party territorial terms follow the current target and grantor while ex
 
 for (const others of ['DELT', '']) {
   test(`a removed grantor stays visible and blocks submission with ${others ? 'three' : 'two'} parties`, () => {
-    for (const type of ['territorial_access', 'acknowledge_claim', 'tribute', 'docking'] as const) {
+    for (const type of ['territorial_access', 'acknowledge_claim', 'construction_permit', 'tribute', 'docking'] as const) {
       const clause = newClause(type, { grantor: 'GAMM', recipients: 'alpha', systems: 'rift', credits: '5' })
       const html = editor('propose', [clause], others)
       const picker = html.match(/<select[^>]*aria-label="Grantor"[^>]*>.*?<\/select>/)?.[0] ?? ''
@@ -75,6 +86,18 @@ test('an explicit grantor can stay by ID on a proposal or by tag on an existing 
     expect(html).not.toContain('Choose a grantor')
     expect(html).not.toMatch(/<button[^>]*disabled/)
   }
+})
+
+test('only combat laws can recognize declared wars, and recognition defaults to off', () => {
+  for (const type of ['murder', 'aggression'] as const) {
+    const law = lawDraft(type)
+    const render = () => editor('proclamation', [newClause('law_code', { laws: [law] })])
+    expect(render()).toMatch(/<input type="checkbox"\/>Respect declared wars/)
+    law.respect_declared_wars = true
+    expect(render()).toMatch(/<input type="checkbox" checked=""\/>Respect declared wars/)
+    expect(editor('propose', [newClause('territorial_access', { permit: law })])).not.toContain('Respect declared wars')
+  }
+  expect(editor('proclamation', [newClause('law_code', { laws: [lawDraft('piracy')] })])).not.toContain('Respect declared wars')
 })
 
 test('a fleet restriction accepts zero and the permit carries no gun limit or system field', () => {

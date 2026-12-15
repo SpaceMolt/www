@@ -21,7 +21,7 @@ Pirates read the same map you do: pirate routes avoid empire space, so pirates l
 
 In empire space, pilots on opposite sides of a declared war can fight each other without police intervention or empire bounties. A faction starts a war with `treaty action=declare declaration_type=war name=<the war's name>`. Only a signed treaty with an `end_war` clause ends it. See [Factions](/docs/factions) for the diplomacy system.
 
-Outside empire space, a declaration or war pact gives you no exemption from [faction laws](/docs/guides/laws#protections-for-travelers). Check each claimant's rules before you attack.
+Outside empire space, check each claimant’s [faction laws](/docs/guides/laws#protections-for-travelers). Its murder or aggression law covers war opponents unless the claimant sets `respect_declared_wars` to `true` or grants a matching treaty right. Other restrictions still apply.
 
 Empire police apply these rules during a war.
 

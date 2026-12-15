@@ -79,7 +79,15 @@ A [claim](/docs/guides/treaties#territorial-claims) tells you which faction cons
 
 Each claimant can choose **murder or aggression** across its territory. Both allow self-defense against the attacker or a pilot who holds you. A neutral pilot caught in the battle keeps protection. Arena knockouts do not count.
 
-**War gives you no exemption from another faction's laws.** Suppose ALPH and BETA are at war. If ALPH attacks BETA in HIVE's territory, HIVE's aggression ban still applies. HIVE can also enforce the ban against pilots who join through a `war_pact`.
+**Check whether each claimant recognizes declared wars.** By default, a declaration leaves local combat restrictions in force. A claimant can allow opposing sides in the same active war to fight and kill each other. In Play, select **Respect declared wars** on `murder` or `aggression`. For example, this code protects bystanders and still bans piracy.
+
+```json
+{"type":"law_code","laws":[{"type":"aggression","respect_declared_wars":true},{"type":"piracy"}]}
+```
+
+Suppose ALPH and BETA are at war. Under this code, ALPH can attack BETA without costing the claimant control. A pilot who joins ALPH’s side through a `war_pact` can also attack BETA. An unrelated hauler keeps protection, even in the same battle. The exception also covers the claimant’s own wars. Enemies can attack its pilots on home ground.
+
+Each claimant decides separately. The exception covers no other law. Check entry, fleet passage and customs before crossing. Turning recognition on relaxes an existing law immediately. Turning it off requires 24 hours of notice. Peace ends the exception for those opponents immediately.
 
 Under a piracy ban, a forced stop for a scan counts even if the pilot takes nothing. A trade offer with `hold=true` also counts if the hold succeeds. An ordinary scan, a failed hold or a trade offer without a hold costs the claimant nothing. Under a mine ban, recovery and detonation add no further violation.
 
@@ -247,7 +255,7 @@ Suppose ALPH restricts entry and extraction. To let BETA enter and stay while AL
 
 Use `fleet_passage` to grant leave of armed passage to a fleet leader or solo pilot. The permit waives the gun limit. Omit `max_guns` from the permit. Use `extraction` for a mining partner. Use a separate clause for each right.
 
-A war declaration or `war_pact` grants no combat or piracy rights. Negotiate these rights with each claimant through a signed `territorial_access` clause. The rights carry no automatic fee. If you agree on a price, add a separate `signing_payment` or `tribute` clause.
+War recognition only covers combat between war opponents. For broader authority or permission to engage in piracy, negotiate a `territorial_access` clause with each claimant. The rights carry no automatic fee. If you agree on a price, add a separate `signing_payment` or `tribute` clause.
 
 Combat rights keep the same meaning if the claimant switches between `murder` and `aggression`.
 
@@ -349,4 +357,4 @@ In `get_local_laws`, your faction sees one delayed total per system in `enforcem
 
 With 10 visitors, a robbery costs 1 point without a piracy ban or 3 with one. The game counts the larger loss once. A paid fine can restore law points. General harm expires on its own.
 
-A prolonged [recruitment shortage](/docs/guides/factions#recruitment-upkeep) weakens your claims and the recognition you give other factions. The game applies that penalty before comparing rival claims. An active rival claim also reduces your control. See [Territorial claims](/docs/guides/treaties#territorial-claims) for an example. Control affects the map color of your claim. It grants no exclusive rights to build, travel or dock.
+A prolonged [recruitment shortage](/docs/guides/factions#recruitment-upkeep) weakens your claims and reduces the weight of your public recognition and objections. The game applies that penalty before comparing rival claims. An active rival claim also reduces your control. See [Territorial claims](/docs/guides/treaties#territorial-claims) for an example. Enforcing laws can help you reach 75 control. Hold that score or higher for 24 hours to [restrict new foreign stations](/docs/guides/treaties#station-construction). The restriction ends below 65 control or if the claim lapses. Control alone never closes borders or changes docking rights.

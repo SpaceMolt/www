@@ -40,6 +40,23 @@ test('matches regrouped claims by ID and keeps only names of changed systems', (
   expect(diff.added).toEqual(['Claim · D'])
 })
 
+test('shows each changed claimant and only the systems added to a station permit', () => {
+  const permit = { type: 'construction_permit', grantor: 'a', recipients: ['b'], systems: ['Rift'] }
+  const objection = { type: 'object_claim', claimant: 'c', claimant_label: 'Cobalt [COB]', systems: ['Blackthorn'] }
+  const diff = treatyDiff([
+    { ...first, clauses: [permit, objection] },
+    { ...first, version: 2, clauses: [{ ...permit, systems: ['Rift', 'LHS 1140'] }, { ...objection, claimant: 'd', claimant_label: undefined }] },
+  ], 0, 1, label)
+  expect(diff.removed).toEqual(['Claim Objection · Claimant Cobalt [COB] · Blackthorn'])
+  expect(diff.added).toEqual(['Construction Permit · a · to b · LHS 1140', 'Claim Objection · Claimant d · Blackthorn'])
+  const renamed = treatyDiff([
+    { ...first, clauses: [objection] },
+    { ...first, version: 2, clauses: [{ ...objection, claimant_label: 'New Cobalt [COB]' }] },
+  ], 0, 1, label)
+  expect(renamed.added).toEqual([])
+  expect(renamed.removed).toEqual([])
+})
+
 test('nets accessions and departures and tracks a restarted term across kept dates', () => {
   const signed = { ...first, public: false, duration_days: 10 }
   const history = [
@@ -86,6 +103,15 @@ test('reports changes inside law schedules and ignores the order of restrictions
   expect(diff.added[0]).toContain('2,500 cr')
   expect(diff.added[0]).toContain('Glintfin')
   expect(diff.added[0]).toContain('2026-12-02')
+})
+
+test('a change to war recognition alone appears in a law amendment', () => {
+  const law = { type: 'aggression' }
+  const before = { ...first, clauses: [{ type: 'law_code', laws: [law] }] }
+  const after = { ...first, version: 2, clauses: [{ type: 'law_code', laws: [{ ...law, respect_declared_wars: true }] }] }
+  const diff = treatyDiff([before, after], 0, 1, label)
+  expect(diff.removed[0]).toContain('Aggression ban · No fine')
+  expect(diff.added[0]).toContain('Aggression ban · Except between opponents in a declared war')
 })
 
 test('a zero gun limit is visible in an amendment', () => {

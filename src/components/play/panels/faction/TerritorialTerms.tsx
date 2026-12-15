@@ -63,6 +63,21 @@ type ScopeProps = { law: LawDraft; permit?: boolean; change: (fields: Partial<La
 
 function Scope({ law, permit, change }: ScopeProps) {
   switch (law.type) {
+    case 'murder':
+    case 'aggression':
+      return permit ? null : (
+        <>
+          <label className={fp.checkLabel}>
+            <input type="checkbox" checked={law.respect_declared_wars}
+              onChange={e => change({ respect_declared_wars: e.target.checked })} />
+            Respect declared wars
+          </label>
+          <span className={styles.meta}>
+            Opponents in a declared war can attack and kill each other. This includes war pact participants and enemies attacking your faction.
+            {' '}Other laws still apply. For an active law, recognition starts immediately and takes 24 hours to end.
+          </span>
+        </>
+      )
     case 'fleet_passage':
       return (
         <>

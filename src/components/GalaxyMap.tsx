@@ -21,7 +21,7 @@ import {
 } from './publicTransit'
 import { TickClock } from '@/lib/transitMotion'
 import { configureHiDPICanvas, logicalCanvasSize } from './canvasResolution'
-import { fixedStations, stationsVisibleOnPublicMap, visibleOnDarkMap } from '@/lib/stationPresentation'
+import { fixedStations, stationRingOwner, stationsVisibleOnPublicMap, visibleOnDarkMap } from '@/lib/stationPresentation'
 import { mobileBaseLabel, mobileBaseStatus, type PublicMobileBase } from '@/lib/mobileBases'
 import { layoutMobileBaseMarkers, mobileBaseColor, mobileBaseMarkerAt } from './mobileBaseMarkers'
 import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
@@ -51,7 +51,6 @@ interface SystemData {
   has_station?: boolean
   has_faction_station?: boolean
   faction_station_color?: string
-  faction_station_tag?: string
   has_battle?: boolean
   battle_id?: string[]
   online: number
@@ -2099,9 +2098,6 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     // Static data (galaxy topology + stations) is fetched once on mount.
     // Claims and activity refresh separately at their respective cache lifetimes.
 
-    // Cached station system IDs -- populated once, reused by activity merges
-    let stationSystemIds: Set<string> = new Set()
-
     function mergeActivityInto(data: MapData, activityData: MapActivityData) {
       if (activityData.online) {
         for (const system of data.systems) {
@@ -2187,22 +2183,19 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
             faction_color?: string
             mobile?: boolean
           }>))
-          stationSystemIds = new Set(stations.map((st) => st.system_id))
-          const factionStationBySystem = new Map(
-            stations
-              .filter((st) => st.faction_id)
-              .map((st) => [st.system_id, st]),
-          )
+          const bySystem = new Map<string, typeof stations>()
+          for (const station of stations) {
+            const group = bySystem.get(station.system_id)
+            if (group) group.push(station)
+            else bySystem.set(station.system_id, [station])
+          }
           for (const system of data.systems) {
-            if (stationSystemIds.has(system.id)) {
-              system.has_station = true
-            }
-            const factionStation = factionStationBySystem.get(system.id)
-            if (factionStation) {
-              system.has_faction_station = true
-              system.faction_station_color = factionStation.faction_color
-              system.faction_station_tag = factionStation.faction_tag
-            }
+            const here = bySystem.get(system.id)
+            if (!here) continue
+            system.has_station = true
+            const owner = stationRingOwner(here)
+            system.has_faction_station = !!owner
+            if (owner && owner !== 'multiple') system.faction_station_color = owner.faction_color
           }
         } catch {
           // Stations data is optional -- map still works without it

@@ -5,7 +5,7 @@ import { Ban, Check, ChevronDown, ChevronRight, FilePen, Flag, Gift, Megaphone, 
 import { SpacemoltError, type FactionInfoResponse, type FactionListItem, type MutationResult, type TreatyActionResponse, type TreatyInfo } from '@spacemolt/lib'
 import { useAccountStore, usePlayer } from '@/lib/spacemolt'
 import { TreatyComparison } from '@/components/TreatyComparison'
-import { clauseTerms, treatyBlocks } from '@/lib/treaties'
+import { clauseLabel, clauseTerms, treatyBlocks } from '@/lib/treaties'
 import { formatDateTime, titleCase } from '@/lib/format'
 import { ActionButton } from '../../ActionButton'
 import { usePlay } from '../../PlayProvider'
@@ -186,7 +186,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
     return (
       <>
         {factionOptions}
-        <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} usName={info.name} target={target} targetId={targetId} onTarget={onTarget}
+        <TreatyBuilder mode={builder.mode} initial={builder.draft} usId={info.id} usName={info.name} usTag={info.tag} target={target} targetId={targetId} onTarget={onTarget}
           parties={builder.treaty ? [...builder.treaty.parties, ...(builder.treaty.invited ?? [])].filter((p) => p.faction_id !== info.id).map((p) => partyTag(builder.treaty!, p.faction_id)) : []}
           declarationType={builder.treaty?.declaration_type} keepEnd={builder.keepEnd}
           wars={info.wars ?? []} busy={busy === 'builder'} onSubmit={submitBuilder} onCancel={() => setBuilder(null)} />
@@ -315,7 +315,7 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
             {treaty.clauses.map((c, i) => (
               <tr key={i}>
                 <td>{i + 1}</td>
-                <td>{titleCase(c.type)}</td>
+                <td>{clauseLabel(c.type)}</td>
                 <td>{c.grantor ? `${label(c.grantor)}${to(c)}` : all}</td>
                 <td>{clauseTerms(c, label) || '-'}</td>
               </tr>
@@ -331,7 +331,7 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
           </div>
           {treaty.amendment.clauses.map((c, i) => {
             const terms = clauseTerms(c, label)
-            return <span key={i} className={styles.meta}>{i + 1}. {titleCase(c.type)} · {c.grantor ? `${label(c.grantor)}${to(c)}` : all}{terms && ` · ${terms}`}</span>
+            return <span key={i} className={styles.meta}>{i + 1}. {clauseLabel(c.type)} · {c.grantor ? `${label(c.grantor)}${to(c)}` : all}{terms && ` · ${terms}`}</span>
           })}
         </div>
       )}
@@ -350,7 +350,7 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
             <span key={h.version} className={styles.meta}>
               v{h.version} · {label(h.proposed_by)} · {formatDateTime(h.at)}{h.signed_at && ` · in force from ${formatDateTime(h.signed_at)}`}
               {(h.add_parties ?? []).length > 0 && ` · adds ${(h.add_parties ?? []).map(label).join(', ')}`}
-              {(h.left_parties ?? []).length > 0 && ` · ${(h.left_parties ?? []).map(label).join(', ')} left`} · {h.clauses.length} clause{h.clauses.length === 1 ? '' : 's'}: {h.clauses.map((c) => titleCase(c.type)).join(', ')}
+              {(h.left_parties ?? []).length > 0 && ` · ${(h.left_parties ?? []).map(label).join(', ')} left`} · {h.clauses.length} clause{h.clauses.length === 1 ? '' : 's'}: {h.clauses.map((c) => clauseLabel(c.type)).join(', ')}
             </span>
           ))}
         </div>

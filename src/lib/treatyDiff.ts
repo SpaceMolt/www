@@ -1,5 +1,4 @@
-import { clauseTerms, type ClaimLaw, type TreatyClause, type TreatyVersion } from './treaties'
-import { titleCase } from './format'
+import { clauseLabel, clauseTerms, type ClaimLaw, type TreatyClause, type TreatyVersion } from './treaties'
 
 // Public history names factions. The faction panel gets IDs and additional private fields.
 export type Version = Omit<TreatyVersion, 'signed_at'> & {
@@ -13,7 +12,7 @@ export type Version = Omit<TreatyVersion, 'signed_at'> & {
 // Match treaty_diff by counting each term per system, including repeated payments.
 function unmatched(terms: TreatyClause[], other: TreatyClause[]) {
   const counts = new Map<string, number>()
-  function keys({ systems, system_names, ...rest }: TreatyClause) {
+  function keys({ systems, system_names, claimant_label, ...rest }: TreatyClause) {
     // A JSON property whitelist drops fields inside laws and their schedules.
     const key = JSON.stringify(rest, (name, value) => {
       if (name === 'laws' || name === 'law_schedule') {
@@ -79,7 +78,7 @@ export function treatyDiff(history: Version[], from: number, to: number, label: 
     for (const id of v.left_parties ?? v.left?.map(p => p.faction_id) ?? []) parties.set(id, (parties.get(id) ?? 0) - 1)
   }
   const describe = (c: TreatyClause) => [
-    titleCase(c.type), c.grantor && label(c.grantor),
+    clauseLabel(c.type), c.grantor && label(c.grantor),
     c.recipients?.length ? 'to ' + c.recipients.map(label).join(', ') : '', clauseTerms(c, label),
   ].filter(Boolean).join(' · ')
   const payments = (v: Version) => v.clauses.filter(c => c.type === 'tribute').map(describe)
