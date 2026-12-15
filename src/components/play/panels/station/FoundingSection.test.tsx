@@ -28,6 +28,28 @@ test('outpost eligibility and fees are independent of fixed station construction
     expect(render()).toContain('Unavailable')
     cost.eligible_here = true
     expect(render()).toContain('Eligible here')
+    spyOn(bindings, 'useCommandQuery').mockReturnValue({
+      data: cost, loading: true, error: null, errorCode: null, refetch: () => {},
+    })
+    const loading = render()
+    expect(loading).toContain('Checking founding requirements')
+    expect(loading).not.toContain('Eligible here')
+    expect(loading).not.toContain('Found Station')
+    spyOn(bindings, 'useCommandQuery').mockReturnValue({
+      data: { ...cost, founding_fee: undefined }, loading: false, error: null, errorCode: null, refetch: () => {},
+    })
+    expect(render()).toContain('Founding fees unavailable')
+    for (const data of [cost, undefined]) {
+      spyOn(bindings, 'useCommandQuery').mockReturnValue({
+        data, loading: false, error: 'Site check failed', errorCode: null, refetch: () => {},
+      })
+      const error = render()
+      expect(error).toContain('Site check failed')
+      expect(error).toContain('Retry')
+      expect(error).not.toContain('Eligible here')
+      expect(error).not.toContain('Found Station')
+      expect(error).not.toContain('Deploy Outpost')
+    }
   } finally {
     mock.restore()
   }

@@ -104,7 +104,7 @@ A declaration is one-sided. It starts at once, and the target does not need to a
 |------|--------------|-------------|
 | `war` | Starts a war between the two factions. Needs a `name`: the name your faction gives the war, up to 250 characters. Costs **50,000 credits from the declaring player's own wallet**, not the treasury. Takes an optional `reason` | Only a signed treaty with an `end_war` clause |
 | `grant` | Gives the target faction clauses from your side only, for example docking at your stations | `treaty action=revoke` |
-| `embargo` | Your stations and gates refuse the target faction's members. Your faction also suspends their access to its charts, readings and trade intel | `treaty action=revoke` |
+| `embargo` | Your stations and gates refuse the target faction's members. Your faction also suspends its construction permits for that faction and stops sharing charts, readings and trade intel with it | `treaty action=revoke` |
 | `proclamation` | Publishes `free_text` and, for a sole author, `claim`, `object_claim` and `law_code` clauses. Omit `target_faction_id`. A faction can hold 10 active proclamations as author or co-signer | `treaty action=revoke`, or after `duration_days` if you set it |
 
 War, embargo and proclamation declarations are always public. A grant is private unless you set `public=true`.
@@ -159,11 +159,11 @@ Guard the beacon. It has 150 hull and no shields. Pirates and other players can 
 
 - Your strongest site counts once. A beacon gives 5 points, an ordinary outpost 10 and a fixed station 20. Each active, supplied station specialization tier adds 10. If you own several stations in one system, the game compares each station with its own defenses. Only the strongest station counts. Any armed, supplied station can provide law coverage.
 - Military presence adds up to 45 points. Station defenses protect the local site. Supplied bombardment batteries can support patrols elsewhere in the system. Visible, undocked armed ships contribute over a ten-minute average. Their contribution fades over ten minutes after they leave.
-- Public recognition and [objections](#diplomatic-objections) count together. Their net contribution ranges from −10 to +30 points. Its influence comes from the military strength it fielded over the last day and half the support its own claims receive.
+- Public recognition and [objections](#diplomatic-objections) count together. Their net contribution ranges from −10 to +30 points. Each faction’s diplomatic weight comes from the military strength it fielded over the last day and half the support its own claims receive.
 
 These contributions add up to 100 at most. Then [law enforcement](/docs/guides/laws) can add up to 30 points or cost you control. Pirate attacks and other threats to travelers can weaken even a claim without laws. The result stays between 0 and 100.
 
-If your [recruitment offices run short of circuit boards](/docs/guides/factions#recruitment-upkeep) beyond their grace period, your claims weaken before the game compares rivals. Your public recognition also carries less weight for other factions.
+If your [recruitment offices run short of circuit boards](/docs/guides/factions#recruitment-upkeep) beyond their grace period, your claims weaken before the game compares rivals. Your public recognition and objections also carry less weight.
 
 **Contested control.** Suppose HAUL has 80 points in LHS 1140. A visiting fleet can break HAUL's laws, but its presence alone gives it no claim. If ORES publishes a claim and deploys a beacon, both factions now contest the system.
 
@@ -240,7 +240,7 @@ Check `construction_restricted` on each claim in `get_system` or `get_map`. The 
 }
 ```
 
-A public or private treaty can name several recipients and systems. Always name one grantor and list the recipients explicitly. While active, this permit lifts only HAUL’s restriction in those systems for the named factions. It gives no entry, docking or extraction rights. If another faction later controls construction, you need its consent instead. Check [founding requirements](/docs/stations#founding-a-station) before committing a Station Core.
+A public or private treaty can name several recipients and systems. Always name one grantor and list the recipients explicitly. While active, this permit lifts only HAUL’s restriction in those systems for the named factions. If HAUL embargoes ORES, the permit stops working for ORES while the embargo lasts. The permit gives no entry, docking or extraction rights. If another faction later controls construction, you need its consent instead. Check [founding requirements](/docs/stations#founding-a-station) before committing a Station Core.
 
 ### Territorial access
 

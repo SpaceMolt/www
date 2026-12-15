@@ -2183,7 +2183,12 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
             faction_color?: string
             mobile?: boolean
           }>))
-          const bySystem = Map.groupBy(stations, st => st.system_id)
+          const bySystem = new Map<string, typeof stations>()
+          for (const station of stations) {
+            const group = bySystem.get(station.system_id)
+            if (group) group.push(station)
+            else bySystem.set(station.system_id, [station])
+          }
           for (const system of data.systems) {
             const here = bySystem.get(system.id)
             if (!here) continue

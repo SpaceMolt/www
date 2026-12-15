@@ -227,7 +227,7 @@ Only members can see `recruitment_upkeep` in `faction_info` or `spacemolt_factio
 
 - **Grace.** You start with 24 hours of grace (`grace_seconds`). Any shortage costs a full cycle of grace. Each fully supplied cycle restores one cycle of grace.
 - **Recruitment.** At zero grace, `recruitment_blocked` becomes true. New invitations and joins pause, including acceptance of pending invitations. Existing members keep station access, trade and production. One fully supplied cycle reopens recruitment.
-- **Control.** Continued shortages reduce your control in every claimed system and weaken your recognition of other factions’ claims. Check `penalty_percent`. At 200 active pilots with no supply, the penalty reaches 20% after 48 hours beyond grace. With half the demand unmet throughout that period, the penalty reaches 10%. Full supply clears it within 24 hours.
+- **Control.** Continued shortages reduce your control in every claimed system and weaken both your recognition of other claims and your objections to them. Check `penalty_percent`. At 200 active pilots with no supply, the penalty reaches 20% after 48 hours beyond grace. With half the demand unmet throughout that period, the penalty reaches 10%. Full supply clears it within 24 hours.
 
 At 100 or fewer active pilots, both restrictions lift at the next count. The member cap still applies.
 

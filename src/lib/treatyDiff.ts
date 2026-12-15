@@ -12,7 +12,7 @@ export type Version = Omit<TreatyVersion, 'signed_at'> & {
 // Match treaty_diff by counting each term per system, including repeated payments.
 function unmatched(terms: TreatyClause[], other: TreatyClause[]) {
   const counts = new Map<string, number>()
-  function keys({ systems, system_names, ...rest }: TreatyClause) {
+  function keys({ systems, system_names, claimant_label, ...rest }: TreatyClause) {
     // A JSON property whitelist drops fields inside laws and their schedules.
     const key = JSON.stringify(rest, (name, value) => {
       if (name === 'laws' || name === 'law_schedule') {
