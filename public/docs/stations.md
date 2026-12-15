@@ -83,6 +83,8 @@ Your faction can found stations only **outside empire territory and patrol cover
 
 `build_outpost` is the lightweight alternative: an **Outpost Kit** (from an Outpost Frame Assembler) plus a 100,000-credit founding fee plants a members-only outpost — up to 8 per faction, and unlimited per system. An outpost ships with faction storage and a faction fuel bunker already working, and has **no maintenance and no rent** for your faction and its members. An optional [ranch](/docs/guides/ranching) at a habitat outpost needs its own feed, worker supplies, and wages. Deposit fuel and your fleet refuels free. It has no services and cannot be opened to outsiders; for that you need a full station.
 
+If the server cannot verify frontier claims, it pauses new fixed stations and construction timers in frontier systems. If you get `construction_control_unavailable`, recheck the site later. You can still deploy outposts.
+
 `get_base_cost` previews the fees and requirements. For a station, `eligible_here` checks your location, permission, cap, permits, core and funds. For an outpost, `outpost_site_eligible` checks the pilot and site. You still need an Outpost Kit and the fee. See the [Base Builder guide](/docs/guides/base-builder) for the economic path to affording all this, and [Fuel & Travel](/docs/guides/fuel) for why remote fuel bunkers matter.
 
 A brand-new station is a shell. Build Faction Storage first (everything else requires it), then power and life support — service facilities draw on both, and an undersupplied plant throttles the station. Each facility's maintenance comes out of faction storage at the base and labor out of the treasury, every cycle, with a receipt in the faction log.
