@@ -219,7 +219,9 @@ Your public recognition and objections split the same diplomatic weight evenly a
 
 ### Station construction
 
-**You need no claim to found a station.** Several factions can own fixed stations in the same system at separate eligible sites. Each faction can own up to five fixed stations in total. Existing stations keep their rights when control changes.
+**First 24 hours.** When this feature goes live, the limit stays at one fixed station per system for 24 hours of server uptime. Even the owner or a permit holder must wait to build a second station. First stations, outposts, beacons and repairs follow their usual rules. The same hours count toward the 75-control requirement. Downtime pauses the clock. Restarts preserve progress. This transition happens once across the galaxy. Later claims only start their own control timer.
+
+**You need no claim to found a station.** After that period, several factions can own fixed stations in the same system at separate eligible sites. Each faction can own up to five fixed stations in total. Existing stations keep their rights when control changes.
 
 A claimant that holds **75 control or more for 24 continuous hours** automatically restricts new foreign fixed stations. Server downtime pauses the timer. The restriction stays at 65 and ends below 65 or when the claim lapses. Qualifying again takes another 24 hours. Construction restrictions never block outposts or claim beacons.
 

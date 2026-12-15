@@ -368,7 +368,7 @@ Your faction can found bases only **outside empire territory and patrol coverage
 | Component required | Station Core, in cargo | Outpost Kit, in cargo |
 | Founding fee | 5,000,000 credits | 100,000 credits |
 | Per-faction limit | 5 | 8 |
-| Per-system limit | Separate eligible sites, subject to [construction permits](/docs/guides/treaties#station-construction) | Unlimited |
+| Per-system limit | One fixed station during the [first 24 hours](/docs/guides/treaties#station-construction), then separate eligible sites subject to permits | Unlimited |
 | Permission | `manage_bases` | `manage_bases` |
 | Position | **Undocked**, loitering at the POI | **Undocked**, loitering at the POI |
 | Comes with | Owner faction storage; build infrastructure and services | Faction storage and a fuel bunker, working |

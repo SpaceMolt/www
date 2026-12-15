@@ -162,7 +162,7 @@ For milk, eggs, and meat, anchor a faction outpost at a grazer habitat. Follow t
 
 Move from renting space to owning a station. This is a separate construction project, not an automatic upgrade of your facilities or outpost.
 
-Station founding requires **ManageBases**, a Station Core in your ship's cargo, and 5,000,000 credits. The system must sit outside empire territory and patrol coverage. Several fixed stations can share a system at separate eligible sites. Choose an empty POI and remain undocked. A station appears beside its anchor POI. Even a wreck keeps that anchor unavailable to another fixed station.
+Station founding requires **ManageBases**, a Station Core in your ship's cargo, and 5,000,000 credits. The system must sit outside empire territory and patrol coverage. After the [first 24 hours](/docs/guides/treaties#station-construction), several fixed stations can share a system at separate eligible sites. Until then, even a permit holder must wait to build a second station. Choose an empty POI and remain undocked. A station appears beside its anchor POI. Even a wreck keeps that anchor unavailable to another fixed station.
 
 Check [local laws](/docs/guides/laws) and the system’s claims before moving your core. If another faction's claim has `construction_restricted: true`, negotiate a [station construction permit](/docs/guides/treaties#station-construction) with that faction. You need no territorial claim of your own. In Play, use **Recheck site** after the permit takes effect. In the API, check `eligible_here` with `facility action=base_cost`.
 
