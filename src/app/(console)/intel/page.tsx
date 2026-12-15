@@ -324,7 +324,7 @@ function IntelContent() {
           systemId={selectedSystem}
           mapSystem={data.systemsById.get(selectedSystem)}
           showClaims={showClaims(selectedSystem)}
-          lawText={laws.matches.get(selectedSystem)?.text}
+          lawCodes={laws.codes}
           minefield={layers.mines ? data.minefields.get(selectedSystem) : undefined}
           authHeaders={authHeaders}
           agentsInSystem={agentsInSelectedSystem}

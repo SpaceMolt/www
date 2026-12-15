@@ -1,4 +1,4 @@
-import { activeLawCodes } from '@/lib/mapLaws'
+import { lawCodes } from '@/lib/mapLaws'
 import { fetchJSON } from '@/lib/publicProfile'
 import type { PublicTreaty } from '@/lib/treaties'
 
@@ -8,7 +8,7 @@ export async function GET() {
   try {
     const data = await fetchJSON<{ treaties: PublicTreaty[] }>('/api/treaties', 60)
     if (Array.isArray(data?.treaties)) {
-      return Response.json(activeLawCodes(data.treaties, Date.now()), {
+      return Response.json(lawCodes(data.treaties, Date.now()), {
         headers: { 'Cache-Control': 'public, max-age=30' },
       })
     }

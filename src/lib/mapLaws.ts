@@ -1,5 +1,5 @@
 import type { FactionClaim } from './factionClaims'
-import { titleCase } from './format'
+import { formatDateTime, titleCase } from './format'
 import type { ClaimLaw, PublicTreaty } from './treaties'
 
 export const lawLabels = {
@@ -17,7 +17,8 @@ export const lawLabels = {
 export type MapLaw = keyof typeof lawLabels
 export type LawScope = 'map' | 'play' | 'recon'
 export type LawHighlight = { closed: boolean; text: string; tooltip?: string }
-type Restriction = { type: MapLaw; fine?: number; scope?: string }
+// `from` marks a signed law that takes effect later.
+type Restriction = { type: MapLaw; fine?: number; scope?: string; from?: string }
 export type LawCodes = Record<string, Restriction[]>
 
 export function lawScopeText(law: ClaimLaw) {
@@ -40,7 +41,8 @@ export function readLawSelection(scope: LawScope, saved: string | null): MapLaw[
 
 // A faction can publish its code separately from its claims. Only the signed
 // schedule determines what applies today, even while an amendment is pending.
-export function activeLawCodes(treaties: PublicTreaty[], now: number): LawCodes {
+// Later entries in that schedule follow the current laws, tagged with `from`.
+export function lawCodes(treaties: PublicTreaty[], now: number): LawCodes {
   const codes: LawCodes = {}
   for (const t of treaties) {
     if (t.status !== 'active' || t.declaration_type !== 'proclamation' || t.parties.length !== 1) continue
@@ -48,22 +50,35 @@ export function activeLawCodes(treaties: PublicTreaty[], now: number): LawCodes 
     const schedule = t.clauses.find(c => c.type === 'law_code')?.law_schedule
     if (!schedule) continue
     const active = new Map<string, Restriction & { start: number }>()
+    const upcoming: Restriction[] = []
+    const ends = t.ends_at ? Date.parse(t.ends_at) : Infinity
     for (const law of schedule) {
-      if (!law.effective_at) continue
+      if (!law.effective_at || !Object.hasOwn(lawLabels, law.type)) continue
       const start = Date.parse(law.effective_at)
-      if (!Object.hasOwn(lawLabels, law.type) || !(start <= now)) continue
+      const restriction = { type: law.type as MapLaw, fine: law.fine, scope: lawScopeText(law) || undefined }
+      if (start > now && start < ends) upcoming.push({ ...restriction, from: law.effective_at })
+      if (!(start <= now)) continue
       // Aggression replaces murder, sometimes after 24 hours' notice.
       const key = law.type === 'aggression' ? 'murder' : law.type
-      if (start > (active.get(key)?.start ?? -Infinity)) {
-        active.set(key, { type: law.type as MapLaw, fine: law.fine, scope: lawScopeText(law) || undefined, start })
-      }
+      if (start > (active.get(key)?.start ?? -Infinity)) active.set(key, { ...restriction, start })
     }
-    if (active.size) codes[t.parties[0].faction_id] = Array.from(active.values(), ({ start, ...restriction }) => restriction)
+    upcoming.sort((x, y) => Date.parse(x.from!) - Date.parse(y.from!))
+    const laws = [...Array.from(active.values(), ({ start, ...restriction }) => restriction), ...upcoming]
+    if (laws.length) codes[t.parties[0].faction_id] = laws
   }
   return codes
 }
 
 export type LawSystem = { id: string; claims?: FactionClaim[] }
+
+const lawLabel = (law: Restriction) => lawLabels[law.type] + (law.fine ? ' (' + law.fine.toLocaleString('en-US') + ' cr)' : '')
+const claimName = (claim: FactionClaim) => claim.faction_tag ? `[${claim.faction_tag}]` : claim.faction_name
+
+// The system panel lists every published law, current and upcoming, whatever the filter.
+export function systemLaws(claims: FactionClaim[] | undefined, codes: LawCodes) {
+  return (claims ?? []).flatMap(claim => (codes[claim.faction_id] ?? []).map(law => claimName(claim) + ' ' +
+    [lawLabel(law), law.scope, law.from && 'From ' + formatDateTime(law.from)].filter(Boolean).join(' · ')))
+}
 
 // A marker describes published restrictions, never a particular pilot's rights.
 export function matchLawSystems(systems: LawSystem[], codes: LawCodes, selected: MapLaw[], visible?: (id: string) => boolean) {
@@ -76,12 +91,12 @@ export function matchLawSystems(systems: LawSystem[], codes: LawCodes, selected:
     const counts: string[] = []
     let closed = false
     for (const claim of system.claims) {
-      const terms = codes[claim.faction_id]?.filter(law =>
-        selected.includes(law.type) || (law.type === 'aggression' && selected.includes('murder')))
+      const terms = codes[claim.faction_id]?.filter(law => !law.from &&
+        (selected.includes(law.type) || (law.type === 'aggression' && selected.includes('murder'))))
       if (!terms?.length) continue
       closed ||= terms.some(law => law.type === 'entry')
-      const labels = terms.map(law => lawLabels[law.type] + (law.fine ? ' (' + law.fine.toLocaleString('en-US') + ' cr)' : ''))
-      const name = claim.faction_tag ? `[${claim.faction_tag}]` : claim.faction_name
+      const labels = terms.map(lawLabel)
+      const name = claimName(claim)
       const details = terms.map((law, i) => law.scope ? labels[i] + ' · ' + law.scope : labels[i])
       lines.push(`${name} ${details.join(', ')}`)
       summaries.push(`${name} ${labels.join(', ')}`)
