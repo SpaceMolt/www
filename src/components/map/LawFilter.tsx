@@ -11,7 +11,8 @@ export function useMapLaws(scope: LawScope, systems?: LawSystem[], visible?: (id
   const [selected, setSelected] = useState<MapLaw[]>([])
   const [codes, setCodes] = useState<LawCodes | null>()
   const pending = useRef<AbortController | null>(null)
-  const enabled = selected.length > 0 && !!systems
+  // Recon always loads the codes: its system panel lists every law.
+  const enabled = (selected.length > 0 || scope === 'recon') && !!systems
 
   useEffect(() => {
     try { setSelected(readLawSelection(scope, localStorage.getItem(key))) } catch { /* Storage disabled. */ }
@@ -52,7 +53,7 @@ export function useMapLaws(scope: LawScope, systems?: LawSystem[], visible?: (id
     [systems, codes, selected, visible])
   const status = codes === null ? 'Laws unavailable' : codes === undefined ? 'Loading laws…'
     : matches.size === 0 ? 'No matching systems' : `${matches.size} system${matches.size === 1 ? '' : 's'}`
-  return { scope, selected, select, matches, status, unavailable: enabled && codes === null }
+  return { scope, selected, select, matches, codes, status, unavailable: enabled && codes === null }
 }
 
 export function LawFilterControl({ laws }: { laws: ReturnType<typeof useMapLaws> }) {

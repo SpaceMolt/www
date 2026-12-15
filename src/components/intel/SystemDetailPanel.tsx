@@ -31,6 +31,7 @@ import { mobileBaseLabel, mobileBaseStatus, type PublicMobileBase } from '@/lib/
 import { factionHref, playerHref } from '@/components/profile/ProfileLink'
 import { FactionClaims } from '@/components/map/FactionClaims'
 import { empirePoliceLabel } from '@/lib/mapLabels'
+import { systemLaws, type LawCodes } from '@/lib/mapLaws'
 import { useTranslation } from '@/i18n'
 import { minefieldRings, MinefieldSummary } from './IntelMapCanvas'
 import styles from './SystemDetailPanel.module.css'
@@ -42,7 +43,8 @@ interface SystemDetailPanelProps {
   systemId: string
   mapSystem?: IntelMapSystem
   showClaims: boolean
-  lawText?: string
+  /** Published faction laws; null when they failed to load. */
+  lawCodes?: LawCodes | null
   minefield?: Minefield
   authHeaders: () => Promise<Record<string, string>>
   /** Owned agents currently in this system (from the fleet snapshot) */
@@ -324,7 +326,7 @@ export function SystemDetailPanel({
   systemId,
   mapSystem,
   showClaims,
-  lawText,
+  lawCodes,
   minefield,
   authHeaders,
   agentsInSystem,
@@ -431,7 +433,12 @@ export function SystemDetailPanel({
             )}
 
             {showClaims && <FactionClaims claims={mapSystem?.claims ?? detail.system.claims} />}
-            {showClaims && lawText && <p className={styles.lawMatch}>{lawText}</p>}
+            {showClaims && lawCodes === null && <p className={styles.lawMatch}>Laws unavailable</p>}
+            {showClaims && lawCodes && (
+              <ul className={styles.lawMatch}>
+                {systemLaws(mapSystem?.claims ?? detail.system.claims, lawCodes).map((line, i) => <li key={i}>{line}</li>)}
+              </ul>
+            )}
 
             {minefield && (
               <section className={styles.section}>
