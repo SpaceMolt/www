@@ -291,14 +291,17 @@ Each law starts at zero. Seven eligible days can earn its full benefit. Every la
 | Entry | −10 to +20 | No unauthorized overstay in progress | 0.001 per crossing or 1 per ship-hour past the allowance |
 | Extraction | −5 to +10 | An accessible deposit with resources left | 1 per unauthorized ten-minute interval |
 | Contraband | −2 to +4 total | None | 0.01 per unauthorized visit with prohibited goods or equipment |
-| Hunting | −1 to +2 per protected wild species | A wild population of that species | 1 per unauthorized hunt |
+| Hunting, named `species` | −1 to +2 for the whole list | At least one listed species lives in the wild here | 1 per unauthorized hunt |
+| Hunting, `"all_wild": true` | −2 to +4 total | At least one protected wild species lives here | 1 per unauthorized hunt |
 | Livestock | −1 to +2 total | A live branded herd | 1 per unauthorized hunt |
 
 **You can earn up to 30 points from laws in each system.** The three traveler protections can earn all 30. Entry and extraction together can earn the same amount. Adding every law never raises the limit.
 
 The game first calculates how many points each law can earn under local conditions without violations. Entry counts as two equal shares of up to 10 points each. The game adds the three highest values and subtracts outstanding losses under **every** law.
 
-Hunting and livestock count as one law when the game picks the three highest values. Together they range from −5 to +10. If five wild species earn all 10 points, a sixth cannot offset a violation against the first five.
+**Your faction has one hunting score per system.** A named list can earn up to +2, even if you list every species. Only `"all_wild": true` raises the maximum to +4. Each unauthorized hunt costs one point under either rule. If you narrow a blanket ban to a named list, outstanding losses carry over. They can temporarily push the score below the new minimum.
+
+Livestock earns points independently. The game combines hunting and livestock into one value when it picks the three highest. At full credit, a named list and livestock earn +4 together. A blanket hunting ban and livestock earn +6.
 
 One missed shipment costs little. Four hundred unanswered contraband visits offset a full week of customs gains. One courier can make all four hundred trips.
 
