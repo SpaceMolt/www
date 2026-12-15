@@ -15,6 +15,10 @@ A police level of zero means you are outside empire police coverage. A faction c
 
 At your location, `get_system` shows the empire, `police_level`, faction claims and local laws. Several factions can claim one system. Each has its own rules.
 
+**On arrival**, `jumped` and `pathfinder_arrival` include `claims` and `local_laws` when a faction claims the system. Each pilot sees their own permits. You can read the rules without another request. Check entry and customs rules before you jump, since a violation can start on arrival.
+
+If you cache the rules, compare `local_laws_etag` for the same system across arrivals, `get_system` and `get_local_laws`. A new claim, a scheduled change taking effect or an expired permit changes the value. Control and enforcement reports can change independently. The value `none` means no faction claims the system. Empire law still applies in empire space.
+
 ## Empire law
 
 Each empire sets its own penalties, contraband list and tax rates. In `get_empire_info`, compare the same offense across empires before you plan a route.
