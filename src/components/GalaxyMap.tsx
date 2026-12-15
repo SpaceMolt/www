@@ -27,7 +27,7 @@ import { layoutMobileBaseMarkers, mobileBaseColor, mobileBaseMarkerAt } from './
 import { drawGateLanes, type MapGate } from '@/lib/gateLanes'
 import { FRONTIER_COLOR } from '@/lib/frontier'
 import { createTerritoryLayer } from '@/lib/territory'
-import { drawSystemLabel, showMapTooltip, type LabelBox } from '@/lib/mapLabels'
+import { drawSystemLabel, empirePoliceLabel, showMapTooltip, type LabelBox } from '@/lib/mapLabels'
 import { claimSummary, readClaims, type FactionClaim } from '@/lib/factionClaims'
 import { FactionClaims } from './map/FactionClaims'
 import { TerritoryToggle, useTerritoryPreference } from './map/TerritoryToggle'
@@ -1284,7 +1284,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         if (system.empire) tags.push(EMPIRE_NAMES[system.empire] || system.empire)
         if (system.is_stronghold) tags.push('Pirate Stronghold')
         if (stateRef.current.territory) {
-          if (system.empire && system.police_level !== undefined) tags.push(`Police level ${system.police_level}`)
+          if (system.empire && system.police_level !== undefined) tags.push(empirePoliceLabel(system.police_level))
           if (system.claims?.length) tags.push(claimSummary(system.claims))
         }
         const law = stateRef.current.lawMatches.get(system.id)
@@ -1761,14 +1761,14 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
 
           if (data.security_status) {
             const secTag = document.createElement('span')
-            const secLower = data.security_status.toLowerCase()
+            const status = empirePoliceLabel(system.police_level, data.security_status)
             let tagClass = `${styles.poiPanelTag} ${styles.poiPanelTagSecurity}`
-            if (secLower === 'lawless')
+            if (status === 'No empire patrols')
               tagClass = `${styles.poiPanelTag} ${styles.poiPanelTagSecurityLawless}`
-            else if (secLower === 'frontier')
+            else if (status === 'Frontier')
               tagClass = `${styles.poiPanelTag} ${styles.poiPanelTagSecurityFrontier}`
             secTag.className = tagClass
-            secTag.textContent = data.security_status
+            secTag.textContent = status
             poiPanelTagsRef.current.appendChild(secTag)
           }
 

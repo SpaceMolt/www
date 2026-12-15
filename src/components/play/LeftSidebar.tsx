@@ -37,6 +37,7 @@ import {
   useShip,
 } from '@/lib/spacemolt'
 import { FactionClaims } from '@/components/map/FactionClaims'
+import { empirePoliceLabel } from '@/lib/mapLabels'
 import { usePlay } from './PlayProvider'
 import { ProgressBar } from './ProgressBar'
 import { transitDestination, useTransitClock } from './TravelProgress'
@@ -632,9 +633,9 @@ export function LeftSidebar({ pilotMap, galaxyRef, exploreSystem, exploreLaw, on
                 {system.empire && (
                   <span className={styles.metaTag}>{system.empire}</span>
                 )}
-                <span className={styles.metaTag}>
-                  {system.security_status || `Sec ${system.police_level}`}
-                </span>
+                {(system.security_status || system.police_level != null) && (
+                  <span className={styles.metaTag}>{empirePoliceLabel(system.police_level, system.security_status)}</span>
+                )}
                 {isDocked && (
                   <span className={styles.dockedBadge}>Docked</span>
                 )}
@@ -1068,7 +1069,9 @@ export function LeftSidebar({ pilotMap, galaxyRef, exploreSystem, exploreLaw, on
                   <Database size={10} /> Faction Intel
                 </div>
                 <div className={styles.intelMeta}>
-                  <span className={styles.metaTag}>Sec {selectedSystemIntel.police_level}</span>
+                  {selectedSystemIntel.police_level != null && (
+                    <span className={styles.metaTag}>{empirePoliceLabel(selectedSystemIntel.police_level)}</span>
+                  )}
                   {selectedSystemIntel.empire && (
                     <span className={styles.metaTag}>{selectedSystemIntel.empire}</span>
                   )}

@@ -3,7 +3,7 @@ import styles from './Territory.module.css'
 export function TerritoryLegend({ inline = false, hasClaims = false }: { inline?: boolean; hasClaims?: boolean }) {
   return (
     <div className={inline ? styles.inline : styles.legend}>
-      Police level
+      Empire police
       <div className={styles.scale}>
         {[30, 55, 80, 100].map(level => (
           <span key={level}>

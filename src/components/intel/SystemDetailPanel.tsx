@@ -12,6 +12,7 @@ import {
   Radar,
   ScanEye,
   Shield,
+  ShieldOff,
   Users,
   X,
 } from 'lucide-react'
@@ -29,6 +30,7 @@ import { titleCase } from '@/lib/format'
 import { mobileBaseLabel, mobileBaseStatus, type PublicMobileBase } from '@/lib/mobileBases'
 import { factionHref, playerHref } from '@/components/profile/ProfileLink'
 import { FactionClaims } from '@/components/map/FactionClaims'
+import { empirePoliceLabel } from '@/lib/mapLabels'
 import { useTranslation } from '@/i18n'
 import { minefieldRings, MinefieldSummary } from './IntelMapCanvas'
 import styles from './SystemDetailPanel.module.css'
@@ -189,7 +191,7 @@ function PoiRow({ poi, mobileBase }: { poi: IntelSystemPoi; mobileBase?: PublicM
             {poi.station_condition && (
               <span className={styles.stationCondition}>{poi.station_condition}</span>
             )}
-            {/* A player faction's station sits in lawless space and has no empire,
+            {/* A player faction's station has no empire,
                 so the owner is the only thing that identifies it. */}
             {poi.station_faction_name ? (
               <span
@@ -382,8 +384,8 @@ export function SystemDetailPanel({
           )}
           {detail?.system.police_level !== undefined && (
             <div className={styles.panelPolice}>
-              <Shield size={11} />
-              Police level {detail.system.police_level}
+              {detail.system.police_level ? <Shield size={11} /> : <ShieldOff size={11} />}
+              {empirePoliceLabel(detail.system.police_level)}
             </div>
           )}
           {detail?.system.description && (

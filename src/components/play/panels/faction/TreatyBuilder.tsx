@@ -24,6 +24,14 @@ const grantorLabel = (g: Grantor, many: boolean) => (g === 'both' && many ? 'All
 
 const territorialGrant = (type: ClauseType) => type === 'acknowledge_claim' || type === 'territorial_access'
 
+function grantorPicker(c: ClauseDraft, others: string[]) {
+  const many = others.length > 1
+  const choices = ['us', ...(many ? others : ['them'])]
+  if (CLAUSES[c.type].grantor !== 'required') choices.push('both')
+  const value = many && c.grantor === 'them' ? others[0] : c.grantor
+  return { choices, value, missing: !choices.includes(value) }
+}
+
 const PRICE_LABELS: Partial<Record<ClauseType, string>> = {
   facility_building: 'Rent per cycle',
   facility_use: 'Price per run',
@@ -72,12 +80,17 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
   const reasonOnly = declarationType === 'embargo'
   // Every other party: the treaty's, or the target and the extra targets typed; an amendment adds its invitees.
   const others = [...(parties.length || proclamation ? parties : [targetId].filter(Boolean)), ...splitList(draft.others)]
-  // A two-party grant has exactly one possible recipient. Derive it for
-  // display and submission without overwriting a multi-party selection.
+  // A removed grantor must never become the remaining party. Keep the
+  // original choices in the draft while the user edits the party list.
   const clauses = others.length > 1 ? draft.clauses : draft.clauses.map(c => {
-    if (!territorialGrant(c.type)) return c
-    return c.grantor === 'us' ? { ...c, recipients: others[0] ?? '' } : { ...c, grantor: 'them', recipients: usId }
+    const grantor = c.grantor === others[0] ? 'them' : c.grantor
+    if (grantor !== 'us' && grantor !== 'them') return c
+    // Only territorial terms require an explicit recipient in a two-party treaty.
+    const recipients = territorialGrant(c.type) ? (grantor === 'us' ? others[0] ?? '' : usId) : ''
+    return { ...c, grantor, recipients }
   })
+  const missingGrantor = !grantOnly && !proclamation && clauses.some(c =>
+    CLAUSES[c.type].grantor !== 'none' && grantorPicker(c, others).missing)
   const solo = proclamation && others.length === 0
   const types = CLAUSE_TYPES.filter(t => {
     if (t === 'claim') return solo
@@ -192,7 +205,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
       {errors.length > 0 && <ul className={styles.errors} role="alert">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
       <div className={fp.formActions}>
         <ActionButton label={{ propose: 'Propose Treaty', counter: 'Send Counter', grant: 'Declare Grant', proclamation: 'Proclaim', amend: declarationType ? 'Save Changes' : 'Propose Amendment' }[mode]} icon={<Send size={12} />}
-          onClick={submit} loading={busy} size="sm" />
+          onClick={submit} disabled={missingGrantor} loading={busy} size="sm" />
         <ActionButton label="Cancel" icon={<X size={12} />} onClick={onCancel} variant="secondary" size="sm" />
       </div>
     </div>
@@ -220,8 +233,7 @@ function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirSt
   const spec = CLAUSES[c.type]
   const many = others.length > 1
   const directed = territorialGrant(c.type)
-  const theirs: Grantor[] = many ? others : ['them']
-  const grantors: Grantor[] = spec.grantor === 'required' ? ['us', ...theirs] : ['us', ...theirs, 'both']
+  const grantor = grantorPicker(c, others)
   const show = (field: ClauseField) => showsField(c, field)
   const listId = `treaty-their-stations-${index}`
 
@@ -230,8 +242,10 @@ function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirSt
       <div className={styles.clauseHead}>
         <span>{index + 1}. {spec.label}</span>
         {!oneSided && spec.grantor !== 'none' && (
-          <select className={fp.roleSelect} aria-label="Grantor" value={many && c.grantor === 'them' ? others[0] : c.grantor} onChange={e => onChange({ grantor: e.target.value })}>
-            {grantors.map((g) => <option key={g} value={g}>{grantorLabel(g, many)}</option>)}
+          <select className={fp.roleSelect} aria-label="Grantor" value={grantor.value}
+            onChange={e => onChange(e.target.value === 'both' ? { grantor: 'both', recipients: '' } : { grantor: e.target.value })}>
+            {grantor.missing && <option disabled value={grantor.value}>{grantor.value} · Choose a grantor</option>}
+            {grantor.choices.map((g) => <option key={g} value={g}>{grantorLabel(g, many)}</option>)}
           </select>
         )}
         <button className={shared.iconBtn} onClick={onRemove} title="Remove clause" aria-label={`Remove clause ${index + 1}`} type="button">

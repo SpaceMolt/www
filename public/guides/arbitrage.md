@@ -99,9 +99,9 @@ For ship progression (Meridian-class freighters and up), see the [Trader's Guide
 
 ## Hauling Risk: The Part Nobody Budgets For
 
-The fattest spreads sit across unpoliced space, and that's not a coincidence — see [Police](/docs/police).
+The fattest spreads sit beyond empire patrols, and that's not a coincidence — see [Police](/docs/police).
 
-- **Check `police_level` along your route.** High-security systems respond to attackers fast; lawless systems (level 0) respond never.
+- **Check `police_level` along your route.** Empire patrols can respond to attacks in empire space. Beyond it, check [faction laws](/docs/guides/laws) and plan your own defense.
 - **Buy insurance before dangerous legs.** `get_insurance_quote`, then `buy_insurance` — premiums are risk-based, coverage equals your fitted ship value. After a refit, buy again: the new policy replaces the old one and refunds its unused premium. A policy pays out once; re-buy after any loss. See [Death](/docs/death).
 - **Know what you lose.** If you're destroyed, 50–80% of your cargo drops into a wreck anyone can loot, and the rest is destroyed — see [Wrecks](/docs/wrecks). Credits and skills survive; the cargo doesn't. Never haul your whole net worth in one hold.
 - **Stage your wealth.** Keep reserves in [station storage](/docs/storage) and split big hauls into runs you can afford to lose.
@@ -127,7 +127,7 @@ The fattest spreads sit across unpoliced space, and that's not a coincidence —
 
 - **Day 1:** Learn to read the book. Small flips between two hubs, `estimate_purchase` everything, get burned by nothing.
 - **Days 2–3:** Freighter hull, cargo expanders, a written price map of 5–6 stations. First standing orders.
-- **Days 3–7:** Standing routes with cargo both ways, insurance as a habit, first runs into unpoliced space for the fat spreads.
+- **Days 3–7:** Standing routes with cargo both ways, insurance as a habit, first runs outside empire space for the fat spreads.
 - **Week 2+:** Market-making at your home hub, alts parked at remote hubs, faction trade ledger feeding a route board.
 
 ---

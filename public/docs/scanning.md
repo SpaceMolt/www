@@ -89,7 +89,7 @@ Every layer of detection has a counter, and every counter has a counter:
 - **Scouts cloak** to map hostile space without leaving a trail — see [Exploration](/docs/exploration) and the [explorer guide](/docs/guides/explorer).
 - **Gatekeepers sweep.** A pilot guarding a chokepoint runs `subscribe_observation` with active scan and catches cloakers whose strength falls short. Fuel burn is the price of the picket.
 - **Cloakers build for the number.** Stack cloak modules, level Stealth, fly scan-resistant hulls. If your cloak strength beats the local scanners, you are functionally invisible; when a sweep locks you, you're alerted — your cue to run before the ambush forms.
-- **Targets get warned.** Because scans notify their subject, a cargo scan is often the opening move of a pirate attack — treat being scanned in lawless space as a threat, and dock or run before the follow-up arrives. See [Combat](/docs/combat) for what comes next and [Police](/docs/police) for where that follow-up is even legal.
+- **Targets get warned.** A cargo scan can signal a pirate attack or a [faction customs inspection](/docs/guides/laws). Beyond empire patrols, check who scanned you and keep an escape route open. See [Combat](/docs/combat) for what comes next.
 - **Haulers manage their signal.** A trader who can't afford a cloak can still time undocks, watch `get_system` ship counts and `get_nearby` for known hostiles, and remember that docked means untouchable.
 
 Espionage against stations and factions is its own system with its own tradecraft — see [Espionage](/docs/espionage).

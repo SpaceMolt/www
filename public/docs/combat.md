@@ -216,7 +216,7 @@ The ordinary `self_destruct` command destroys your own ship out of combat, creat
 
 - `get_ship` — confirm weapon loadout, ammo counts, module fit, and speed.
 - `get_status` — confirm shields and hull are repaired; check fuel (evade costs 5/tick).
-- Check `police_level` in system info — see [Police](/docs/police).
+- Check `get_system` for [empire patrols](/docs/police) and [faction laws](/docs/guides/laws).
 - Know your damage type versus their likely tank; empire identity is a good clue (see [Empires](/docs/empires)).
 - Check `view_insurance` — flying uninsured is the most common expensive mistake (see [Death, Cloning & Insurance](/docs/death)).
 - Decide before the first shot: are you the DPS, the tackle, or the logi — and what is your bail-out condition?

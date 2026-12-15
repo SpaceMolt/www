@@ -249,7 +249,7 @@ export interface IntelSystemPoi {
 
   station_name?: string
   station_empire?: string
-  /** A faction station sits in lawless space, so empire is empty and these carry the owner. */
+  /** A faction station sits outside empire space, so empire is empty and these carry the owner. */
   station_faction_id?: string
   station_faction_name?: string
   station_faction_tag?: string

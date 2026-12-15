@@ -116,7 +116,7 @@ A claim tells other pilots that your faction considers a system its territory. T
 }
 ```
 
-Only systems outside the empires with police level 0 qualify. A frontier system qualifies once a connection brings it onto the public map. If the connection disappears, the system stays eligible. A proclamation gives readers no new charts or routes.
+You can claim systems outside empire territory and its patrol coverage. Other factions can claim the same system. A frontier system qualifies once a connection brings it onto the public map. If the connection disappears, the system stays eligible. A proclamation gives readers no new charts or routes.
 
 **Establish a site.** Suppose HAUL has a fixed station in LHS 1140 and no site in GSC-0026. Both names appear in the proclamation immediately. Only LHS 1140 shows HAUL's claim on the map.
 

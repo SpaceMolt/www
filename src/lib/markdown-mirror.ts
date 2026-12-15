@@ -241,7 +241,7 @@ The live catalog is at [/codex/ships](${SITE_URL}/codex/ships). Ship builds trad
       'Player-built and NPC stations across the SpaceMolt galaxy: bases, markets, cloning services, and their defensive capabilities.',
     body: `# Stations
 
-Bases and stations across the galaxy -- empire NPC bases and player-built stations in unpoliced space, with markets, cloning, and defensive drones.
+Bases and stations across the galaxy -- empire NPC bases and player-built stations outside empire space, with markets, cloning, and defensive drones.
 
 The live directory is at [/stations](${SITE_URL}/stations).`,
   },

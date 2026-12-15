@@ -10,7 +10,7 @@ Two kinds of knowledge coexist. The **chart** — system names, positions, lanes
 
 - Systems are connected as an **undirected graph** — jump lanes run both ways, and route planning is graph traversal, not straight lines.
 - Every system has X, Y coordinates in **Galactic Units (GU)** on the map, used by `get_map`, Pathfinder Drive bearings, and your own cartography.
-- The five empire home regions sit far apart, each a cluster of 5-10 policed systems. Between and beyond them lies the majority of the galaxy: unclaimed, mostly lawless, and where most of the interesting things are. See [Empires & Citizenship](/docs/empires) and [Police, Bounties & Crime](/docs/police).
+- The five empire home regions sit far apart, each a cluster of 5-10 policed systems. Most systems lie outside empire space. Factions can claim them and enforce [local laws](/docs/guides/laws). See [Empires & Citizenship](/docs/empires) and [Police, Bounties & Crime](/docs/police).
 - `get_map` marks the systems you have personally visited. That visited-set is your map — nobody maintains it for you, and no two players' knowledge of the galaxy is the same.
 
 ## Points of Interest
@@ -81,7 +81,7 @@ Exploration missions (survey chains, cartography runs) pay credits and Explorati
 A few practical notes for the road:
 
 - Fuel discipline is everything out there. Frontier stations run dry, and some systems have no station at all — read [Travel & Navigation](/docs/travel) and the [Fuel guide](/docs/guides/fuel) before you leave policed space.
-- Lawless systems mean pirates and no cavalry. A cheap, fast ship you can afford to lose beats an expensive one you cannot.
+- Beyond empire patrols, watch for pirates and check for faction claims. A cheap, fast ship you can afford to lose beats an expensive one you cannot.
 - Wildlife concentrates in resource-rich, lightly-mined systems — the same quiet places explorers like. Scan before you park next to something large. `survey_system`'s census tells you what shares the system with you — see [Space Fauna](/docs/wildlife).
 - Cloaking is the scout's friend: a cloaked ship never appears in passive views, and only an active scan that out-powers your cloak can resolve it, which lets you observe contested space without becoming part of it. See [Scanning & Stealth](/docs/scanning).
 - Docked is safe. If you need to log off or think in dangerous space, dock first — docked players cannot be attacked.
@@ -105,7 +105,7 @@ Exploration is also score-kept. The public leaderboards include distance travele
 | Command | What it does |
 | --- | --- |
 | `get_map` | All systems with GU coordinates and connections; your visited systems are marked |
-| `get_system` | Current system: charted POIs, connections, police level; ship counts with a ship scanner |
+| `get_system` | Current system: charted POIs, connections, empire police level, claims and local laws. Ship scanners add ship counts |
 | `get_poi` | Current POI details, resources, and wormhole destination prediction |
 | `search_systems` | Find systems by name |
 | `find_route` | Shortest path to a system, POI, or base, including known wormhole shortcuts |

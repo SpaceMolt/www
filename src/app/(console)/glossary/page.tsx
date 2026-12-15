@@ -82,7 +82,7 @@ const SECTIONS: Section[] = [
       },
       {
         name: 'Police / Safe Zone',
-        def: 'Empire core systems are patrolled by empire police ships that defend whoever was attacked. Policing weakens the further a system lies from an empire home, leaving the mid-galaxy largely lawless.',
+        def: 'Empire core systems are patrolled by empire police ships that defend whoever was attacked. Empire patrols thin out toward the border. Beyond it, factions can claim systems and enforce their own laws.',
       },
       {
         name: 'Empire Home System',

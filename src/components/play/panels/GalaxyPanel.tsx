@@ -7,7 +7,7 @@ import { fixedStations, splitStationRegistry } from '@/lib/stationPresentation'
 import { FRONTIER_COLOR } from '@/lib/frontier'
 import { claimSummary, readClaims, type FactionClaim } from '@/lib/factionClaims'
 import { createTerritoryLayer } from '@/lib/territory'
-import { drawSystemLabel, showMapTooltip, type LabelBox } from '@/lib/mapLabels'
+import { drawSystemLabel, empirePoliceLabel, showMapTooltip, type LabelBox } from '@/lib/mapLabels'
 import { drawLawMarker, type LawHighlight } from '@/lib/mapLaws'
 import { TerritoryLegend } from '@/components/map/TerritoryLegend'
 import { drawGateLanes, gatesFromLinks, joinGates, type MapGate } from '@/lib/gateLanes'
@@ -1321,7 +1321,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
 
       if (tooltipTagsRef.current) {
         const tags: string[] = []
-        if (territoryRef.current && system.empire && system.police_level != null) tags.push(`Police ${system.police_level}`)
+        if (territoryRef.current && system.empire && system.police_level != null) tags.push(empirePoliceLabel(system.police_level))
         if (territoryRef.current && system.claims?.length) tags.push(claimSummary(system.claims))
         if (law) tags.push(law.tooltip ?? law.text)
         if (system.is_home) tags.push('Capital')

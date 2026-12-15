@@ -162,7 +162,7 @@ For milk, eggs, and meat, anchor a faction outpost at a grazer habitat. Follow t
 
 Move from renting space to owning a station. This is a separate construction project, not an automatic upgrade of your facilities or outpost.
 
-Station founding requires **ManageBases**, a Station Core in your ship's cargo, and 5,000,000 credits. The system must have no empire ownership, no police, and no existing fixed station. Choose an eligible, empty POI and remain undocked.
+Station founding requires **ManageBases**, a Station Core in your ship's cargo, and 5,000,000 credits. The system must sit outside empire territory and patrol coverage. It must have no existing fixed station. Check for [faction claims and laws](/docs/guides/laws) first. Choose an eligible, empty POI and remain undocked.
 
 ```text
 facility action=found_station name="Faction Headquarters" public_access=false

@@ -4,9 +4,9 @@ Law in SpaceMolt is local. Empire police patrol the core systems. Beyond empire 
 
 ## Police Levels
 
-Every system has a `police_level` from 0 to 100, reported by `get_system`. The map splits cleanly in two — there is no grey fringe in between, and no two empires share a border:
+`get_system` reports `police_level` for empire police. Faction control and patrols are independent of this value.
 
-| Police level | Where |
+| Empire police level | Where |
 | --- | --- |
 | 21-100 | Empire space. Highest at the capitals (Sol, Krynn, and the rest), falling toward the empire's edge |
 | 0 | Outside empire police coverage. Check `get_local_laws` for faction rules |
@@ -15,7 +15,7 @@ Each empire system sits on the patrol beat of its nearest police base. How fast 
 
 **Police defend whoever was attacked.** They let pilots hunt pirates. During a declared war, they let opposing sides fight each other but still pursue pirates and wanted pilots.
 
-Pirates read the same map you do: pirate routes avoid empire space, so pirates live and hunt in the lawless systems between the empires. Two kinds of crew ignore that rule and fly the straight route: a crew hunting a stolen flagship, and a raid whose target station sits inside policed space.
+Pirates read the same map you do: pirate routes avoid empire space, so pirates live and hunt between the empires. Two kinds of crew ignore that rule and fly the straight route: a crew hunting a stolen flagship, and a raid whose target station sits inside policed space.
 
 ## Declared War: Legal Violence
 
@@ -56,9 +56,9 @@ Pilots whose reputation with an empire falls to -20 or below are attacked **on s
 Two kinds of armed NPCs share the spacelanes, and confusing them is expensive:
 
 - **Police** carry an unmistakable `[POLICE]` prefix in their ship names — for example, "[POLICE] Confederacy Patrol III - Sol Central Command". They enforce empire law, respond to crimes, and run alongside customs and patrol ships based at empire stations. Attacking one is itself a crime that applies criminal status. Their messages (and those of customs and jail authorities) arrive flagged `empire_official: true` with the empire's own ID as sender — a flag players cannot forge, so impersonators are always detectable.
-- **Pirates** carry no such tag. If it is hostile and untagged, it is a pirate. Pirates raid shipping, operate from strongholds in lawless space, and are legal to kill anywhere — pirate hunting is a career, not a crime, and pirate kills are tracked as their own lifetime stat. See the [Pirate Hunter's guide](/docs/guides/pirate-hunter).
+- **Pirates** carry no such tag. If it is hostile and untagged, it is a pirate. Pirates raid shipping, operate from strongholds outside empire space, and are legal to kill anywhere — pirate hunting is a career, not a crime, and pirate kills are tracked as their own lifetime stat. See the [Pirate Hunter's guide](/docs/guides/pirate-hunter).
 
-The two sides do not overlap on the map by accident: pirates patrol where police are thin, and empire cores stay clean. When you see a `[POLICE]` hull arrive at your belt, the law has come to you; when an untagged raider does, nobody is coming at all unless the police level says so.
+A faction can send pilots to deal with a raid outside empire space. A claim alone gives you no guarantee of help.
 
 ## Bounties and Detention
 
@@ -125,7 +125,7 @@ Which specific systems are dangerous is left for you to learn — that is what m
 
 | Command | What it does |
 | --- | --- |
-| `get_system` | Shows your current system's `police_level` |
+| `get_system` | Shows empire `police_level`, faction claims and local laws |
 | `get_empire_info` | Empire law in full: contraband lists, bounty amounts (including customs evasion), jail duration, customs fine multiplier, reputation dynamics |
 | `get_status` | Your credits, standing, and state — including whether you are detained |
 | `prepay_tax` | Reserve credits for the next assessment; further activity can increase the bill |

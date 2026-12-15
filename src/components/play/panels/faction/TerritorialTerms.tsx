@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import { lawLabels, type MapLaw } from '@/lib/mapLaws'
 import { useCatalog } from '@/lib/spacemolt'
 import { territorialRights } from '@/lib/treaties'
@@ -112,7 +113,7 @@ function Scope({ law, permit, change }: ScopeProps) {
 
 function CustomsScope({ law, change }: ScopeProps) {
   const { data: catalog, error } = useCatalog()
-  const mines = mineItemIDs(catalog?.items ?? [])
+  const mines = useMemo(() => mineItemIDs(catalog?.items ?? []), [catalog])
   const addMines = () => change({ cargo: [...new Set([...splitList(law.cargo), ...mines])].join(', ') })
   return (
     <>

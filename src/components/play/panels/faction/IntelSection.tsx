@@ -12,6 +12,7 @@ import type {
   TreatyPartyInfo,
 } from '@spacemolt/lib'
 import { useAccountStore, useCommandMutation, useCommandQuery, useLocationState, useSystem } from '@/lib/spacemolt'
+import { empirePoliceLabel } from '@/lib/mapLabels'
 import { usePlay } from '../../PlayProvider'
 import { ActionButton } from '../../ActionButton'
 import { ConfirmAction, Loading, shared, useAction } from '../../shared'
@@ -160,7 +161,7 @@ export function IntelSection({ sources }: { sources: { system: IntelSource[]; tr
                   <div key={entry.system_id} className={fp.intelItem}>
                     <span className={fp.intelSystemName}>{entry.name || entry.system_id}</span>
                     {entry.submitter_name && <span className={fp.intelMeta}>by {entry.submitter_name}</span>}
-                    {entry.name && entry.police_level != null && <span className={fp.intelMeta}>police: {entry.police_level}</span>}
+                    {entry.name && entry.police_level != null && <span className={fp.intelMeta}>{empirePoliceLabel(entry.police_level)}</span>}
                     {entry.pois && <span className={fp.intelMeta}>{entry.pois.length} POIs{!entry.name && ' with readings'}</span>}
                   </div>
                 ))}

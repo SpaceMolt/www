@@ -149,8 +149,8 @@ The asymmetry is deliberate and it is the single most useful thing to remember a
 | `facility action=faction_build` | `manage_facilities` | Yes | Faction Storage here first, for everything except the first storage facility itself |
 | `facility action=faction_upgrade` / `faction_dismantle` | `manage_facilities` | Yes | The facility being changed, here |
 | `facility action=faction_list` / `faction_owned` | — | `faction_list` yes, `faction_owned` no | — |
-| `build_base` | `manage_bases` | **Undocked** | Station Core in cargo, lawless system, and the founding fee |
-| `build_outpost` | `manage_bases` | **Undocked** | Outpost Kit in cargo, lawless system, and the founding fee |
+| `build_base` | `manage_bases` | **Undocked** | Station Core in cargo, system outside empire space, and the founding fee |
+| `build_outpost` | `manage_bases` | **Undocked** | Outpost Kit in cargo, system outside empire space, and the founding fee |
 | `station action=info` | — | Yes, at your faction's own station | — |
 | Every other `station` action | `manage_bases` | Yes, at your faction's own station | — |
 | `faction_rooms` / `faction_visit_room` | — (`officer_room_access` for `officers` rooms) | Yes | Faction Commons here |
@@ -336,7 +336,7 @@ An `embargo` declaration does the opposite: your stations and gates refuse the t
 
 ## Part 7 — Faction Stations and Outposts
 
-Your faction can found its own bases, but only in **lawless space**: a system with no controlling empire and zero police. Nobody will defend you out there.
+Your faction can found bases only **outside empire territory and patrol coverage**. Other factions can already claim the system and enforce [local laws](/docs/guides/laws).
 
 | | Station (`build_base`) | Outpost (`build_outpost`) |
 |---|---|---|
@@ -492,5 +492,5 @@ Each of these is a real error code with one concrete fix.
 - **Use `faction_edit` at your faction’s Admin Office.** `manage_roles` covers the description, charter and colors. `manage_bases` covers the unpaid fine policy.
 - **Deposits are open, withdrawals are gated, everything is logged.**
 - **Empire police let war opponents fight.** Other factions can still enforce their own laws. Only a signed treaty with an `end_war` clause ends it.
-- **Stations and outposts only go up in lawless space**, undocked, with `manage_bases` and the right component in cargo.
+- **Stations and outposts only go up outside empire space**, undocked, with `manage_bases` and the right component in cargo.
 - Pull this guide up in-game any time with `get_guide guide="factions"`.

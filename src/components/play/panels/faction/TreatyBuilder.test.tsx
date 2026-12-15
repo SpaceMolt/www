@@ -4,12 +4,12 @@ import * as bindings from '@/lib/spacemolt'
 import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
 import { emptyDraft, lawDraft, newClause, type ClauseDraft } from './treaties'
 
-function editor(mode: BuilderMode, clauses: ClauseDraft[] = [], others = '') {
+function editor(mode: BuilderMode, clauses: ClauseDraft[] = [], others = '', parties = mode === 'counter' || mode === 'amend' ? ['BETA'] : []) {
   try {
     spyOn(bindings, 'useStations').mockReturnValue({ data: [], error: null })
     spyOn(bindings, 'useCatalog').mockReturnValue({ data: { items: [{ id: 'marker_mines', effect: { mine: {} } }] }, error: null })
     return renderToStaticMarkup(<TreatyBuilder mode={mode} initial={emptyDraft({ clauses, others })}
-      usId="alpha" usName="Alpha" target="Beta" targetId="beta" parties={mode === 'counter' ? ['BETA'] : []} onTarget={() => {}} wars={[]} busy={false}
+      usId="alpha" usName="Alpha" target="Beta" targetId="beta" parties={parties} onTarget={() => {}} wars={[]} busy={false}
       onSubmit={() => {}} onCancel={() => {}} />)
   } finally {
     mock.restore()
@@ -43,6 +43,38 @@ test('two-party territorial terms follow the current target and grantor while ex
   const group = editor('propose', terms, 'old-target')
   expect(group).toMatch(/Recipients · [^<]*<\/span><input[^>]*value="old-target"/)
   expect(group).not.toContain('readOnly')
+})
+
+for (const others of ['DELT', '']) {
+  test(`a removed grantor stays visible and blocks submission with ${others ? 'three' : 'two'} parties`, () => {
+    for (const type of ['territorial_access', 'acknowledge_claim', 'tribute', 'docking'] as const) {
+      const clause = newClause(type, { grantor: 'GAMM', recipients: 'alpha', systems: 'rift', credits: '5' })
+      const html = editor('propose', [clause], others)
+      const picker = html.match(/<select[^>]*aria-label="Grantor"[^>]*>.*?<\/select>/)?.[0] ?? ''
+      expect(picker).toMatch(/<option[^>]*selected[^>]*>[^<]*GAMM[^<]*<\/option>/)
+      expect(picker).toContain('Choose a grantor')
+      const submit = html.match(/<button[^>]*>(?:(?!<\/button>).)*Propose Treaty<\/button>/)?.[0] ?? ''
+      expect(submit).toMatch(/^<button[^>]*disabled/)
+    }
+  })
+}
+
+test('an explicit grantor can stay by ID on a proposal or by tag on an existing treaty', () => {
+  const term = newClause('territorial_access', { grantor: 'beta', recipients: 'alpha' })
+  const pair = editor('propose', [term])
+  expect(pair).toMatch(/<option value="them" selected[^>]*>They give/)
+  expect(pair).toMatch(/readOnly[^>]*value="alpha"/)
+  const grant = { ...term, grantor: 'GAMM', recipients: 'alpha, BETA' }
+  for (const html of [
+    editor('propose', [grant], 'GAMM'),
+    editor('amend', [grant], 'GAMM'),
+    editor('counter', [grant], '', ['BETA', 'GAMM']),
+  ]) {
+    expect(html).toMatch(/<option value="GAMM" selected[^>]*>GAMM gives/)
+    expect(html).toContain('value="alpha, BETA"')
+    expect(html).not.toContain('Choose a grantor')
+    expect(html).not.toMatch(/<button[^>]*disabled/)
+  }
 })
 
 test('a fleet restriction accepts zero and the permit carries no gun limit or system field', () => {

@@ -6,7 +6,7 @@ An empire can collect a bounty when you dock. A faction can send you a fine and 
 
 ## Before you jump
 
-A police level of zero means you are outside empire police coverage. A faction can still claim the system, close the border and post a patrol.
+`police_level` measures empire patrols alone. Outside empire space, a faction can claim a system, close the border and post its own patrols.
 
 1. Run `find_route`. Check `local_laws` on each step, including systems you only plan to cross. The field is absent for uncharted and unclaimed systems. An uncharted system can still have entry restrictions.
 2. For a charted system, run `get_local_laws` with its name or ID in `system_id`. Omit `system_id` to check your current system.
