@@ -295,7 +295,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
 function TreatyView({ treaty }: { treaty: TreatyInfo }) {
   const label = (id: string) => [...treaty.parties, ...(treaty.invited ?? [])].find((p) => p.faction_id === id)?.label ?? id
   const to = (c: TreatyInfo['clauses'][number]) => (c.recipients ?? []).length ? ` to ${(c.recipients ?? []).map(label).join(', ')}` : ''
-  const all = treaty.parties.length > 2 ? 'All' : 'Both'
+  const all = treaty.parties.length === 1 ? treaty.parties[0].label : treaty.parties.length > 2 ? 'All' : 'Both'
   return (
     <>
       {treaty.rendered_text && (
@@ -317,7 +317,7 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
                 <td>{i + 1}</td>
                 <td>{titleCase(c.type)}</td>
                 <td>{c.grantor ? `${label(c.grantor)}${to(c)}` : all}</td>
-                <td>{clauseTerms(c) || '-'}</td>
+                <td>{clauseTerms(c, label) || '-'}</td>
               </tr>
             ))}
           </tbody>
@@ -329,9 +329,10 @@ function TreatyView({ treaty }: { treaty: TreatyInfo }) {
             Open amendment v{treaty.amendment.version} from {label(treaty.amendment.proposed_by)}: {treaty.amendment.name} ·{' '}
             {treaty.amendment.keep_ends_at ? 'keeps the end date' : treaty.amendment.duration_days ? `${treaty.amendment.duration_days} days from acceptance` : 'indefinite'}
           </div>
-          {treaty.amendment.clauses.map((c, i) => (
-            <span key={i} className={styles.meta}>{i + 1}. {titleCase(c.type)} · {c.grantor ? `${label(c.grantor)}${to(c)}` : all}{clauseTerms(c) && ` · ${clauseTerms(c)}`}</span>
-          ))}
+          {treaty.amendment.clauses.map((c, i) => {
+            const terms = clauseTerms(c, label)
+            return <span key={i} className={styles.meta}>{i + 1}. {titleCase(c.type)} · {c.grantor ? `${label(c.grantor)}${to(c)}` : all}{terms && ` · ${terms}`}</span>
+          })}
         </div>
       )}
       {treaty.history && (

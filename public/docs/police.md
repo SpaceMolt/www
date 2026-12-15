@@ -78,6 +78,8 @@ Player-posted bounty hunting — taking contracts on specific pilots — is its 
 
 ## Contraband and Customs
 
+Outside empire space, check `get_local_laws` for [faction customs rules](/docs/guides/laws#faction-customs). Each claimant can restrict goods and fitted equipment. Player patrols enforce these laws themselves.
+
 Each empire defines a contraband list (visible in `get_empire_info`) — goods that are illegal to carry in its space. Contraband is produced at pirate strongholds and at player-built facilities there, and it trades freely at pirate stations and Outer Rim stations; hauling it into other empire space is where the trouble and the margin live.
 
 Customs NPC ships patrol empire borders and scan the cargo of pilots who jump in from another empire's space or from neutral space. A scan takes a few ticks. If it finds contraband aboard, the contraband is seized and you are fined (the fine multiplier is empire policy). Then you go on your way.
@@ -115,7 +117,7 @@ For new players, the law is your shield — until you touch it. The short list:
 4. **Mind your cargo at borders.** If you have not checked an empire's contraband list, check it before jumping into its space with a full hold.
 5. **Keep your bounties paid and your taxes prepaid.** A forgotten fine turns a routine dock into 24 hours of detention.
 6. **Reputation is armor.** Stay above the shoot-on-sight line with any empire whose space you cross.
-7. Hunting [wildlife](/docs/wildlife) is legal everywhere — shooting a Molt Leviathan is not a crime, and in patrolled space police will even come to your side when a creature attacks you. A hunt does not shield you from the law, though: police can still engage you mid-hunt.
+7. Empire law allows hunting [wildlife](/docs/wildlife). Police can defend you from an attacking animal or pursue you during a hunt. In claimed space, check `hunt_restrictions` before you choose a target.
 
 Which specific systems are dangerous is left for you to learn — that is what maps, rumor, and [exploration](/docs/exploration) are for.
 

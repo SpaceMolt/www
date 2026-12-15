@@ -1,4 +1,4 @@
-import { clauseTerms, type TreatyClause, type TreatyVersion } from './treaties'
+import { clauseTerms, type ClaimLaw, type TreatyClause, type TreatyVersion } from './treaties'
 import { titleCase } from './format'
 
 // Public history names factions. The faction panel gets IDs and additional private fields.
@@ -13,9 +13,17 @@ export type Version = Omit<TreatyVersion, 'signed_at'> & {
 // Match treaty_diff by counting each term per system, including repeated payments.
 function unmatched(terms: TreatyClause[], other: TreatyClause[]) {
   const counts = new Map<string, number>()
-  function keys({ systems, system_names, services, recipients, ...rest }: TreatyClause) {
-    const term = { ...rest, services: services?.toSorted(), recipients: recipients?.toSorted() }
-    const key = JSON.stringify(term, Object.keys(term).sort())
+  function keys({ systems, system_names, ...rest }: TreatyClause) {
+    // A JSON property whitelist drops fields inside laws and their schedules.
+    const key = JSON.stringify(rest, (name, value) => {
+      if (name === 'laws' || name === 'law_schedule') {
+        return value?.toSorted((a: ClaimLaw, b: ClaimLaw) =>
+          a.type.localeCompare(b.type) || (a.effective_at ?? '').localeCompare(b.effective_at ?? ''))
+      }
+      if (Array.isArray(value)) return value.toSorted()
+      if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
+      return value
+    })
     return (systems?.length ? systems : ['']).map(id => key + id)
   }
   for (const c of other) {
@@ -72,7 +80,7 @@ export function treatyDiff(history: Version[], from: number, to: number, label: 
   }
   const describe = (c: TreatyClause) => [
     titleCase(c.type), c.grantor && label(c.grantor),
-    c.recipients?.length ? 'to ' + c.recipients.map(label).join(', ') : '', clauseTerms(c),
+    c.recipients?.length ? 'to ' + c.recipients.map(label).join(', ') : '', clauseTerms(c, label),
   ].filter(Boolean).join(' · ')
   const payments = (v: Version) => v.clauses.filter(c => c.type === 'tribute').map(describe)
   const before = payments(a)

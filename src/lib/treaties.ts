@@ -4,6 +4,7 @@
 // whose parties are its authors.
 
 import { formatDate, formatNumber, titleCase } from '@/lib/format'
+import { lawLabels, lawScopeText, type MapLaw } from '@/lib/mapLaws'
 import { fetchJSON } from '@/lib/publicProfile'
 
 export interface TreatyParty {
@@ -14,7 +15,21 @@ export interface TreatyParty {
   label: string
 }
 
-export interface TreatyClause {
+export interface LicenseScope {
+  cargo?: string[]
+  fitted?: string[]
+  species?: string[]
+  brands?: string[]
+}
+
+export interface ClaimLaw extends LicenseScope {
+  type: string
+  fine?: number
+  all_wild?: boolean
+  effective_at?: string
+}
+
+export interface TreatyClause extends LicenseScope {
   type: string
   grantor?: string
   /** Parties that receive a granted term; absent is every party but the grantor. */
@@ -27,7 +42,8 @@ export interface TreatyClause {
   /** intel_sharing scope: resources, mines or both. */
   intel?: string
   right?: string
-  law_schedule?: { type: string; effective_at: string; fine?: number }[]
+  laws?: ClaimLaw[]
+  law_schedule?: ClaimLaw[]
   mode?: string
   price?: number
   fee_bps?: number
@@ -169,10 +185,22 @@ const territorialRights: Record<string, string> = {
   murder: 'High justice (attacks and killings)',
   piracy: 'Letters of marque and reprisal (forced stops, plunder and capture)',
   mine_placement: 'Mine placement',
+  contraband: 'Customs permit',
+  hunting: 'Hunting license',
+  livestock: 'Livestock license',
 }
 
-/** The clause's specifics as one line, for the clause table. */
-export function clauseTerms(c: TreatyClause): string {
+/** The clause table and version comparisons use the same terms. */
+export function clauseTerms(c: TreatyClause, label: (id: string) => string = id => id): string {
+  if (c.type === 'law_code') {
+    const laws = c.law_schedule?.length ? c.law_schedule : c.laws
+    return laws?.map(law => [
+      lawLabels[law.type as MapLaw] ?? titleCase(law.type),
+      lawScopeText(law),
+      law.fine ? `${formatNumber(law.fine)} cr` : 'No fine',
+      law.effective_at && 'From ' + law.effective_at.replace('T', ' ').replace(/Z$/, ' UTC'),
+    ].filter(Boolean).join(' · ')).join('\n') ?? ''
+  }
   return [
     c.systems?.map((id, i) => c.system_names?.[i] || id).join(', '),
     c.war_id && `war ${c.war_id}`,
@@ -180,6 +208,8 @@ export function clauseTerms(c: TreatyClause): string {
     c.gate_id && `gate ${c.gate_id}`,
     c.services?.length && `services: ${c.services.join(', ')}`,
     c.type === 'territorial_access' && c.right && (territorialRights[c.right] ?? c.right),
+    c.type === 'territorial_access' && lawScopeText(c),
+    c.brands?.length && 'Ranch owners · ' + c.brands.map(label).join(', ') + ' · Owner consent separate',
     c.type === 'chart_sharing' && 'System and POI charts, including hidden POI travel',
     c.type === 'intel_sharing' && `Readings only: ${!c.intel || c.intel === 'both' ? 'resources and mines' : c.intel}`,
     c.mode && `mode ${c.mode.replace(/_/g, ' ')}`,

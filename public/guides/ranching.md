@@ -92,6 +92,12 @@ facility {"action":"ranch_set_cull","cull_target":30}
 
 To stop culling, run `facility {"action":"ranch_set_cull","cull_target":0}`. As with status, include `facility_id` to select a specific ranch.
 
+## Protect the herd
+
+A claimant can protect every branded herd with a [livestock law](/docs/guides/laws#hunting-and-livestock). Your faction can still cull its own herd. A license to hunt the same species in the wild gives hunters no rights over your animals.
+
+If a pilot kills one of your branded animals, your faction learns who killed it. A claimant that does not own your herd gets no copy.
+
 ## Troubleshoot a quiet ranch
 
 | What you see in `ranch_status` | What to do |

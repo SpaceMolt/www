@@ -1200,7 +1200,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           const claims = vis === 'unknown' ? '' : claimSummary(system.claims)
           if (claims) tags.push(claims)
           const law = vis !== 'unknown' && lawMatchesRef.current.get(system.id)
-          if (law) tags.push(law.text)
+          if (law) tags.push(law.tooltip ?? law.text)
           if (layersRef.current.territory && vis !== 'unknown' && system.police_level !== undefined) {
             tags.push(`Police level ${system.police_level}`)
           }

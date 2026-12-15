@@ -146,10 +146,10 @@ export default async function TreatyPage({ params }: { params: Params }) {
                   <td data-label="#">{i + 1}</td>
                   <td data-label="Clause">{titleCase(c.type)}</td>
                   <td data-label="Grantor">
-                    {c.grantor ? partyLabel(treaty, c.grantor) : treaty.parties.length > 2 ? 'All' : 'Both'}
+                    {c.grantor ? partyLabel(treaty, c.grantor) : treaty.parties.length === 1 ? treaty.parties[0].label : treaty.parties.length > 2 ? 'All' : 'Both'}
                     {c.recipients?.length ? ` to ${c.recipients.map(r => partyLabel(treaty, r)).join(', ')}` : ''}
                   </td>
-                  <td data-label="Terms">{clauseTerms(c) || '—'}</td>
+                  <td data-label="Terms">{clauseTerms(c, id => partyLabel(treaty, id)) || '—'}</td>
                 </tr>
               ))}
             </tbody>

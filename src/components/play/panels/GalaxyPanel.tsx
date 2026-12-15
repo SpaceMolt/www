@@ -1323,7 +1323,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
         const tags: string[] = []
         if (territoryRef.current && system.empire && system.police_level != null) tags.push(`Police ${system.police_level}`)
         if (territoryRef.current && system.claims?.length) tags.push(claimSummary(system.claims))
-        if (law) tags.push(law.text)
+        if (law) tags.push(law.tooltip ?? law.text)
         if (system.is_home) tags.push('Capital')
         if (system.has_station) tags.push('Station')
         if (system.has_outpost) tags.push('Faction outpost')

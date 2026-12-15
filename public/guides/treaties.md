@@ -174,6 +174,20 @@ Every faction law supports a signed `territorial_access` clause. Name the claima
 - `murder` grants the **right of high justice**. It includes pursuit and covers killings under either combat law, even if the claimant switches laws.
 - `piracy` grants **letters of marque and reprisal** for forced holds, plunder and capture. A separate attack or killing still faces the local combat law.
 - `mine_placement` lets pilots lay mines.
+- `contraband` allows the listed `cargo`, `fitted` equipment or both. Use item IDs for goods and module type IDs for installed equipment. A spare module counts as cargo.
+- `hunting` allows hunts of the named wild `species`, even under a blanket ban. Each license must list species IDs.
+- `livestock` exempts pilots from the grantor's penalties for taking livestock from the ranch owners named in `brands`. Use faction IDs or tags. The owners keep their herds and can still object.
+
+Suppose ALPH lets BETA transport Marker Mines and hunt wild Glintfins. Include both clauses in the treaty.
+
+```json
+[
+  {"type":"territorial_access","grantor":"ALPH","recipients":["BETA"],"right":"contraband","cargo":["marker_mines"]},
+  {"type":"territorial_access","grantor":"ALPH","recipients":["BETA"],"right":"hunting","species":["glintfin"]}
+]
+```
+
+The cargo license covers Marker Mines in a sealed shipment or loaded aboard. It grants no rights over restricted equipment or mine placement. If ALPH protects herds, BETA still needs a livestock license to hunt a branded Glintfin.
 
 Only `entry` and `extraction` permit crossing a closed border. Suppose HAUL lets ORES enter to cross LHS 1140. ORES can also stay in any other system HAUL claims. A promise to stick to one route or leave promptly belongs in `free_text`. The parties enforce that promise.
 

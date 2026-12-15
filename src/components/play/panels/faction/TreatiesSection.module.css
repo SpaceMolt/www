@@ -52,6 +52,7 @@
 }
 
 .meta {
+  overflow-wrap: anywhere;
   font-family: var(--font-jetbrains), 'JetBrains Mono', monospace;
   font-size: 0.68rem;
   color: var(--chrome-silver);
@@ -109,6 +110,8 @@
 
 .table th,
 .table td {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
   padding: 0.2rem 0.35rem;
   text-align: left;
   vertical-align: top;
