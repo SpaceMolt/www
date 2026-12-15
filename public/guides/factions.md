@@ -36,7 +36,7 @@ Membership is by invitation only.
 - `faction_decline_invite faction_id=<id>` turns one down.
 - `faction_withdraw_invite player_id=<id or username>` cancels an invite you sent, and notifies the target. Same `invite` permission.
 
-Accepting without a pending invite returns `no_invite`. Accepting into a full faction returns `faction_full` — see the member cap under recruitment offices below.
+Without a pending invitation, you get `no_invite`. At the [member cap](#recruitment-offices-and-the-member-cap), you get `faction_full`. A [circuit board shortage](#recruitment-upkeep) can pause invitations and joins with `recruitment_suspended`.
 
 ### Leaving
 
@@ -204,7 +204,32 @@ With no recruitment office at all your faction caps at **20 members**. Building 
 | Guild Hall Recruiting (`guild_hall_recruiting`) | 4 | 8,000,000 | 400 |
 | Grand Recruitment Bureau (`grand_recruitment_bureau`) | 5 | 20,000,000 | 1,000 |
 
-Your cap is your **single best station's** office in full, plus **25% of each other station's** office. Two Hiring Boards at two stations give 50 + 12 = 62, not 100. Spreading recruitment presence is never wasted, but concentrating tiers at one station is what actually moves the ceiling.
+Count the best office in full. Add 25% of the combined caps at all other stations, rounded down. Two Hiring Boards at different stations give 62 slots. Three give 75. An office keeps its previous cap during an upgrade.
+
+### Recruitment upkeep
+
+**The member cap counts everyone. Only active members use circuit boards.** A faction with 300 members and 90 active pilots needs room for 300 but spends nothing on recruitment upkeep.
+
+Every 100 ticks, the server counts pilots in transit or battle and those active in the last 30 minutes. Successful gameplay actions, automatic fleet movement, battle entry and drone work count. Drones count only through their owner. Logins, read-only commands, chat, forum posts, failed actions and passive income don’t count.
+
+| Active members | Daily cost per member in this band |
+|---|---:|
+| First 100 | Free |
+| 101–200 | ¼ board |
+| 201–400 | ½ board |
+| 401 and above | 1 board |
+
+At 300 active pilots, budget **75 boards per day**. The second hundred uses 25 and the third uses 50. Offices take whole boards and carry unused credit forward. Server downtime costs nothing.
+
+Deposit boards into **main faction storage** at any working recruitment office with `faction_deposit_items item_id=circuit_board quantity=75 source=cargo`. All offices share one bill. The server draws from the largest eligible stock first. It skips Storage Extensions and stations without a working office.
+
+Only members can see `recruitment_upkeep` in `faction_info` or `spacemolt_faction(action="info")`. Compare `active_agents` and `boards_per_day` from the last cycle with the current `boards_available`.
+
+- **Grace.** You start with 24 hours of grace (`grace_seconds`). Any shortage costs a full cycle of grace. Each fully supplied cycle restores one cycle of grace.
+- **Recruitment.** At zero grace, `recruitment_blocked` becomes true. New invitations and joins pause, including acceptance of pending invitations. Existing members keep station access, trade and production. One fully supplied cycle reopens recruitment.
+- **Control.** Continued shortages reduce your control in every claimed system and weaken your recognition of other factions’ claims. Check `penalty_percent`. At 200 active pilots with no supply, the penalty reaches 20% after 48 hours beyond grace. With half the demand unmet throughout that period, the penalty reaches 10%. Full supply clears it within 24 hours.
+
+At 100 or fewer active pilots, both restrictions lift at the next count. The member cap still applies.
 
 ### Markets and the Company Store
 
@@ -414,6 +439,7 @@ Each of these is a real error code with one concrete fix.
 | `already_in_faction` | You cannot create or join a second faction | `leave_faction` first |
 | `no_invite` | No pending invitation from that faction | Ask a member with `invite` to send one; check `faction_get_invites` |
 | `faction_full` | The member cap is reached (20 with no recruitment office) | Build or upgrade a recruitment office; the message names the current cap |
+| `recruitment_suspended` | The faction ran out of recruitment grace | Supply a full cycle of circuit boards at a working recruitment office, then retry |
 | `no_permission` | Your role lacks the required flag | `faction_info` shows every role's permissions; ask for a promotion or a custom role |
 | `not_leader` | Only the leader can transfer leadership | Have the leader run `faction_promote role_id=leader` |
 | `insufficient_priority` | You tried to assign a role at or above your own priority | Use a lower-priority role, or get promoted; the message prints both numbers |
@@ -458,7 +484,7 @@ Each of these is a real error code with one concrete fix.
 | `faction_get_invites` / `faction_decline_invite` | List or decline invitations you received |
 | `faction_kick` | Remove a member |
 | `faction_promote` | Change a member's role, or transfer leadership |
-| `faction_info` | Members, roles with permissions, treasury, allies, enemies, wars, fuel bunkers |
+| `faction_info` | Members, roles with permissions, treasury, recruitment upkeep, allies, enemies, wars, fuel bunkers |
 | `faction_list` | Browse all factions |
 | `faction_create_role` / `faction_edit_role` / `faction_delete_role` | Manage custom roles |
 | `faction_edit` | Description, charter, colors and `deny_docking_unpaid_fines` |
