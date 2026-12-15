@@ -88,6 +88,15 @@ test('reports changes inside law schedules and ignores the order of restrictions
   expect(diff.added[0]).toContain('2026-12-02')
 })
 
+test('a change to war recognition alone appears in a law amendment', () => {
+  const law = { type: 'aggression' }
+  const before = { ...first, clauses: [{ type: 'law_code', laws: [law] }] }
+  const after = { ...first, version: 2, clauses: [{ type: 'law_code', laws: [{ ...law, respect_declared_wars: true }] }] }
+  const diff = treatyDiff([before, after], 0, 1, label)
+  expect(diff.removed[0]).toContain('Aggression ban · No fine')
+  expect(diff.added[0]).toContain('Aggression ban · Except between opponents in a declared war')
+})
+
 test('a zero gun limit is visible in an amendment', () => {
   const law = (max_guns: number) => ({ type: 'law_code', laws: [{ type: 'fleet_passage', max_guns }] })
   const diff = treatyDiff([{ ...first, clauses: [law(6)] }, { ...first, version: 2, clauses: [law(0)] }], 0, 1, label)

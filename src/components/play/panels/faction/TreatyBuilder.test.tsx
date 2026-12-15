@@ -77,6 +77,18 @@ test('an explicit grantor can stay by ID on a proposal or by tag on an existing 
   }
 })
 
+test('only combat laws can recognize declared wars, and recognition defaults to off', () => {
+  for (const type of ['murder', 'aggression'] as const) {
+    const law = lawDraft(type)
+    const render = () => editor('proclamation', [newClause('law_code', { laws: [law] })])
+    expect(render()).toMatch(/<input type="checkbox"\/>Respect declared wars/)
+    law.respect_declared_wars = true
+    expect(render()).toMatch(/<input type="checkbox" checked=""\/>Respect declared wars/)
+    expect(editor('propose', [newClause('territorial_access', { permit: law })])).not.toContain('Respect declared wars')
+  }
+  expect(editor('proclamation', [newClause('law_code', { laws: [lawDraft('piracy')] })])).not.toContain('Respect declared wars')
+})
+
 test('a fleet restriction accepts zero and the permit carries no gun limit or system field', () => {
   const fleet = { ...lawDraft('fleet_passage'), max_guns: '0' }
   const law = editor('proclamation', [newClause('law_code', { laws: [fleet, lawDraft('contraband')] })])

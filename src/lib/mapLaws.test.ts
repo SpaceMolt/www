@@ -32,6 +32,17 @@ describe('public faction laws', () => {
     expect(marker(tomorrow)?.text).toContain('0 guns per jump')
   })
 
+  it('shows a war exception on the map until the stricter law takes effect', () => {
+    const combat = { ...code, clauses: [{ type: 'law_code', law_schedule: [
+      { type: 'murder', respect_declared_wars: true, effective_at: signed },
+      { type: 'murder', effective_at: tomorrow },
+    ] }] }
+    const text = (at: string) => matchLawSystems([{ id: 'here', claims: [a] }],
+      activeLawCodes([combat], Date.parse(at)), ['murder']).get('here')?.text
+    expect(text(signed)).toBe('[AAA] Murder ban · Except between opponents in a declared war')
+    expect(text(tomorrow)).toBe('[AAA] Murder ban')
+  })
+
   it('applies the signed schedule at the effective time, including changes to fines and combat scope', () => {
     expect(activeLawCodes([code], Date.parse(signed) - 1)).toEqual({})
     expect(activeLawCodes([code], Date.parse(signed))).toEqual({ a: [

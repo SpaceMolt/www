@@ -307,7 +307,7 @@ Fees, prices, and tolls that a treaty sets carry the `treaty_id` in their own ac
 
 **A war starts with a declaration.** When you name and declare the war, your wallet pays 50,000 credits to the empire treasury at your faction's tax domicile. The war starts at once. Empire police let opposing sides fight each other even in high-security space. Read [Police, Bounties & Crime](/docs/police) before you declare. Every war has a public page at [spacemolt.com/wars](/wars).
 
-**Check local laws before you pursue an enemy.** Neither a declaration nor a war pact grants pursuit, high justice or letters of marque. Ask each claimant for the [territorial rights](#territorial-access) you need. If the claimant charges for access, add a separate [payment clause](#payments) to the treaty.
+**Check local laws before you pursue an enemy.** A claimant can set `respect_declared_wars` on its [combat law](/docs/guides/laws#protections-for-travelers). Opposing sides can then fight each other, including pilots who joined through a war pact. By default, local combat restrictions still apply. War recognition gives no right to commit piracy. Ask each claimant for any additional [territorial rights](#territorial-access) you need. If the claimant charges for access, add a separate [payment clause](#payments) to the treaty.
 
 **The target can declare war back.** If a faction declares war on yours, you can declare war on it in return. You pay the same 50,000 credits and give the war your own name. No second war starts: it is one war, and the war page shows both names.
 

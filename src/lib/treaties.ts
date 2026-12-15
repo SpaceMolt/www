@@ -25,6 +25,7 @@ export interface LicenseScope {
 export interface ClaimLaw extends LicenseScope {
   type: string
   fine?: number
+  respect_declared_wars?: boolean
   all_wild?: boolean
   max_guns?: number
   effective_at?: string

@@ -122,6 +122,16 @@ describe('territorial terms', () => {
     expect(validateDraft(draft)).toHaveLength(2)
   })
 
+  it('preserves war recognition when editing a combat law and omits it when turned off', () => {
+    for (const type of ['aggression', 'murder']) {
+      const clauses = [{ type: 'law_code', laws: [{ type, fine: 500, respect_declared_wars: true }] }]
+      const draft = draftFromTreaty(treaty({ clauses }), ids.us)
+      expect(draftTerms(draft, ids).clauses).toEqual(clauses)
+      draft.clauses[0].laws[0].respect_declared_wars = false
+      expect(draftTerms(draft, ids).clauses).toEqual([{ type: 'law_code', laws: [{ type, fine: 500 }] }])
+    }
+  })
+
   it('rejects duplicate codes and conflicting laws, missing scopes and unsafe numbers', () => {
     const one = code(lawDraft('entry'))
     expect(validateDraft({ ...one, clauses: [...one.clauses, ...one.clauses] }, solo)).toHaveLength(1)

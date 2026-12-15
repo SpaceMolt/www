@@ -69,6 +69,7 @@ export const LAW_TYPES = Object.keys(lawLabels) as MapLaw[]
 export function lawDraft(type: MapLaw, law?: ClaimLaw) {
   return {
     type, fine: law?.fine?.toString() ?? '', max_guns: law?.max_guns?.toString() ?? '',
+    respect_declared_wars: law?.respect_declared_wars ?? false,
     cargo: law?.cargo?.join(', ') ?? '', fitted: law?.fitted?.join(', ') ?? '',
     species: law?.species?.join(', ') ?? '', all_wild: law?.all_wild ?? false, brands: law?.brands?.join(', ') ?? '',
   }
@@ -244,6 +245,7 @@ function scopeParams(l: LawDraft, permit: boolean) {
   if (l.type === 'hunting') return !permit && l.all_wild ? { all_wild: true } : { species: splitList(l.species) }
   if (l.type === 'livestock' && permit) return { brands: splitList(l.brands) }
   if (l.type === 'fleet_passage' && !permit) return { max_guns: Number(l.max_guns) }
+  if (!permit && (l.type === 'murder' || l.type === 'aggression') && l.respect_declared_wars) return { respect_declared_wars: true }
   return {}
 }
 

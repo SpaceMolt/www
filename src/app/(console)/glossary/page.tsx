@@ -82,7 +82,7 @@ const SECTIONS: Section[] = [
       },
       {
         name: 'Police / Safe Zone',
-        def: 'Empire core systems are patrolled by empire police ships that defend whoever was attacked. Empire patrols thin out toward the border. Beyond it, factions can claim systems and enforce their own laws.',
+        def: 'Empire police defend pilots against unlawful attacks. Opponents in a declared war can fight each other. Patrols thin out toward the border. Beyond it, each claimant decides whether its combat law recognizes declared wars.',
       },
       {
         name: 'Empire Home System',

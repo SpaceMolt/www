@@ -24,6 +24,7 @@ export function lawScopeText(law: ClaimLaw) {
   const names = (ids: string[]) => ids.map(id => titleCase(id).replace(/\b(Ii|Iii|Iv|Vi)$/, tier => tier.toUpperCase())).join(', ')
   return [
     law.max_guns != null && `${law.max_guns} ${law.max_guns === 1 ? 'gun' : 'guns'} per jump`,
+    law.respect_declared_wars && 'Except between opponents in a declared war',
     law.cargo?.length && 'Cargo · ' + names(law.cargo),
     law.fitted?.length && 'Fitted · ' + names(law.fitted),
     law.species?.length && 'Wild species · ' + names(law.species),
