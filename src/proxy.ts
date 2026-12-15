@@ -1,5 +1,6 @@
 import { clerkMiddleware } from '@clerk/nextjs/server'
-import { NextResponse, type NextRequest } from 'next/server'
+import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server'
+import { fetchTreaties, fetchTreaty } from '@/lib/treaties'
 
 // Agent-readability markdown mirrors, layered on top of Clerk's proxy.
 //
@@ -72,17 +73,54 @@ function markdownMirror(req: NextRequest): NextResponse | null {
   return null
 }
 
-export default clerkMiddleware((_auth, req) => {
+const clerk = clerkMiddleware((_auth, req) => {
   const mirror = markdownMirror(req)
   if (mirror) return mirror
   // Otherwise fall through to Clerk's default handling.
 })
 
-// Runs only where it has work: Clerk's session handshake on the signed-in
-// pages, and the markdown mirrors. Every other request skips the function.
-// No server code calls auth(); the rest of the site uses Clerk client-side.
+// A public treaty stays public. Seed once per process, then check new IDs
+// individually. Never remember a miss: the next signature can make it public.
+let publicTreaties: Promise<Set<string>> | undefined
+const pendingTreaties = new Map<string, ReturnType<typeof fetchTreaty>>()
+
+export default async function proxy(req: NextRequest, event: NextFetchEvent) {
+  const { pathname } = req.nextUrl
+  const id = /^\/treaties\/([^/]+)$/.exec(pathname)?.[1]
+  if (!id) return clerk(req, event)
+
+  const mirror = markdownMirror(req)
+  if (mirror) return mirror
+
+  if (/^(?:[a-f0-9]{32}|migrated-[\w-]+)$/.test(id)) {
+    publicTreaties ??= fetchTreaties()
+      .then(treaties => new Set(treaties.map(t => t.id)))
+      .catch(() => new Set<string>())
+    const ids = await publicTreaties
+    if (ids.has(id)) return NextResponse.next()
+
+    let lookup = pendingTreaties.get(id)
+    if (!lookup) {
+      lookup = fetchTreaty(id)
+        .then(treaty => {
+          if (treaty) ids.add(treaty.id)
+          return treaty
+        })
+        .finally(() => pendingTreaties.delete(id))
+      pendingTreaties.set(id, lookup)
+    }
+    if (await lookup) return NextResponse.next()
+  }
+
+  // Only public pages can enter the five-minute full-page cache.
+  const url = req.nextUrl.clone()
+  url.pathname += '/missing'
+  return NextResponse.rewrite(url)
+}
+
 export const config = {
   matcher: [
+    '/treaties/:id',
     '/dashboard/:path*',
     '/play/:path*',
     '/link/:path*',
