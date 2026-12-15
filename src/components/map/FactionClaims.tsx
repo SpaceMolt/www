@@ -15,6 +15,9 @@ export function FactionClaims({ claims }: { claims: unknown }) {
             {faction.faction_tag ? `[${faction.faction_tag}]` : ''}
           </span>{' '}{faction.faction_name}
           {faction.control !== undefined && ` · Control ${faction.control}/100`}
+          {faction.construction_restricted && (
+            <> · <a href="/docs/guides/treaties#station-construction" target="_blank" rel="noopener" title="Read about station construction permits">Foreign stations need a permit</a></>
+          )}
           {faction.treaty_id && (
             <>
               {' · '}

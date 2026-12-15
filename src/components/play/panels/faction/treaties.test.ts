@@ -122,6 +122,34 @@ describe('territorial terms', () => {
     expect(validateDraft(draft)).toHaveLength(2)
   })
 
+  it('keeps an objection separate from the parties and only accepts it on a solo proclamation', () => {
+    const objection = { type: 'object_claim', claimant: 'f_other', systems: ['rift', 'blackthorn'] }
+    const draft = draftFromTreaty(treaty({ clauses: [objection] }), ids.us)
+    const options = { ...solo, author: [ids.us, 'US'] }
+    expect(validateDraft(draft, options)).toEqual([])
+    expect(draftTerms(draft, ids).clauses).toEqual([objection])
+    expect(validateDraft(draft, { ...solo, parties: 2 })).toHaveLength(1)
+    expect(validateDraft(draft)).toHaveLength(1)
+    for (const claimant of ['', 'X, Y', ids.us, 'us']) {
+      draft.clauses[0].claimant = claimant
+      expect(validateDraft(draft, options)).toHaveLength(1)
+    }
+    draft.clauses[0] = newClause('object_claim', { claimant: 'X' })
+    expect(validateDraft(draft, options)).toHaveLength(1)
+  })
+
+  it('requires explicit recipients, one grantor and eligible systems for construction permits', () => {
+    const permit = newClause('construction_permit', { systems: 'Rift, LHS 1140', recipients: 'BETA' })
+    const draft = emptyDraft({ clauses: [permit] })
+    expect(validateDraft(draft)).toEqual([])
+    expect(draftTerms(draft, ids).clauses).toEqual([{ type: 'construction_permit', grantor: ids.us, recipients: ['BETA'], systems: ['Rift', 'LHS 1140'] }])
+    for (const change of [{ systems: '' }, { grantor: 'both' }, { recipients: '' }]) {
+      expect(validateDraft(emptyDraft({ clauses: [{ ...permit, ...change }] }))).toHaveLength(1)
+    }
+    expect(validateDraft(draft, solo)).toHaveLength(1)
+    expect(validateDraft(draft, { grantOnly: true })).toHaveLength(1)
+  })
+
   it('preserves war recognition when editing a combat law and omits it when turned off', () => {
     for (const type of ['aggression', 'murder']) {
       const clauses = [{ type: 'law_code', laws: [{ type, fine: 500, respect_declared_wars: true }] }]
@@ -168,6 +196,7 @@ describe('territorial terms', () => {
       clauses: [
         { type: 'acknowledge_claim', grantor: 'f_b', recipients: ['f_us'], systems: ['rift'] },
         { type: 'territorial_access', grantor: 'f_c', recipients: ['f_us', 'f_b'], right: 'fleet_passage' },
+        { type: 'construction_permit', grantor: 'f_c', recipients: ['f_us', 'f_b'], systems: ['rift'] },
       ],
     })
     const draft = draftFromTreaty(t, ids.us)
@@ -175,8 +204,9 @@ describe('territorial terms', () => {
     expect(draftTerms(draft, ids).clauses).toEqual([
       { type: 'acknowledge_claim', grantor: 'BETA', recipients: ['US'], systems: ['rift'] },
       { type: 'territorial_access', grantor: 'GAMM', recipients: ['US', 'BETA'], right: 'fleet_passage' },
+      { type: 'construction_permit', grantor: 'GAMM', recipients: ['US', 'BETA'], systems: ['rift'] },
     ])
-    expect(validateDraft(draft, { grantOnly: true })).toHaveLength(2)
+    expect(validateDraft(draft, { grantOnly: true })).toHaveLength(3)
     draft.clauses[0].recipients = 'US, GAMM'
     draft.clauses[1].recipients = ''
     expect(validateDraft(draft)).toHaveLength(2)

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Flag, Tent, Loader2 } from 'lucide-react'
+import { Flag, Tent, Loader2, RefreshCw } from 'lucide-react'
 import { useAccountStore, useCargo, useCommandMutation, useCommandQuery, useLocationState } from '@/lib/spacemolt'
 import { ConfirmAction, Credits, Loading, shared, useAction } from '../../shared'
 import fac from '../facilities/facilities.module.css'
@@ -10,10 +10,6 @@ import { Row } from './StationStatus'
 
 const STATION_CORE = 'station_core'
 const OUTPOST_KIT = 'outpost_kit'
-// ponytail: mirrors gameserver OutpostFoundingFee (outpost_founding.go); base_cost reports only the station fee.
-const OUTPOST_FEE = 100_000
-// base_cost judges station founding. These two reasons do not stop an outpost (outpost_founding.go).
-const STATION_ONLY_REASON = /only one station may be founded per system|need a Station Core/
 
 /**
  * Found a faction station (Station Core) or deploy an outpost (Outpost Kit) at
@@ -29,9 +25,9 @@ export function FoundingSection() {
   const hasCore = has(STATION_CORE)
   const hasKit = has(OUTPOST_KIT)
 
-  const { data: cost, loading } = useCommandQuery(
+  const { data: cost, loading, refetch } = useCommandQuery(
     async (account) => (await account.commands.spacemolt_facility.base_cost()).structuredContent,
-    [location?.poi_id],
+    [location?.poi_id, hasCore, hasKit],
     { enabled: hasCore || hasKit },
   )
 
@@ -41,7 +37,8 @@ export function FoundingSection() {
   const { busy: running, run } = useAction()
   const busy = running !== null
 
-  const outpostOk = Boolean(cost && !cost.eligible_here && hasKit && STATION_ONLY_REASON.test(cost.reason ?? ''))
+  // Older servers and the pinned SDK lack this field. A station restriction never blocks an outpost.
+  const outpostSite = cost && 'outpost_site_eligible' in cost ? cost.outpost_site_eligible === true : undefined
   const canAct = name.trim() !== '' && !busy
 
   const found = async (kind: 'station' | 'outpost') => {
@@ -71,20 +68,19 @@ export function FoundingSection() {
     <>
       {cost && (
         <div className={fac.costBreakdown}>
-          <div className={fac.costRow}>
-            <span className={fac.costLabel}>This spot</span>
-            <span className={cost.eligible_here || outpostOk ? fac.materialOk : fac.materialMissing}>
-              {cost.eligible_here
-                ? `Eligible: ${location?.poi_name ?? 'current POI'}`
-                : outpostOk ? `Outpost eligible. Station: ${cost.reason}` : cost.reason ?? 'Not eligible'}
-            </span>
-          </div>
+          {hasCore && <Row label="Station" ok={cost.eligible_here}>{cost.eligible_here ? 'Eligible here' : cost.reason || 'Not eligible'}</Row>}
+          {hasKit && outpostSite !== undefined && (
+            <Row label="Outpost site" ok={outpostSite}>{outpostSite ? 'Available' : 'Unavailable'}</Row>
+          )}
           <Row label="Founding fee">
-            Station <Credits amount={cost.founding_fee} />, outpost <Credits amount={OUTPOST_FEE} /> (treasury first, then wallet)
+            Station <Credits amount={cost.founding_fee} />, outpost <Credits amount={cost.outpost_founding_fee} /> (treasury first, then wallet)
           </Row>
           <Row label="Station cap">{cost.max_per_faction} per faction</Row>
         </div>
       )}
+      {!confirm && <button className={shared.subtleBtn} onClick={refetch} disabled={loading || busy} type="button">
+        <RefreshCw size={11} /> Recheck site
+      </button>}
       {cost?.requirements && <div className={styles.hint}>{cost.requirements}</div>}
       <div className={styles.form}>
         <div className={styles.row}>
@@ -100,7 +96,7 @@ export function FoundingSection() {
           <ConfirmAction
             message={confirm === 'station'
               ? `Deploy your Station Core here as "${name.trim()}" for ${cost?.founding_fee.toLocaleString() ?? '?'} cr?`
-              : `Deploy your Outpost Kit here as "${name.trim()}" for ${OUTPOST_FEE.toLocaleString()} cr?`}
+              : `Deploy your Outpost Kit here as "${name.trim()}" for ${cost?.outpost_founding_fee.toLocaleString() ?? '?'} cr?`}
             confirmLabel="Deploy"
             variant="confirm"
             onConfirm={() => found(confirm)}
@@ -109,12 +105,12 @@ export function FoundingSection() {
         ) : (
           <div className={styles.row}>
             {hasCore && (
-              <button className={shared.confirmBtn} disabled={!canAct} onClick={() => setConfirm('station')} type="button">
+              <button className={shared.confirmBtn} disabled={!canAct || cost?.eligible_here === false} onClick={() => setConfirm('station')} type="button">
                 {busy ? <Loader2 size={11} className={shared.spinner} /> : <Flag size={11} />} Found Station
               </button>
             )}
             {hasKit && (
-              <button className={shared.actionBtn} disabled={!canAct} onClick={() => setConfirm('outpost')} type="button">
+              <button className={shared.actionBtn} disabled={!canAct || outpostSite === false} onClick={() => setConfirm('outpost')} type="button">
                 <Tent size={11} /> Deploy Outpost
               </button>
             )}

@@ -40,6 +40,17 @@ test('matches regrouped claims by ID and keeps only names of changed systems', (
   expect(diff.added).toEqual(['Claim · D'])
 })
 
+test('shows each changed claimant and only the systems added to a station permit', () => {
+  const permit = { type: 'construction_permit', grantor: 'a', recipients: ['b'], systems: ['Rift'] }
+  const objection = { type: 'object_claim', claimant: 'c', systems: ['Blackthorn'] }
+  const diff = treatyDiff([
+    { ...first, clauses: [permit, objection] },
+    { ...first, version: 2, clauses: [{ ...permit, systems: ['Rift', 'LHS 1140'] }, { ...objection, claimant: 'd' }] },
+  ], 0, 1, label)
+  expect(diff.removed).toEqual(['Claim Objection · Claimant c · Blackthorn'])
+  expect(diff.added).toEqual(['Construction Permit · a · to b · LHS 1140', 'Claim Objection · Claimant d · Blackthorn'])
+})
+
 test('nets accessions and departures and tracks a restarted term across kept dates', () => {
   const signed = { ...first, public: false, duration_days: 10 }
   const history = [

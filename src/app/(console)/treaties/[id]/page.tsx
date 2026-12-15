@@ -4,9 +4,10 @@ import { notFound } from 'next/navigation'
 import { CalendarClock, ListChecks, ScrollText } from 'lucide-react'
 import { FactionLink } from '@/components/profile/ProfileLink'
 import { TreatyComparison } from '@/components/TreatyComparison'
-import { formatDateTime, titleCase } from '@/lib/format'
+import { formatDateTime } from '@/lib/format'
 import { ASSETS_URL, SITE_URL } from '@/lib/links'
 import {
+  clauseLabel,
   clauseTerms,
   fetchTreaty,
   isOpen,
@@ -144,7 +145,7 @@ export default async function TreatyPage({ params }: { params: Params }) {
               {treaty.clauses.map((c, i) => (
                 <tr key={i}>
                   <td data-label="#">{i + 1}</td>
-                  <td data-label="Clause">{titleCase(c.type)}</td>
+                  <td data-label="Clause">{clauseLabel(c.type)}</td>
                   <td data-label="Grantor">
                     {c.grantor ? partyLabel(treaty, c.grantor) : treaty.parties.length === 1 ? treaty.parties[0].label : treaty.parties.length > 2 ? 'All' : 'Both'}
                     {c.recipients?.length ? ` to ${c.recipients.map(r => partyLabel(treaty, r)).join(', ')}` : ''}

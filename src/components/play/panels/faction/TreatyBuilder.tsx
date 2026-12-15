@@ -11,7 +11,7 @@ import fp from '../FactionPanel.module.css'
 import styles from './TreatiesSection.module.css'
 import {
   CLAUSES, CLAUSE_TYPES, INTEL_SCOPES, SAMPLES, SERVICES,
-  newClause, showsField, splitList, validateDraft, warId,
+  newClause, showsField, splitList, territorialGrant, validateDraft, warId,
   type ClauseDraft, type ClauseField, type ClauseType, type Grantor, type TreatyDraft,
 } from './treaties'
 
@@ -21,8 +21,6 @@ const GRANTOR_LABELS: Record<string, string> = { us: 'We give', them: 'They give
 
 /** The grantor picker's label: our words for us, them and both, else "[TAG] gives". */
 const grantorLabel = (g: Grantor, many: boolean) => (g === 'both' && many ? 'All give' : GRANTOR_LABELS[g] ?? `${g} gives`)
-
-const territorialGrant = (type: ClauseType) => type === 'acknowledge_claim' || type === 'territorial_access'
 
 function grantorPicker(c: ClauseDraft, others: string[]) {
   const many = others.length > 1
@@ -49,6 +47,7 @@ interface BuilderProps {
   initial: TreatyDraft
   usId: string
   usName: string
+  usTag: string
   /** For amendments and counters, the type of the original declaration. */
   declarationType?: string
   /** The terms amend a treaty in force: blank duration keeps its end date, and a public treaty stays public. */
@@ -66,7 +65,7 @@ interface BuilderProps {
 }
 
 /** The clause builder for propose, counter, grant, proclamation and amend. It checks the server's rules before sending. */
-export function TreatyBuilder({ mode, initial, usId, usName, declarationType, keepEnd = false, parties = [], target, targetId, onTarget, wars, busy, onSubmit, onCancel }: BuilderProps) {
+export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationType, keepEnd = false, parties = [], target, targetId, onTarget, wars, busy, onSubmit, onCancel }: BuilderProps) {
   const [draft, setDraft] = useState(initial)
   const [adding, setAdding] = useState<ClauseType>(mode === 'proclamation' || declarationType === 'proclamation' ? 'free_text' : 'docking')
   const [errors, setErrors] = useState<string[]>([])
@@ -93,7 +92,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
     CLAUSES[c.type].grantor !== 'none' && grantorPicker(c, others).missing)
   const solo = proclamation && others.length === 0
   const types = CLAUSE_TYPES.filter(t => {
-    if (t === 'claim') return solo
+    if (t === 'claim' || t === 'object_claim') return solo
     if (t === 'law_code') return solo && !draft.clauses.some(c => c.type === 'law_code')
     if (proclamation) return t === 'free_text'
     return !grantOnly || CLAUSES[t].grantable
@@ -110,7 +109,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
 
   const submit = () => {
     const terms = { ...draft, clauses }
-    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(terms, { grantOnly, proclamation, parties: others.length + 1 })]
+    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(terms, { grantOnly, proclamation, parties: others.length + 1, author: [usId, usTag] })]
     setErrors(found)
     if (found.length === 0) onSubmit(terms)
   }
@@ -172,7 +171,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, declarationType, ke
           </div>
           <div className={styles.inline}>
             {proclamation ? (
-              <span className={styles.meta}>Always public. Only a single author can claim systems or publish laws.</span>
+              <span className={styles.meta}>Always public. Only a single author can claim systems, object to claims or publish laws.</span>
             ) : (
               <label className={fp.checkLabel}>
                 <input type="checkbox" checked={draft.public} disabled={keepEnd && initial.public} onChange={(e) => set({ public: e.target.checked })} /> Public once signed
@@ -274,15 +273,19 @@ function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirSt
           <input className={fp.input} list={many ? 'treaty-factions' : undefined} readOnly={!many} placeholder={many ? undefined : 'Pick a target faction'} value={c.recipients} onChange={e => onChange({ recipients: e.target.value })} />
         </label>
       )}
-      {(c.type === 'claim' || c.type === 'acknowledge_claim') && (
+      {c.type === 'object_claim' && (
+        <label className={fp.field}>
+          <span className={styles.meta}>Claimant · one other faction tag or ID</span>
+          <input className={fp.input} list="treaty-factions" value={c.claimant} onChange={e => onChange({ claimant: e.target.value })} />
+        </label>
+      )}
+      {spec.systemHint && (
         <>
           <label className={fp.field}>
             <span className={styles.meta}>Systems · names or IDs, comma-separated</span>
             <textarea className={fp.textarea} rows={2} placeholder="Blackthorn, LHS 1140" value={c.systems} onChange={e => onChange({ systems: e.target.value })} />
           </label>
-          <span className={styles.meta}>{c.type === 'claim'
-            ? 'A claim needs an intact beacon, outpost or fixed station. Losing the last site suspends the claim.'
-            : 'Only public recognition strengthens control. Recognition grants no entry or extraction rights.'}</span>
+          <span className={styles.meta}>{spec.systemHint}</span>
         </>
       )}
       {c.type === 'law_code' && <LawCodeEditor laws={c.laws} onChange={laws => onChange({ laws })} />}

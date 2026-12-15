@@ -8,7 +8,7 @@ import type { ClaimLaw, TreatyClause } from '@/lib/treaties'
 type ProposeParams = Parameters<Commands['spacemolt_faction']['treaty_propose']>[0]
 export type TreatyTerms = Omit<ProposeParams, 'target_faction_id'>
 type ClauseParams = ProposeParams['clauses'][number]
-export type ClauseType = ClauseParams['type'] | 'chart_sharing' | 'claim' | 'law_code' | 'acknowledge_claim' | 'territorial_access'
+export type ClauseType = ClauseParams['type'] | 'chart_sharing' | 'claim' | 'law_code' | 'acknowledge_claim' | 'territorial_access' | 'object_claim' | 'construction_permit'
 type Service = NonNullable<ClauseParams['services']>[number]
 type Intel = NonNullable<ClauseParams['intel']>
 type Mode = NonNullable<ClauseParams['mode']>
@@ -26,14 +26,30 @@ interface ClauseSpec {
   /** A one-sided grant declaration may use it. */
   grantable: boolean
   modes?: Mode[]
+  /** Clauses with a system list display this guidance in the editor. */
+  systemHint?: string
 }
 
 export const CLAUSES: Record<ClauseType, ClauseSpec> = {
   non_aggression: { label: 'Non-aggression', fields: ['text'], grantor: 'any', grantable: false },
   free_text: { label: 'Free text', fields: ['text'], grantor: 'any', grantable: true },
-  claim: { label: 'Territorial claim', fields: [], grantor: 'none', grantable: false },
+  claim: {
+    label: 'Territorial claim', fields: [], grantor: 'none', grantable: false,
+    systemHint: 'A claim needs an intact beacon, outpost or fixed station. Losing the last site suspends the claim.',
+  },
+  object_claim: {
+    label: 'Object to a claim', fields: [], grantor: 'none', grantable: false,
+    systemHint: 'Spend diplomatic weight to contest another faction’s claim. You need no site or claim of your own. Public recognition of the same claim takes priority.',
+  },
   law_code: { label: 'Law code', fields: [], grantor: 'none', grantable: false },
-  acknowledge_claim: { label: 'Recognize a claim', fields: [], grantor: 'required', grantable: false },
+  acknowledge_claim: {
+    label: 'Recognize a claim', fields: [], grantor: 'required', grantable: false,
+    systemHint: 'Only public recognition strengthens control. Recognition grants no entry, extraction or construction rights.',
+  },
+  construction_permit: {
+    label: 'Station construction permit', fields: [], grantor: 'required', grantable: false,
+    systemHint: 'Let recipients found fixed stations in these systems while the treaty holds. This only lifts the grantor’s construction restriction. It grants no entry rights.',
+  },
   territorial_access: { label: 'Territorial access', fields: [], grantor: 'required', grantable: false },
   defense_pact: { label: 'Defense pact', fields: [], grantor: 'any', grantable: false },
   war_pact: { label: 'War pact', fields: [], grantor: 'any', grantable: false },
@@ -53,6 +69,8 @@ export const CLAUSES: Record<ClauseType, ClauseSpec> = {
   signing_payment: { label: 'Signing payment', fields: ['credits'], grantor: 'required', grantable: false },
   tribute: { label: 'Daily tribute', fields: ['credits'], grantor: 'required', grantable: false },
 }
+
+export const territorialGrant = (type: ClauseType) => type === 'acknowledge_claim' || type === 'territorial_access' || type === 'construction_permit'
 
 export const CLAUSE_TYPES = Object.keys(CLAUSES) as ClauseType[]
 export const SERVICES: Service[] = ['market', 'refuel', 'repair', 'shipyard', 'crafting', 'salvage_yard', 'missions']
@@ -109,6 +127,7 @@ export interface ClauseDraft {
   /** Comma-separated tags or IDs of the parties that receive it; blank is every other party. */
   recipients: string
   systems: string
+  claimant: string
   laws: LawDraft[]
   permit: LawDraft
 }
@@ -131,7 +150,7 @@ export const newClause = (type: ClauseType, fields: Partial<ClauseDraft> = {}): 
   base_id: '', gate_id: '', services: [], intel: 'both',
   mode: CLAUSES[type].modes?.[0] ?? '',
   price: '', fee_percent: '', credits: '', war_id: '', text: '', recipients: '',
-  systems: '', laws: [], permit: lawDraft('entry'),
+  systems: '', claimant: '', laws: [], permit: lawDraft('entry'),
   ...fields,
 })
 
@@ -179,13 +198,18 @@ function lawError(l: LawDraft, permit: boolean): string | null {
   return null
 }
 
-function clauseError(c: ClauseDraft, grantOnly: boolean, parties: number, proclamation: boolean): string | null {
+function clauseError(c: ClauseDraft, grantOnly: boolean, parties: number, proclamation: boolean, author: string[]): string | null {
   const spec = CLAUSES[c.type]
   if (grantOnly && !spec.grantable) return `${spec.label} cannot be granted one-sidedly; propose a treaty instead.`
-  if (c.type === 'claim' || c.type === 'law_code') {
-    if (!proclamation || parties !== 1) return 'claims and law codes require a proclamation with no co-signers.'
-  } else if (proclamation && c.type !== 'free_text') return 'only claims, law codes and free text belong in a proclamation.'
-  if ((c.type === 'claim' || c.type === 'acknowledge_claim') && !splitList(c.systems).length) return 'name at least one system.'
+  if (c.type === 'claim' || c.type === 'law_code' || c.type === 'object_claim') {
+    if (!proclamation || parties !== 1) return 'claims, objections and law codes require a proclamation with no co-signers.'
+  } else if (proclamation && c.type !== 'free_text') return 'only claims, objections, law codes and free text belong in a proclamation.'
+  if (spec.systemHint && !splitList(c.systems).length) return 'name at least one system.'
+  if (c.type === 'object_claim') {
+    const claimant = c.claimant.trim()
+    if (!claimant || claimant.includes(',')) return 'name exactly one claimant.'
+    if (author.some(id => id.toLowerCase() === claimant.toLowerCase())) return 'choose another faction’s claim.'
+  }
   if (c.type === 'law_code') {
     if (!c.laws.length) return 'select at least one law or remove the code.'
     const types = new Set(c.laws.map(law => law.type))
@@ -196,7 +220,7 @@ function clauseError(c: ClauseDraft, grantOnly: boolean, parties: number, procla
       if (error) return `${lawLabels[law.type]} — ${error}`
     }
   }
-  if (c.type === 'territorial_access' || c.type === 'acknowledge_claim') {
+  if (territorialGrant(c.type)) {
     if (c.grantor === 'both') return 'choose one grantor.'
     const count = splitList(c.recipients).length
     if (c.type === 'acknowledge_claim' && count !== 1) return 'name exactly one claimant.'
@@ -222,9 +246,9 @@ function clauseError(c: ClauseDraft, grantOnly: boolean, parties: number, procla
 }
 
 /** Every problem the server would reject, as "Clause N: ..." lines. Empty when the draft is valid. `parties` counts every party, us included. */
-export function validateDraft(d: TreatyDraft, { grantOnly = false, proclamation = false, parties = proclamation ? 1 : 2 }: { grantOnly?: boolean; proclamation?: boolean; parties?: number } = {}): string[] {
+export function validateDraft(d: TreatyDraft, { grantOnly = false, proclamation = false, parties = proclamation ? 1 : 2, author = [] }: { grantOnly?: boolean; proclamation?: boolean; parties?: number; author?: string[] } = {}): string[] {
   const clauseErrors = d.clauses.flatMap((c, i) => {
-    const err = clauseError(c, grantOnly, parties, proclamation)
+    const err = clauseError(c, grantOnly, parties, proclamation, author)
     return err ? [`Clause ${i + 1}: ${err}`] : []
   })
   return [
@@ -251,14 +275,15 @@ function scopeParams(l: LawDraft, permit: boolean) {
 
 function clauseParams(c: ClauseDraft, ids: { us: string; them: string }): ClauseParams {
   const show = (field: ClauseField) => showsField(c, field)
-  const grantor = c.type === 'end_war' || c.grantor === 'both' ? undefined : c.grantor === 'us' || c.grantor === 'them' ? ids[c.grantor as 'us' | 'them'] : c.grantor
+  const grantor = CLAUSES[c.type].grantor === 'none' || c.grantor === 'both' ? undefined : c.grantor === 'us' || c.grantor === 'them' ? ids[c.grantor as 'us' | 'them'] : c.grantor
   const recipients = grantor ? splitList(c.recipients) : []
   return {
     // The pinned SDK's command union predates chart_sharing and territorial clauses.
     type: c.type as ClauseParams['type'],
     ...(grantor && { grantor }),
     ...(recipients.length > 0 && { recipients }),
-    ...((c.type === 'claim' || c.type === 'acknowledge_claim') && { systems: splitList(c.systems) }),
+    ...(CLAUSES[c.type].systemHint && { systems: splitList(c.systems) }),
+    ...(c.type === 'object_claim' && { claimant: c.claimant.trim() }),
     ...(c.type === 'law_code' && { laws: c.laws.map(l => ({
       type: l.type, ...scopeParams(l, false), ...(l.fine && { fine: Number(l.fine) }),
     })) }),
@@ -297,6 +322,7 @@ const clauseDraft = (c: TreatyClause, t: TreatyInfo, us: string): ClauseDraft =>
     grantor: !c.grantor ? 'both' : c.grantor === us ? 'us' : t.parties.length + (t.invited ?? []).length > 2 ? partyTag(t, c.grantor) : 'them',
     recipients: (c.recipients ?? []).map((r) => partyTag(t, r)).join(', '),
     systems: c.systems?.join(', ') ?? '',
+    claimant: c.claimant ?? '',
     laws: c.laws?.map(l => lawDraft(l.type as MapLaw, l)) ?? [],
     permit: lawDraft((c.right ?? 'entry') as MapLaw, c),
     base_id: c.base_id ?? '',
