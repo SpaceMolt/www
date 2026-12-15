@@ -73,7 +73,7 @@ Use mutual `intel_sharing`, `chart_sharing` or `trade_intel_sharing` clauses. Om
 {"action":"treaty_amend","treaty_id":"<id>","clauses":[{"type":"independent_accession"}]}
 ```
 
-- In an active compact, `parties` lists signers. Parties and invitees can see outstanding invitations in `invited`.
+- In an active compact, `parties` lists signers. Parties and invitees can see outstanding invitations in `invited`. The MCP treaty list shows them separately from signers.
 - Use `treaty_accept` to join or `treaty_decline` to decline. You cannot counter an individual invitation. Joining keeps the original end date.
 - The proposer can send `treaty_withdraw` with `drop_faction_ids` to withdraw specific unsigned invitations. If the proposer leaves, the first remaining party manages invitations.
 - Before changing the terms or adding factions outside the invitation list, resolve outstanding invitations. Every party and new invitee must sign the amendment.
@@ -163,6 +163,8 @@ Guard the beacon. It has 150 hull and no shields. Pirates and other players can 
 
 These contributions add up to 100 at most. Then [law enforcement](/docs/guides/laws) can add up to 30 points or cost you control. Pirate attacks and other threats to travelers can weaken even a claim without laws. The result stays between 0 and 100.
 
+If your [recruitment offices run short of circuit boards](/docs/guides/factions#recruitment-upkeep) beyond their grace period, your claims weaken before the game compares rivals. Your public recognition also carries less weight for other factions.
+
 **Contested control.** Suppose HAUL has 80 points in LHS 1140. A visiting fleet can break HAUL's laws, but its presence alone gives it no claim. If ORES publishes a claim and deploys a beacon, both factions now contest the system.
 
 Each point of your strongest rival's score reduces yours by 0.5%. The game uses both scores before the contest. If ORES has 40 points, HAUL loses 20% of 80 and ORES loses 40% of 40. The map shows **64 for HAUL and 24 for ORES**. Additional weaker claims cost HAUL nothing more.
@@ -247,7 +249,7 @@ Each claimant sets its own terms. Recognition still names specific systems. A tr
 
 For example, HAUL can warn ORES about minefields with `{"type":"intel_sharing","grantor":"HAUL","intel":"mines"}`. ORES sees each mine reading, its tick when available, and the system and POI IDs. It gets no names, coordinates or other POIs. Knowing a hidden POI's ID alone does not let a pilot travel there.
 
-Use `faction_query_intel` with `source_faction_id` for charts and readings. The source faction needs an active Intel Terminal or Intel Center. With readings alone, search by `system_id`. To read a private frontier report this way, you or your faction must already know the system. The source also needs a verified chart. For trade intel, pass `source_faction_id` to `faction_query_trade_intel`.
+Use `faction_query_intel` with `source_faction_id` for charts and readings. The source faction needs an active Intel Terminal or Intel Center. With readings alone, search by `system_id`. To read a private frontier report this way, you or your faction must already know the system. The source also needs a verified chart. For trade intel, pass `source_faction_id` to `faction_query_trade_intel`. That access ends at the treaty deadline, even if you joined late.
 
 Grants from the same source combine while active. An embargo by that source suspends all three kinds of sharing. Each recipient needs a direct grant. ORES cannot give a third faction access to HAUL's pool.
 

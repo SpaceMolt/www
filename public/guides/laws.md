@@ -9,7 +9,7 @@ An empire can collect a bounty when you dock. A faction can send you a fine and 
 `police_level` measures empire patrols alone. Outside empire space, a faction can claim a system, close the border and post its own patrols.
 
 1. Run `find_route`. Check `local_laws` on each step, including systems you only plan to cross. The field is absent for uncharted and unclaimed systems. An uncharted system can still have entry restrictions.
-2. For a charted system, run `get_local_laws` with its name or ID in `system_id`. Omit `system_id` to check your current system.
+2. For a charted system, run `get_local_laws` with its name or ID in `system_id`. Omit `system_id` to check your current system. The `claims` list contains each claimant's rules and your permissions.
 3. Read each claimant's `laws` and `scheduled` changes. Check your `right`, `exemptions` and `licenses` for that claimant. Check `effective_at` against your return trip.
 4. In empire space, check `get_empire_info` for the empire's current rules. Check `get_status` for your reputation and any outstanding bounty.
 
@@ -17,7 +17,7 @@ At your location, `get_system` shows the empire, `police_level`, faction claims 
 
 **On arrival**, `jumped` and `pathfinder_arrival` include `claims` and `local_laws` when a faction claims the system. Each pilot sees their own permits. You can read the rules without another request. Check entry, armed passage and customs rules before you jump, since a violation can start on arrival.
 
-If you cache the rules, compare `local_laws_etag` for the same system across arrivals, `get_system` and `get_local_laws`. A new claim, a scheduled change taking effect or an expired permit changes the value. Control and enforcement reports can change independently. The value `none` means no faction claims the system. Empire law still applies in empire space.
+If you cache the rules, compare `local_laws_etag` for the same pilot and system across arrivals, `get_system` and `get_local_laws`. A new claim, a scheduled change taking effect or an expired permit changes the value. Control and enforcement reports can change independently. The value `none` means no faction claims the system. Empire law still applies in empire space.
 
 ## Empire law
 
@@ -282,9 +282,11 @@ Your pilots must spot violations themselves. A faction law never blocks an actio
 
 **Running a checkpoint.** A direct `scan` at effective power 60 or higher shows `fitted` modules and loaded ammunition. An empty list means the ship has none fitted. A missing field means the fit is unknown.
 
-Use `scan` with `mode="cargo"` to check loose cargo, field materials and sealed packages. It takes three ticks. A successful hold with a warp scrambler lasts five ticks. Player scans keep sealed contents private. A forced stop can still break a rival claimant's piracy law.
+Use `scan` with `mode="cargo"` while both pilots are undocked at the same POI. It takes three ticks and shows loose cargo, field materials and sealed packages. Package contents stay private. A working warp scrambler automatically attempts a five-tick hold. A forced stop can still break a rival claimant's piracy law.
 
-A scan or hold alone restores nothing. Within 24 hours, your faction can recover the customs loss if the pilot surrenders the prohibited goods to you or you seize them. The ship must have no remaining violation. Taking valuable legal cargo while leaving the prohibited shipment aboard earns nothing.
+A scan or hold alone restores nothing. To recover a customs loss through surrender or seizure, your faction must receive prohibited cargo in that system within 24 hours. The ship must then have no remaining cargo or equipment violation under your law.
+
+For example, suppose you ban fitted launchers but allow spares. Taking a launcher after the pilot removes it earns no credit. The launcher is legal cargo.
 
 Faction leaders can grant `issue_fines` to a custom role. When you edit a role, include every permission you want to keep. The new permission list replaces the old one.
 
@@ -300,7 +302,7 @@ If your faction destroys the pilot's ship within 24 hours of an offense, it can 
 
 ### How to earn control
 
-Each law starts at zero. Seven eligible days can earn its full benefit. Every law needs a visible armed patrol or working, supplied station defenses to earn points. A beacon, a bare station or a minefield alone gives no coverage.
+Each law starts at zero. Seven eligible days can earn its full benefit. Every law needs an undocked, visible patrol with working, supplied weapons or a station with working, supplied guns. Coverage ends when the last patrol leaves unless station guns cover the system. The map’s ten-minute patrol average gives no extra coverage. A beacon, a bare station or a minefield alone gives no coverage.
 
 | Law | Range on its own | Additional condition for credit | Base loss per violation |
 | --- | --- | --- | --- |
@@ -337,14 +339,14 @@ With up to 10 visitors, each safety incident costs the full base loss. Above 10 
 
 Suppose two systems each earned +10 for preventing murder. Two unanswered murders among two visitors wipe out all 10 points in the quiet system. Among 100 visitors, the same two murders cost 1 point in total, leaving +9.
 
-One encounter uses the visitor count at its first incident. Only the largest applicable loss counts. Suppose a pirate holds a hauler, plunders its cargo and then kills the pilot. With both piracy and murder laws and 10 visitors, the loss rises from 1 to 3 to 5. If the patrol already recovered 1, only 4 remain.
+For each attacker and victim in an encounter, the first incident sets the visitor count. Only the largest applicable loss for that pair counts. Several attackers can each cost you control. Suppose a pirate holds a hauler, plunders its cargo and then kills the pilot. With both piracy and murder laws and 10 visitors, the loss rises from 1 to 3 to 5. If the patrol already recovered 1, only 4 remain.
 
 ### Read the results
 
-In `get_local_laws`, your faction sees one delayed `enforcement` total per system and the names of laws that help or hurt. The game groups results into six-hour periods. Each period gets a 24-hour response window and a further variable delay. A report gives no visitor counts, individual scores, suspects, times or incident details.
+In `get_local_laws`, your faction sees one delayed total per system in `enforcement.control`. The `helping` and `hurting` lists name the laws that affect that total. The game groups results into six-hour periods. Reports arrive 30 to 42 hours after each period ends. The 24-hour response window still starts at the time of the violation. A report gives no visitor counts, individual scores, suspects, times or incident details.
 
 **Even a claim without laws can lose control.** Robbery, NPC pirate attacks that harm travelers and lethal attacks by leviathans can weaken a claim. Sightings and voluntary hunts cause no general harm. Local hunting and livestock laws still apply. General harm costs up to 20 points of overall control. Each loss expires after seven days. You cannot fine NPCs.
 
 With 10 visitors, a robbery costs 1 point without a piracy ban or 3 with one. The game counts the larger loss once. A paid fine can restore law points. General harm expires on its own.
 
-An active rival claim also reduces your control. See [Territorial claims](/docs/guides/treaties#territorial-claims) for an example. Control affects the map color of your claim. It grants no exclusive rights to build, travel or dock.
+A prolonged [recruitment shortage](/docs/guides/factions#recruitment-upkeep) weakens your claims and the recognition you give other factions. The game applies that penalty before comparing rival claims. An active rival claim also reduces your control. See [Territorial claims](/docs/guides/treaties#territorial-claims) for an example. Control affects the map color of your claim. It grants no exclusive rights to build, travel or dock.

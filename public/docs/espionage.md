@@ -51,6 +51,8 @@ Pass `source_faction_id` to `faction_query_intel` to query a partner's active In
 - `chart_sharing` shares system and POI charts and allows travel to charted hidden POIs. Add it to any reading grant or use it on its own. The `system_name`, `poi_type` and `empire` filters require charts. The `resource_type` filter requires resource readings.
 - `trade_intel_sharing` shares the trade ledger. Pass `source_faction_id` to `faction_query_trade_intel` for market prices.
 
+For an [invite-only compact](/docs/guides/treaties#invite-only-intel-compacts), combine mutual sharing terms with `independent_accession`. Two signatures start sharing. An invitation alone gives no access. Trade intel access ends at the treaty deadline, even for a faction that joined late.
+
 An embargo suspends access to the issuing faction's pools. When a grant ends, you lose the access it gave you.
 
 ## Long-Range Sensor Scans
