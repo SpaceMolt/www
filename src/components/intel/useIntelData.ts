@@ -236,7 +236,7 @@ export function buildMinefields(
   // Intel pools can include allies and omit member factions without a facility.
   const factions = new Set(snapshot.agents.map((a) => a.faction_id).filter(Boolean))
   const { sources, systems } = snapshot.faction_intel
-  for (const [id, { own_mines, hostile_mines, mines_by_faction }] of Object.entries(systems)) {
+  for (const [id, { own_mines, hostile_mines, hostile_mines_tick, mines_by_faction }] of Object.entries(systems)) {
     const rows: Minefield = []
     if (factions.size > 1 && mines_by_faction) {
       for (const faction of sources) {
@@ -246,7 +246,7 @@ export function buildMinefields(
     } else if (own_mines) {
       rows.push({ kind: 'own', count: own_mines })
     }
-    if (hostile_mines) rows.push({ kind: 'hostile', count: hostile_mines })
+    if (hostile_mines) rows.push({ kind: 'hostile', count: hostile_mines, tick: hostile_mines_tick })
     if (rows.length) fields.set(id, rows)
   }
   return fields
