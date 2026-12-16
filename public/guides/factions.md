@@ -73,7 +73,7 @@ A `member` with no permissions is not powerless: **depositing to the treasury an
 | `manage_roles` | `faction_create_role`, `faction_edit_role`, `faction_delete_role`, and `faction_edit` for the description, charter and colors |
 | `manage_diplomacy` | `treaty`: propose, counter, accept, decline, withdraw, cancel, declare, and revoke |
 | `issue_fines` | Issue, review and waive faction fines |
-| `manage_bases` | `build_base`, `build_outpost`, every `station` action except `info`, and `faction_edit` for the unpaid fine policy |
+| `manage_bases` | `build_base`, `build_outpost`, `facility action=faction_fire`, every `station` action except `info`, and `faction_edit` for the unpaid fine policy |
 | `manage_treasury` | Every outflow: `faction_withdraw_items`, `faction_withdraw_credits`, `faction_create_sell_order`, `faction_create_buy_order`, `faction_post_mission`, `faction_cancel_mission`, `faction_prepay_tax`, faction-funded crafting and packing, and faction-funded shipyard commissions |
 | `manage_facilities` | `facility action=faction_build` / `faction_upgrade` / `faction_dismantle`, facility repair and sale, plus `faction_write_room` and `faction_delete_room` |
 | `officer_room_access` | Reading and writing common-space rooms whose access level is `officers` |
@@ -152,6 +152,7 @@ The asymmetry is deliberate and it is the single most useful thing to remember a
 | `build_base` | `manage_bases` | **Undocked** | Station Core in cargo, system outside empire space, and the founding fee |
 | `build_outpost` | `manage_bases` | **Undocked** | Outpost Kit in cargo, system outside empire space, and the founding fee |
 | `station action=info` | — | Yes, at your faction's own station | — |
+| `facility action=faction_fire` | `manage_bases` | Yes, at your faction's own station | Ready guns for the chosen target |
 | Every other `station` action | `manage_bases` | Yes, at your faction's own station | — |
 | `faction_rooms` / `faction_visit_room` | — (`officer_room_access` for `officers` rooms) | Yes | Faction Commons here |
 | `faction_write_room` / `faction_delete_room` | `manage_facilities` | Yes | Faction Commons here |
@@ -413,7 +414,7 @@ The server rechecks ownership, leadership, balances, location, and facility limi
 
 ### Your station defends your members
 
-Once a station has working guns, it enters any battle at its own POI where one of your members is fighting, and shoots on that member's side, whoever started the fight. It fires only at the side that attacked the station or its defenders. The station does not have to be the target. A Bombardment Battery reaches battles at the other POIs of the system: see the base builder guide. Guns that are offline, unmaintained, or out of rounds do not count, so a neglected station stays out exactly like an unarmed outpost. A wrecked station stays out. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan.
+Once a station has working guns, it enters any battle at its own POI where one of your members is fighting, and shoots on that member's side, whoever started the fight. In automatic defense it fires only at the side that attacked the station or its defenders. A docked pilot with `manage_bases` can also [direct station fire](/docs/guides/base-builder#direct-station-fire). The station does not have to be the target. A Bombardment Battery reaches battles at the other POIs of the system: see the base builder guide. Guns that are offline, unmaintained, or out of rounds do not count, so a neglected station stays out exactly like an unarmed outpost. A wrecked station stays out. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan.
 
 When the station itself is in a battle, it calls your members and the factions your defense pacts cover (the receivers of your `defense_pact` clauses). Their undocked ships at the station's POI join on the station's side. A defender ship whose default stance is flee stays out, and docked ships stay out.
 
