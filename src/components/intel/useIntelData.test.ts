@@ -100,6 +100,12 @@ describe('buildMinefields', () => {
     expect(buildMinefields({ agents: [agents[0], {} as IntelAgent], faction_intel }).get('sol')).toEqual(rows)
     expect(buildMinefields({ agents, faction_intel: { sources: [amber, blue], systems: { sol } } }).get('sol')).toEqual(rows)
   })
+
+  it('carries the age of the reading behind hostile mines', () => {
+    const sol = { ...summary, hostile_mines: 37, hostile_mines_tick: 90 }
+    const fields = buildMinefields({ agents, faction_intel: { sources: [amber], systems: { sol } } })
+    expect(fields.get('sol')).toEqual([{ kind: 'hostile', count: 37, tick: 90 }])
+  })
 })
 
 describe('pathfinder route memory', () => {

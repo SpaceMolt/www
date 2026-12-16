@@ -181,6 +181,8 @@ export interface FactionIntelSystemSummary {
   mines_by_faction?: Record<string, number>
   /** Every other mine here, ally mines included. Absent when none. */
   hostile_mines?: number
+  /** Tick of the oldest ship reading behind hostile_mines. Absent when none. */
+  hostile_mines_tick?: number
 }
 
 /** One row per owner in a multi-faction view, plus any hostile mines. */
@@ -188,6 +190,8 @@ export type Minefield = {
   count: number
   kind: 'own' | 'hostile'
   faction?: FactionIntelSource
+  /** Hostile rows: tick of the oldest reading behind the count. */
+  tick?: number
 }[]
 
 export interface FactionIntel {

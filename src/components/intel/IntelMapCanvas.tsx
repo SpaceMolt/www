@@ -31,6 +31,7 @@ import {
   type TickClock,
 } from '@/lib/transitMotion'
 import {
+  formatTicksLeft,
   mobileBaseLabel,
   mobileBaseStatus,
   type PublicMobileBase,
@@ -156,9 +157,9 @@ export function minefieldRings(field: Minefield, isHome = false) {
   const innerRadius = isHome ? 3.7 : 2.5
   const owners = field.filter((row) => row.kind === 'own').length
   const turn = 2 * Math.PI
-  return field.map(({ count, kind, faction }, i) => {
+  return field.map(({ count, kind, faction, tick }, i) => {
     if (kind === 'hostile') {
-      return { count, label: 'Hostile', color: HOSTILE_MINES_COLOR, radius: innerRadius + 0.8, start: 0, end: turn }
+      return { count, tick, label: 'Hostile', color: HOSTILE_MINES_COLOR, radius: innerRadius + 0.8, start: 0, end: turn }
     }
     return {
       count,
@@ -171,12 +172,18 @@ export function minefieldRings(field: Minefield, isHome = false) {
   })
 }
 
-export function MinefieldSummary({ rings }: { rings: ReturnType<typeof minefieldRings> }) {
-  return rings.map(({ color, label, count, radius, start }) => (
+export function MinefieldSummary({ rings, tickNow = null }: {
+  rings: ReturnType<typeof minefieldRings>
+  tickNow?: number | null
+}) {
+  return rings.map(({ color, label, count, radius, start, tick }) => (
     <div className={styles.mineRow} key={`${radius}-${start}`}>
       <i aria-hidden="true" style={{ borderColor: color }} />
       {label}
-      <span>{count} {count === 1 ? 'mine' : 'mines'}</span>
+      <span>
+        {count} {count === 1 ? 'mine' : 'mines'}
+        {tick && tickNow !== null ? `, read ${formatTicksLeft(tickNow - tick)} ago` : ''}
+      </span>
     </div>
   ))
 }
@@ -1546,7 +1553,7 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           <div ref={tooltipNameRef} className={styles.tooltipName} />
           <div ref={tooltipEmpireRef} className={styles.tooltipEmpire} />
           <div ref={tooltipTagsRef} className={styles.tooltipTags} />
-          {tooltipRings && <MinefieldSummary rings={tooltipRings} />}
+          {tooltipRings && <MinefieldSummary rings={tooltipRings} tickNow={tickClock.now()} />}
         </div>
 
         <div className={styles.zoomControls}>
