@@ -34,7 +34,9 @@ export function useFittedModules(): RawCatalogItem[] {
   return useMemo(() => (modules ?? []).flatMap((m) => getItem(m.type_id) ?? []), [modules])
 }
 
-export type FactionPermission = keyof FactionCreateRolePermissions
+// The installed SDK predates faction fines.
+export type RolePermissions = FactionCreateRolePermissions & { issue_fines?: boolean }
+export type FactionPermission = keyof RolePermissions
 
 /**
  * Whether a faction role grants a permission (gameserver models.Faction.HasPermission). The role is
@@ -42,7 +44,8 @@ export type FactionPermission = keyof FactionCreateRolePermissions
  */
 export function roleCan(info: Pick<FactionInfoResponse, 'roles'> | undefined, rank: string | undefined, permission: FactionPermission): boolean {
   const role = info?.roles?.find((r) => r.id === rank || r.name === rank)
-  return role ? Boolean(role.permissions[permission]) : true
+  const permissions: RolePermissions | undefined = role?.permissions
+  return permissions ? Boolean(permissions[permission]) : true
 }
 
 /**

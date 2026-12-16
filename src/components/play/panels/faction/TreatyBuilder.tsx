@@ -78,6 +78,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
   // Amending an embargo changes only its stated reason.
   const reasonOnly = declarationType === 'embargo'
   // Every other party: the treaty's, or the target and the extra targets typed; an amendment adds its invitees.
+  const crew = !proclamation && !grantOnly && targetId.startsWith('pirate_')
   const others = [...(parties.length || proclamation ? parties : [targetId].filter(Boolean)), ...splitList(draft.others)]
   // A removed grantor must never become the remaining party. Keep the
   // original choices in the draft while the user edits the party list.
@@ -92,6 +93,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
     CLAUSES[c.type].grantor !== 'none' && grantorPicker(c, others).missing)
   const solo = proclamation && others.length === 0
   const types = CLAUSE_TYPES.filter(t => {
+    if (crew) return ['docking', 'non_aggression', 'acknowledge_claim', 'territorial_access', 'signing_payment', 'tribute'].includes(t)
     if (t === 'claim' || t === 'object_claim') return solo
     if (t === 'law_code') return solo && !draft.clauses.some(c => c.type === 'law_code')
     if (proclamation) return t === 'free_text'
@@ -110,6 +112,9 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
   const submit = () => {
     const terms = { ...draft, clauses }
     const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(terms, { grantOnly, proclamation, parties: others.length + 1, author: [usId, usTag] })]
+    if (crew && draft.others.trim()) found.push('Use one crew and your faction only. Clear the other factions.')
+    if (crew && draft.duration && ![3, 7, 14].includes(Number(draft.duration))) found.push('Choose 3, 7 or 14 days.')
+    if (crew && clauses.some(c => !types.includes(c.type))) found.push('Remove clauses outside the crew’s list.')
     setErrors(found)
     if (found.length === 0) onSubmit(terms)
   }
@@ -131,7 +136,8 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
         </div>
       )}
 
-      {othersLabel && (
+      {crew && <span className={styles.meta}>The crew grants docking at its stronghold or recognition of your claims. Peace is mutual. Your faction grants passage and pays. {keepEnd ? 'Amendments keep the original end date.' : 'Use 3, 7 or 14 days.'} Submitting signs your offer.</span>}
+      {othersLabel && (!crew || draft.others) && (
         <div className={fp.field}>
           <label className={fp.label} htmlFor="treaty-others">{othersLabel}</label>
           <input id="treaty-others" className={fp.input} list="treaty-factions" value={draft.others} onChange={(e) => set({ others: e.target.value })} />
@@ -145,7 +151,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
         </div>
       )}
 
-      {mode === 'propose' && (
+      {mode === 'propose' && !crew && (
         <div className={styles.inline}>
           <span className={styles.meta}>Start from a sample:</span>
           {SAMPLES.map((s) => (
@@ -177,7 +183,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
                 <input type="checkbox" checked={draft.public} disabled={keepEnd && initial.public} onChange={(e) => set({ public: e.target.checked })} /> Public once signed
               </label>
             )}
-            <input className={fp.input} type="number" min={0} max={3650} placeholder={keepEnd ? 'Days from now (blank = keep the end date, 0 = indefinite)' : proclamation ? 'Days (blank = until revoked)' : 'Days (blank = indefinite)'} aria-label="Duration in days"
+            <input className={fp.input} type="number" min={0} max={3650} disabled={crew && keepEnd} placeholder={crew ? (keepEnd ? 'Keep the end date' : 'Days (blank = 3)') : keepEnd ? 'Days from now (blank = keep the end date, 0 = indefinite)' : proclamation ? 'Days (blank = until revoked)' : 'Days (blank = indefinite)'} aria-label="Duration in days"
               value={draft.duration} onChange={(e) => set({ duration: e.target.value })} />
           </div>
         </>
@@ -198,7 +204,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
           {types.map((t) => <option key={t} value={t}>{CLAUSES[t].label}</option>)}
         </select>
         <ActionButton label="Add Clause" icon={<Plus size={12} />} variant="secondary" size="sm"
-          onClick={() => set({ clauses: [...draft.clauses, newClause(nextType, grantOnly ? { grantor: 'us' } : {})] })} />
+          onClick={() => set({ clauses: [...draft.clauses, newClause(nextType, grantOnly ? { grantor: 'us' } : crew && (nextType === 'docking' || nextType === 'acknowledge_claim') ? { grantor: 'them' } : {})] })} />
       </div>
 
       {errors.length > 0 && <ul className={styles.errors} role="alert">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}

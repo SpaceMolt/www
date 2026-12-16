@@ -43,7 +43,7 @@ export function FactionView({ facilityData, onRefresh }: FactionViewProps) {
   const upgrading = busy === 'upgrade'
   const transferring = busy?.startsWith('transfer:') ? busy.slice('transfer:'.length) : null
 
-  const factionFacilities = facilityData.faction_facilities
+  const factionFacilities: Facility[] = facilityData.faction_facilities
 
   const handleShowUpgrades = useCallback(async (facility: Facility) => {
     setUpgradeLoading(true)
@@ -96,7 +96,7 @@ export function FactionView({ facilityData, onRefresh }: FactionViewProps) {
           </div>
           {factionFacilities.map(f => (
             <FacilityCard key={f.facility_id} facility={f}>
-              {canManage && (
+              {canManage && !f.retired && (
                 <button
                   className={shared.actionBtn}
                   onClick={() => handleShowUpgrades(f)}

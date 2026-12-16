@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { TreatyInfo } from '@spacemolt/lib'
 import {
   LAW_TYPES, SAMPLES, canEditClause, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, feeBps, groupTreaties, intelSources, joinedWars,
-  lawDraft, mineItemIDs, newClause, resolveFaction, validateDraft,
+  lawDraft, mineItemIDs, newClause, resolveFaction, validateDraft, treatyAcceptance,
 } from './treaties'
 
 const ids = { us: 'f_us', them: 'BETA' }
@@ -11,6 +11,24 @@ const treaty = (fields: Partial<TreatyInfo>): TreatyInfo => ({
   id: 't', kind: 'treaty', name: 'T', status: 'active', version: 1, public: false, created_at: '', proposed_by: 'f_us', clauses: [],
   parties: [{ faction_id: 'f_us', label: 'Us [US]' }, { faction_id: 'f_b', label: 'Beta [BETA]' }],
   ...fields,
+})
+
+describe('pirate treaty replies', () => {
+  it('sends the displayed counter version even when the active version differs', () => {
+    const crew = 'pirate_kael'
+    const offer = treaty({ status: 'proposed', proposed_by: crew, version: 2 })
+    expect(treatyAcceptance(offer)).toEqual({ treaty_id: 't', to_version: 2 })
+    const amendment = { ...offer, proposed_by: ids.us, amendment: { ...offer, version: 4 } }
+    expect(treatyAcceptance(amendment)).toEqual({ treaty_id: 't', to_version: 4 })
+    expect(treatyAcceptance(treaty({}))).toEqual({ treaty_id: 't' })
+  })
+
+  it('takes a crew ID or its private chat address without matching a faction name', () => {
+    const factions = [{ id: 'f-other', name: 'pirate_kael', tag: 'KAEL' }]
+    expect(resolveFaction('crew:pirate_kael', factions)).toBe('pirate_kael')
+    expect(resolveFaction('pirate_kael', factions)).toBe('pirate_kael')
+    expect(resolveFaction('KAEL', factions)).toBe('f-other')
+  })
 })
 
 describe('feeBps', () => {

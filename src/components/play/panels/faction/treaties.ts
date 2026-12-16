@@ -432,6 +432,12 @@ export function groupTreaties(list: TreatyInfo[], us: string) {
   }
 }
 
+/** The crew needs the exact counter version, including a pending amendment. */
+export function treatyAcceptance(t: TreatyInfo) {
+  const offer = t.amendment ?? t
+  return { treaty_id: t.id, ...(offer.proposed_by.startsWith('pirate_') && { to_version: offer.version }) }
+}
+
 /** The other party of a treaty, from our side. */
 export const otherParty = (t: TreatyInfo, us: string) => t.parties.find((p) => p.faction_id !== us) ?? t.parties[0]
 
@@ -472,5 +478,6 @@ export function joinedWars(message: string): string[] {
 /** A typed target (tag, name or id) as an id when a listed faction matches; otherwise as typed (the server takes an id or tag). */
 export function resolveFaction(text: string, factions: { id: string; tag: string; name: string }[]): string {
   const want = text.trim().toLowerCase()
+  if (/^(crew:)?pirate_[a-z]+$/.test(want)) return want.replace(/^crew:/, '')
   return factions.find((f) => [f.id, f.tag, f.name].some((v) => v.toLowerCase() === want))?.id ?? text.trim()
 }

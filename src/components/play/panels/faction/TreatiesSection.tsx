@@ -15,11 +15,13 @@ import styles from './TreatiesSection.module.css'
 import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
 import {
   canEditClause, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, otherParties, otherParty,
-  partyTag, resolveFaction, splitList, type TreatyDraft,
+  partyTag, resolveFaction, splitList, treatyAcceptance, type TreatyDraft,
 } from './treaties'
 
 /** Declaring war costs this much from the declaring player's wallet (gameserver WarDeclarationCost). */
 const WAR_COST = 50_000
+
+type PlayTreaty = TreatyInfo & { pirate_terms?: string; office_conversion?: boolean }
 
 interface TreatiesProps {
   info: FactionInfoResponse
@@ -75,7 +77,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
   // A war pact needs confirm_wars; the server's error lists the wars it joins.
   const accept = (t: TreatyInfo, confirm_wars = false) => act(`accept:${t.id}`, async () => {
     try {
-      return await faction.treaty_accept({ treaty_id: t.id, ...(confirm_wars && { confirm_wars }) })
+      return await faction.treaty_accept({ ...treatyAcceptance(t), ...(confirm_wars && { confirm_wars }) })
     } catch (err) {
       if (err instanceof SpacemoltError && err.code === 'confirm_wars_required') {
         setWarsToJoin({ id: t.id, message: errorMessage(err) })
@@ -121,7 +123,10 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       uiStore.dispatch({ type: 'toast', kind: 'danger', text: `This form cannot edit ${unsupported.type}. Use the treaty command to keep all clauses.` })
       return
     }
-    if (treaty && treaty.declaration_type !== 'proclamation') onTarget(otherParty(treaty, info.id).label)
+    if (treaty && treaty.declaration_type !== 'proclamation') {
+      const party = otherParty(treaty, info.id)
+      onTarget(party.faction_id.startsWith('pirate_') ? party.faction_id : party.label)
+    }
     // Amending, or countering an amendment, works on a treaty in force: blank duration keeps its end date.
     const keepEnd = treaty?.status === 'active'
     const draft = !treaty ? emptyDraft() : mode === 'counter' && keepEnd ? draftFromAmendment(treaty, info.id) : draftFromTreaty(treaty, info.id, { keepEnd })
@@ -134,7 +139,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
     ...(reason.trim() && (declaration_type === 'war' ? { reason: reason.trim() } : { preamble: reason.trim() })),
   }), () => { setReason(''); setWarName('') })
 
-  const row = (t: TreatyInfo, buttons: ReactNode, hostile = false) => (
+  const row = (t: PlayTreaty, buttons: ReactNode, hostile = false) => (
     <div key={t.id} className={`${styles.row} ${hostile ? styles.rowHostile : ''}`}>
       <button className={styles.rowHead} onClick={() => toggle(t)} aria-expanded={openId === t.id} type="button">
         {openId === t.id ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
@@ -148,6 +153,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
         {t.amendment && ` · amendment v${t.amendment.version} from ${t.amendment.proposed_by === info.id ? 'us' : 'them'}`}
         {t.ends_at ? ` · ends ${formatDateTime(t.ends_at)}` : t.status === 'active' && t.kind === 'treaty' ? ' · indefinite' : ''}
       </span>
+      {canDiplomacy && t.pirate_terms && <span className={styles.meta}>{t.pirate_terms}</span>}
       {canDiplomacy && buttons && <div className={styles.actions}>{buttons}</div>}
       {warsToJoin?.id === t.id && (
         <div className={styles.group} role="alert">
@@ -157,7 +163,10 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
             onConfirm={() => accept(t, true)} onCancel={() => setWarsToJoin(null)} />
         </div>
       )}
-      {openId === t.id && (view?.id === t.id ? <TreatyView treaty={view} /> : <Loading message="Loading treaty..." />)}
+      {openId === t.id && (view?.id !== t.id ? <Loading message="Loading treaty..." /> :
+        view.version !== t.version || view.amendment?.version !== t.amendment?.version
+          ? <span role="alert">The terms changed. Refresh the list and reopen this treaty.</span>
+          : <TreatyView treaty={view} />)}
     </div>
   )
 
@@ -168,7 +177,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       <ActionButton label={label} icon={icon} onClick={() => setConfirming(key)} loading={busy === key} variant="danger" size="sm" />
     )
 
-  const list = (title: string, items: TreatyInfo[], render: (t: TreatyInfo) => ReactNode) => items.length > 0 && (
+  const list = (title: string, items: TreatyInfo[], render: (t: PlayTreaty) => ReactNode) => items.length > 0 && (
     <div className={styles.group}>
       <div className={styles.groupTitle}>{title} ({items.length})</div>
       {items.map(render)}
@@ -223,8 +232,14 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       )))}
       {list('Offers received', groups.received, (t) => row(t, (
         <>
-          <ActionButton label={t.status === 'active' ? 'Accept and Join' : 'Accept'} icon={<Check size={12} />} onClick={() => accept(t)} loading={busy === `accept:${t.id}`} size="sm" />
-          <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />
+          {t.office_conversion ? confirmButton(`convert:${t.id}:${t.version}`, 'Replace office', <Check size={12} />,
+            `Sign "${t.name}" and pay from the faction treasury? This permanently ends office service and rent, even after the treaty ends.`,
+            () => accept(t)) : (
+            <>
+              <ActionButton label={t.status === 'active' ? 'Accept and Join' : 'Accept'} icon={<Check size={12} />} onClick={() => accept(t)} loading={busy === `accept:${t.id}`} size="sm" />
+              <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />
+            </>
+          )}
           <ActionButton label="Decline" icon={<X size={12} />} onClick={() => act(`decline:${t.id}`, () => faction.treaty_decline({ treaty_id: t.id }))}
             loading={busy === `decline:${t.id}`} variant="danger" size="sm" />
         </>
@@ -253,7 +268,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       {canDiplomacy && (
         <div className={styles.group}>
           <div className={styles.groupTitle}>New treaty or declaration</div>
-          <input className={fp.input} list="treaty-factions" placeholder="Target faction: tag, name or ID" aria-label="Target faction"
+          <input className={fp.input} list="treaty-factions" placeholder="Faction tag, name, ID or pirate crew ID" aria-label="Target faction"
             value={target} onChange={(e) => onTarget(e.target.value)} />
           <div className={styles.actions}>
             <ActionButton label="Propose Treaty" icon={<FilePen size={12} />} onClick={() => openBuilder('propose')} size="sm" />
