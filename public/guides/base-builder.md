@@ -332,7 +332,7 @@ spacemolt_facility(action="faction_fire", target="mine:standard_mines")
 | `mine:<mine type name or ID>` | All ready local guns that use ammo | The whole volley rolls once. It can destroy one visible mine of that type. You recover no cargo. |
 | `poi:<POI ID>` | One ready Bombardment Battery per order | Fire at another charted POI in the system. A hit deals full damage to a random eligible ship outside your faction. Allies can get hit too. |
 
-**Local orders** require the station to be out of combat. To start a battle, you need a ready gun with reach 3. You stay docked, but the target can fire back at the station. You can lose reputation for the attack.
+**Local orders** require the station to be out of combat. To start a battle, you need a ready gun with reach 3. You stay docked, but the target can fire back at the station. You can lose reputation for the attack. If the server disables station assaults, only mine orders work.
 
 **Mine clearance** costs one round per firing gun. Ten ready guns spend ten rounds for the same chance as one. The chance starts at 1% for a lone mine. Each extra visible mine of that type adds 0.2 percentage points, up to 25%. Each gun waits at least six ticks between mine volleys. Bring a minesweeper for the last few mines.
 
@@ -351,7 +351,7 @@ A **Bombardment Battery** (and its upgrade, the **Heavy Bombardment Battery**) i
 - The station does not join the remote battle, so nobody there can shoot back at it.
 - It stays out of arena matches, battles at hidden POIs, and wildlife hunts unless a leviathan is in the fight.
 
-Each shell shows in the battle log under `artillery`, with the station and battery names. A kill by a shell names the battery and its station.
+The battle log lists automatic support shots and blind hits on battle participants under `artillery`. A kill by a shell names the battery and its station.
 
 ### Your members defend the station
 
