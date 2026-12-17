@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { Send, X } from 'lucide-react'
-import { useCargo, useCommandMutation, useLocationState, usePlayer } from '@/lib/spacemolt'
+import { useCargo, useCommandMutation, useLocationState, usePlayer, useShip } from '@/lib/spacemolt'
 import { getItem, formatItemId } from '@/data/catalog'
 import { ConfirmAction, ItemSelectList, QtyButtons, shared, useAction } from '../../shared'
 import { normalizeCargo, selectedItems, type Selection } from '../../shared/itemSelection'
@@ -35,7 +35,8 @@ export function TradeOfferForm({ onSent, onClose }: { onSent: () => void; onClos
   const [confirming, setConfirming] = useState(false)
   const { busy, run } = useAction()
 
-  const cargoRows = useMemo(() => normalizeCargo(cargo), [cargo])
+  const ship = useShip()
+  const cargoRows = useMemo(() => normalizeCargo(cargo, ship), [cargo, ship])
 
   const offerItems = selectedItems(cargoRows, offer)
   const requestItems = toStacks(request)
