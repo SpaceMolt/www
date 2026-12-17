@@ -26,12 +26,14 @@ describe('normalizeCargo', () => {
   })
 
   it('counts the space a compressing hull really uses', () => {
-    const ship = { ore_cargo_efficiency: 50 }
+    const ship = { ore_cargo_efficiency: 50, ice_cargo_efficiency: 40 }
     const rows = normalizeCargo([
       { item_id: 'iron_ore', quantity: 27, size: 1 },
+      { item_id: 'helium_ice', quantity: 10, size: 2 },
+      { item_id: 'hydrogen_gas', quantity: 5, size: 1 },
       { item_id: 'steel_plate', quantity: 3, size: 2 },
     ], ship)
-    expect(rows.map((r) => r.space)).toEqual([14, 6])
+    expect(rows.map((r) => r.space)).toEqual([14, 8, 5, 6])
     expect(normalizeCargo([{ item_id: 'iron_ore', quantity: 27, size: 1 }])[0].space).toBe(27)
   })
 })

@@ -53,7 +53,7 @@ export interface CargoEfficiency {
 function stackSpace(itemId: string, quantity: number, size: number | undefined, ship: CargoEfficiency | null | undefined): number | undefined {
   if (size == null) return undefined
   const hold = getItem(itemId)?.compression
-  const eff = hold && ship ? ship[`${hold}_cargo_efficiency` as keyof CargoEfficiency] ?? 0 : 0
+  const eff = hold && ship ? ship[`${hold}_cargo_efficiency`] ?? 0 : 0
   return eff > 0 && eff < 100 ? Math.ceil((quantity * size * eff) / 100) : quantity * size
 }
 

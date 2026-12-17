@@ -87,7 +87,7 @@ export interface RawCatalogItem {
   stackable?: boolean
   tradeable?: boolean
   /** Mined items only: the hold that compresses it (ore | gas | ice) */
-  compression?: string
+  compression?: 'ore' | 'gas' | 'ice'
   required_skills?: Record<string, number>
 
   // Consumable / ammo behaviour
