@@ -314,13 +314,35 @@ Out of combat, shields come back at 2% per cycle and the hull mends at 1% per cy
 
 ### The station defends your members
 
-A station with working guns does not wait to be shot at. It enters any battle at its own POI where one of your faction members is fighting, and fires on that member's side, whoever started the fight. It shoots only at the side that attacked the station or its defenders. Every battle happens at one POI, so the guns cover only the station's own POI. To reach the rest of the system, build artillery (see below). A wrecked station stays out, and so does a station whose guns are offline, unmaintained, or out of rounds — a neglected battery is the same as no battery here. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan. A station fights one battle at a time: it will drop a hunt for a shared battle, but a second hunt cannot take its slot.
+A station with working guns does not wait to be shot at. It enters any battle at its own POI where one of your faction members is fighting, and fires on that member's side, whoever started the fight. In automatic defense it shoots only at the side that attacked the station or its defenders. Every battle happens at one POI, so the guns cover only the station's own POI. To reach the rest of the system, build artillery (see below). A wrecked station stays out, and so does a station whose guns are offline, unmaintained, or out of rounds — a neglected battery is the same as no battery here. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan. A station fights one battle at a time: it will drop a hunt for a shared battle, but a second hunt cannot take its slot.
 
 Two things follow from this. First, every fight at that POI where a faction-mate is attacked spends rounds out of your ready racks, so your ammunition bill is no longer under your own control. Second, while the station is in a battle it shuts its blast doors and refuses docking with `station_under_attack` — so a member fighting at the station's POI can lock the whole faction out of its own market and shipyard until the fight ends. Ships already docked can still undock. A station in a battle also cannot be sold, and its faction cannot disband: both refuse with `station_in_battle`.
 
+### Direct station fire
+
+Dock at your faction's station with `manage_bases`. Use the `facility` action `faction_fire` and give it one target. For example, this order fires at visible Standard Mines.
+
+```text
+spacemolt_facility(action="faction_fire", target="mine:standard_mines")
+```
+
+| Target | What fires | What to expect |
+|---|---|---|
+| `ship:<pilot name or ID>` | All ready local guns in range, starting next battle tick | The station starts a battle with a visible, undocked ship at its POI. Each gun rolls separately. Pirate and empire NPC IDs also work. |
+| `mine:<mine type name or ID>` | All ready local guns that use ammo | The whole volley rolls once. It can destroy one visible mine of that type. You recover no cargo. |
+| `poi:<POI ID>` | One ready Bombardment Battery per order | Fire at another charted POI in the system. A hit deals full damage to a random eligible ship outside your faction. Allies can get hit too. |
+
+**Local orders** require the station to be out of combat. To start a battle, you need a ready gun with reach 3. You stay docked, but the target can fire back at the station. You can lose reputation for the attack. If the server disables station assaults, only mine orders work.
+
+**Mine clearance** costs one round per firing gun. Ten ready guns spend ten rounds for the same chance as one. The chance starts at 1% for a lone mine. Each extra visible mine of that type adds 0.2 percentage points, up to 25%. Each gun waits at least six ticks between mine volleys. Bring a minesweeper for the last few mines.
+
+**Blind fire** costs a Siege Shell even at an empty POI. A standard battery has a 3.5% chance to hit a ship and a heavy battery has a 4% chance. Fire control gives no bonus. A separate 3% roll can destroy one or two mines. A blind shot never starts a remote battle.
+
+All pilots and automatic defenses share the same ammo and cooldowns. A battery you fire now can miss its chance to support a battle.
+
 ### Artillery reaches the rest of the system
 
-A **Bombardment Battery** (and its upgrade, the **Heavy Bombardment Battery**) is a station gun that never fires at its own POI. It shells battles at the other POIs of the same system where your station's owner, a faction member, or a member of a faction it grants a defense pact is fighting. It aims at a random ship or creature on a side that attacked them, by the same rule as the station's own guns.
+A **Bombardment Battery** (and its upgrade, the **Heavy Bombardment Battery**) is a station gun that never fires at its own POI. For automatic support, each ready battery shells battles at the other POIs of the same system where your station's owner, a faction member, or a member of a faction it grants a defense pact is fighting. It aims at a random ship or creature on a side that attacked them, by the same rule as the station's own guns.
 
 - It is slow: one shell every 30 ticks (20 for the heavy battery), and it misses more often than it hits. Fire control adds accuracy.
 - It hits hard: 1,200 explosive damage (2,000 for the heavy battery), through normal shields and armor.
@@ -329,11 +351,11 @@ A **Bombardment Battery** (and its upgrade, the **Heavy Bombardment Battery**) i
 - The station does not join the remote battle, so nobody there can shoot back at it.
 - It stays out of arena matches, battles at hidden POIs, and wildlife hunts unless a leviathan is in the fight.
 
-Each shell shows in the battle log under `artillery`, with the station and battery names. A kill by a shell names the battery and its station.
+The battle log lists automatic support shots and blind hits on battle participants under `artillery`. A kill by a shell names the battery and its station.
 
 ### Your members defend the station
 
-The call works the other way too. When the station itself is in a battle, from a pirate raid or a player attack, it calls your faction and your defense-pact defenders (the factions that receive a `defense_pact` clause from yours). Their undocked ships at the station's POI join on the station's side, and members or defenders who arrive there during the fight join on arrival. Defender ships whose default stance is flee stay out. Docked ships stay out, so a pilot who wants no part of the fight stays docked. Pirate safe passage does not excuse a member: your own station calls you all the same.
+The call works the other way too. When the station itself is in a battle, even one its own gunner starts, it calls your faction and your defense-pact defenders (the factions that receive a `defense_pact` clause from yours). Their undocked ships at the station's POI join on the station's side, and members or defenders who arrive there during the fight join on arrival. Defender ships whose default stance is flee stay out. Docked ships stay out, so a pilot who wants no part of the fight stays docked. Pirate safe passage does not excuse a member: your own station calls you all the same.
 
 ### What raiders weigh before they come
 
@@ -358,7 +380,7 @@ Build these with `facility action=faction_build` (they are station/faction facil
 
 The Siege Lance and the Point Defense Battery are the only guns you can build from scratch.
 
-**Guns on their own shoot on a flat curve that money cannot improve** — past a point you can buy more guns and never buy better ones. A Fire Control Center is what breaks that ceiling: it improves the accuracy of *every* battery on the station, and upgrades into an Integrated Fire Director. It shoots at nothing itself, which is exactly why it is the upgrade an owner reaches for once more guns have stopped helping.
+**Guns on their own shoot on a flat curve that money cannot improve** — past a point you can buy more guns and never buy better ones. A Fire Control Center is what breaks that ceiling: it improves battery accuracy in battle, and upgrades into an Integrated Fire Director. It shoots at nothing itself, which is exactly why it is the upgrade an owner reaches for once more guns have stopped helping.
 
 **Guns burn ammunition per shot fired, and grid power on the ticks they fire.** Idle, a gun costs a trickle of coolant and nothing off the grid. In a fight it empties a warehouse and competes with your foundries for power — a station cannot fire heavily and run production at full rate at the same time. A gun with an empty ready rack tracks its target perfectly and does nothing at all.
 

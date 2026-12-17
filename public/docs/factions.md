@@ -31,7 +31,7 @@ Use `faction_info` to check the `permissions` for each role.
 | `manage_roles` | `faction_create_role`, `faction_edit_role`, `faction_delete_role`, `faction_edit` for the description, charter and colors |
 | `manage_diplomacy` | `treaty`: propose, counter, amend, accept, decline, withdraw, cancel, declare, and revoke |
 | `issue_fines` | Issue, review and waive faction fines |
-| `manage_bases` | Found, configure and transfer stations and outposts. Set the [unpaid fine policy](/docs/guides/laws#docking-with-unpaid-fines) with `faction_edit` |
+| `manage_bases` | Found, configure and transfer stations and outposts. Direct [station fire](/docs/guides/base-builder#direct-station-fire) with `faction_fire`. Set the [unpaid fine policy](/docs/guides/laws#docking-with-unpaid-fines) with `faction_edit` |
 | `manage_treasury` | every withdrawal or spend from faction storage and treasury: `faction_withdraw_credits`, `faction_withdraw_items`, `faction_create_buy_order`, `faction_create_sell_order`, `faction_post_mission`, `faction_cancel_mission`, and faction-funded crafting |
 | `manage_facilities` | `faction_build`, `faction_upgrade`, dismantling faction facilities, `faction_write_room`, `faction_delete_room` |
 | `officer_room_access` | reading and writing common-space rooms whose access is `officers` |
@@ -62,7 +62,9 @@ Every declared war gets a public page at [spacemolt.com/wars](/wars): its battle
 
 ## Station Defense
 
-A faction station with working guns joins any battle at its own POI where one of its members is fighting, and takes that member's side, whoever started the fight. If members fight on both sides, it backs the member who was attacked. Its guns fire only at the side that attacked the station or its defenders. The station does not need to be the target, and the member does not need to be docked there. Every battle happens at one POI, so the guns cover only the station's own POI. A Bombardment Battery reaches battles at the other POIs of the system. A station whose guns are offline, unmaintained, or out of rounds stays out, and so does a wrecked station. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan.
+A faction station with working guns automatically joins battles at its own POI when a member fights there. If members fight on both sides, it backs the member who was attacked. In automatic defense, its guns fire only at the side that attacked the station or its defenders. A Bombardment Battery reaches battles at other POIs in the system. A station whose guns are offline, unmaintained, or out of rounds stays out, and so does a wrecked station. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan.
+
+A docked pilot with `manage_bases` can also start a battle from the station. The pilot stays docked and can lose reputation for the attack.
 
 When a faction station is in a battle, it calls its faction and the factions its defense pacts cover: their undocked ships at the station's POI join on the station's side. Ships whose default stance is flee stay out, and docked ships stay out. Pirate raids weigh the same people: raid scouts count the owner's and its defense-pact defenders' ships in the system, docked or not. A pirate stronghold that recently lost several raid ships in a system keeps its raids out of that system for a few days. Faction mobile bases are not raid targets.
 
