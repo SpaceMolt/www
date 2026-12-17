@@ -649,7 +649,6 @@ export function freightSummary(days: EconomyDay[]) {
     const paid = freight.filter((d) => d[key].median_pay_per_jump !== null).at(-1) ?? null
     return {
       ...totals,
-      posted: sum('posted'),
       onBoard: sum('on_board'),
       rate: deliveryRate(totals),
       /** Latest day with a delivered run that crossed a jump, and its median pay per jump. */

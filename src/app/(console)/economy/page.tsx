@@ -180,8 +180,7 @@ export default async function EconomyPage() {
   const chapterNum = (n: number) => String(fuel.from ? n : n - 1).padStart(2, '0')
   const freight = freightSummary(recent)
   const pctOrDash = (v: number | null) => (v === null ? '—' : `${v.toFixed(0)}%`)
-  const payOrDash = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)} cr`)
-  const fuelPrice = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)} cr`)
+  const credits = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)} cr`)
   const signedCount = (n: number) => `${n > 0 ? '+' : n < 0 ? '\u2212' : ''}${formatNumber(Math.abs(n))}`
   const segmentColor: Record<string, string> = {
     window_sold_to_players: C.window, window_sold_to_stations: C.window, window_bought_back: C.window,
@@ -484,21 +483,21 @@ export default async function EconomyPage() {
               <dl className={`${styles.figures} ${styles.figureRow4}`}>
                 <div>
                   <dt>Latest pump price</dt>
-                  <dd>{fuelPrice(fuel.latest?.price ?? null)}</dd>
+                  <dd>{credits(fuel.latest?.price ?? null)}</dd>
                   <span>
                     {fuel.latest
-                      ? `${dayLabel(fuel.latest.date)} average · ${fuelPrice(fuel.latest.paid)} with tax${fuel.latest.min !== null && fuel.latest.max !== null ? ` · stations ${fuel.latest.min.toFixed(1)}–${fuel.latest.max.toFixed(1)} cr` : ''}`
+                      ? `${dayLabel(fuel.latest.date)} average · ${credits(fuel.latest.paid)} with tax${fuel.latest.min !== null && fuel.latest.max !== null ? ` · stations ${fuel.latest.min.toFixed(1)}–${fuel.latest.max.toFixed(1)} cr` : ''}`
                       : `no sales in ${span}`}
                   </span>
                 </div>
                 <div>
                   <dt>Average pump price</dt>
-                  <dd>{fuelPrice(fuel.price)}</dd>
+                  <dd>{credits(fuel.price)}</dd>
                   <span>since {dayLabel(fuel.from)}, before tax</span>
                 </div>
                 <div>
                   <dt>Average paid</dt>
-                  <dd>{fuelPrice(fuel.paid)}</dd>
+                  <dd>{credits(fuel.paid)}</dd>
                   <span>since {dayLabel(fuel.from)}, with tax</span>
                 </div>
                 <div>
@@ -768,13 +767,13 @@ export default async function EconomyPage() {
                 </div>
                 <div>
                   <dt>Station pay per jump</dt>
-                  <dd>{payOrDash(freight.station.pay)}</dd>
+                  <dd>{credits(freight.station.pay)}</dd>
                   <span>{freight.station.payDate ? `median for delivered runs posted ${dayLabel(freight.station.payDate)}` : `no delivered runs in ${span}`}</span>
                 </div>
                 <div>
                   <dt>Player shipments delivered</dt>
                   <dd>{pctOrDash(freight.player.rate)}</dd>
-                  <span>{payOrDash(freight.player.pay)} a jump{freight.player.payDate ? `, median on ${dayLabel(freight.player.payDate)}` : ''}</span>
+                  <span>{credits(freight.player.pay)} a jump{freight.player.payDate ? `, median on ${dayLabel(freight.player.payDate)}` : ''}</span>
                 </div>
                 <div>
                   <dt>Waiting for a carrier</dt>
