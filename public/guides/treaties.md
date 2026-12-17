@@ -65,7 +65,7 @@ Pirate treaties and former Letter of Marque Offices carry no empire standing pen
 
 **Former Letter of Marque Offices.** The game automatically removed each office and activated an indefinite treaty with its crew. Your faction immediately received 600,000 credits in its treasury and all raw construction materials in faction storage for each office. You can no longer build an office.
 
-The crew still grants members docking and safe passage. The treaty leaves faction stations unprotected. There is no signing fee. Daily tribute costs 80% of the old daily rent. If the office was free, the treaty stays free.
+The crew still grants members docking and safe passage. The treaty leaves faction stations unprotected. There is no signing fee. Initial tribute is 80% of the old estimated daily rent, or 2,064 credits per member who needed protection from the office. The first payment falls due 24 hours after conversion. If the office was free, the treaty starts free. A crew can propose new terms if your faction grows.
 
 Open **In force** in the faction treaty panel. Select the treaty to read the crew boss’s note in the preamble.
 
