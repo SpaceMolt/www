@@ -10,7 +10,7 @@ import type { FacilityResponse, GetMissionsResponse } from '@spacemolt/lib'
 // across every spacemolt_facility action; the list variant is the member
 // carrying station_facilities (required there, absent elsewhere).
 export type FacilityListResponse = Extract<FacilityResponse, { station_facilities: unknown }>
-export type Facility = FacilityListResponse['station_facilities'][number] & { retired?: boolean }
+export type Facility = FacilityListResponse['station_facilities'][number]
 export type Mission = GetMissionsResponse['missions'][number]
 
 export interface Recipe {

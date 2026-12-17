@@ -21,10 +21,6 @@ describe('facilityWarnings', () => {
   test('healthy facility has no warnings', () => {
     expect(facilityWarnings({})).toEqual([])
   })
-  test('retired offices show ended service and dismantling without repair warnings', () => {
-    expect(facilityWarnings({ retired: true, damaged: true })).toEqual(['Office service ended'])
-    expect(facilityWarnings({ retired: true, dismantling: true })).toEqual(['Dismantling', 'Office service ended'])
-  })
   test('damaged vs repairing, rent plural', () => {
     expect(facilityWarnings({ damaged: true })).toEqual(['Damaged'])
     expect(facilityWarnings({ damaged: true, repair_complete_tick: 50 })).toEqual(['Repairing'])

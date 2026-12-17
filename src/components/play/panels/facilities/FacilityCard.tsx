@@ -75,15 +75,14 @@ export function FacilityCard({ facility, children }: FacilityCardProps) {
   return (
     <div className={styles.card}>
       <div className={styles.cardHeader}>
-        <span className={`${styles.statusDot} ${facility.retired || facility.under_construction ? styles.statusInactive : styles.statusActive}`} />
+        <span className={`${styles.statusDot} ${facility.under_construction ? styles.statusInactive : styles.statusActive}`} />
         <span className={styles.cardName} title={facility.custom_name ? facility.name : undefined}>{facility.custom_name || facility.name}</span>
         <span className={CATEGORY_BADGE[facility.category] || shared.badgeGrey}>
           {formatLabel(facility.category)}
         </span>
         {facility.dismantling && <span className={shared.badgeRed}>Dismantling</span>}
-        {facility.retired && <span className={shared.badgeGrey}>Retired</span>}
-        {!facility.retired && facility.damaged && <span className={shared.badgeRed}>{facility.repair_complete_tick ? 'Repairing' : 'Damaged'}</span>}
-        {!facility.retired && serviceLabel && (
+        {facility.damaged && <span className={shared.badgeRed}>{facility.repair_complete_tick ? 'Repairing' : 'Damaged'}</span>}
+        {serviceLabel && (
           <span className={shared.badgeGrey}>
             {formatLabel(serviceLabel)}
           </span>
@@ -91,9 +90,9 @@ export function FacilityCard({ facility, children }: FacilityCardProps) {
         <BugReportButton contextType="facility" entityName={facility.name} entityContext={buildFacilityContext(facility)} />
       </div>
 
-      <div className={styles.cardDescription}>{facility.retired ? 'Office service and rent ended permanently.' : facility.description}</div>
+      <div className={styles.cardDescription}>{facility.description}</div>
 
-      {!facility.retired && (facility.under_construction || facility.maintenance_satisfied === false || facility.bonus_type || facility.recipe_id) && (
+      {(facility.under_construction || facility.maintenance_satisfied === false || facility.bonus_type || facility.recipe_id) && (
         <div className={styles.cardMeta}>
           {facility.under_construction && (
             <span className={`${styles.metaItem} ${styles.maintenanceWarning}`}>
@@ -138,7 +137,7 @@ export function FacilityCard({ facility, children }: FacilityCardProps) {
         </div>
       )}
 
-      {!facility.retired && !facility.maintenance_satisfied && expanded && (
+      {!facility.maintenance_satisfied && expanded && (
         <div className={styles.maintenanceDetail} role="region" aria-label="Maintenance requirements">
           {maintenance.status === 'loading' && (
             <span className={styles.maintenanceDetailMuted}>

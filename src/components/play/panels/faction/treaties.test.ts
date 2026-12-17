@@ -14,6 +14,19 @@ const treaty = (fields: Partial<TreatyInfo>): TreatyInfo => ({
 })
 
 describe('pirate treaty replies', () => {
+  it('lists a converted office in force and preserves the crew note and docking terms on amendment', () => {
+    const crew = 'pirate_kael'
+    const converted = treaty({
+      proposed_by: crew, preamble: 'Keep your berth.',
+      parties: [{ faction_id: ids.us, label: 'Us' }, { faction_id: crew, label: 'Kael' }],
+      clauses: [{ type: 'docking', grantor: crew, base_id: 'home' }],
+    })
+    expect(groupTreaties([converted], ids.us)).toMatchObject({ inForce: [converted], received: [], sent: [] })
+    const draft = draftFromTreaty(converted, ids.us, { keepEnd: true })
+    expect(draft).toMatchObject({ preamble: converted.preamble, duration: '' })
+    expect(draftTerms(draft, { us: ids.us, them: crew }).clauses).toEqual(converted.clauses)
+  })
+
   it('allows indefinite accords and fixed offers from 3 to 90 days', () => {
     const validate = (duration: string) => validateDraft(emptyDraft({ duration, clauses: [newClause('non_aggression')] }), { crew: true })
     for (const days of ['', '0', '3', '5', '14', '30', '90']) expect(validate(days)).toEqual([])

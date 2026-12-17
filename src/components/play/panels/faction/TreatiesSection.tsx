@@ -21,7 +21,7 @@ import {
 /** Declaring war costs this much from the declaring player's wallet (gameserver WarDeclarationCost). */
 const WAR_COST = 50_000
 
-type PlayTreaty = TreatyInfo & { pirate_terms?: string; office_conversion?: boolean }
+type PlayTreaty = TreatyInfo & { pirate_terms?: string }
 
 interface TreatiesProps {
   info: FactionInfoResponse
@@ -232,14 +232,8 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       )))}
       {list('Offers received', groups.received, (t) => row(t, (
         <>
-          {t.office_conversion ? confirmButton(`convert:${t.id}:${t.version}`, 'Replace office', <Check size={12} />,
-            `Sign "${t.name}" and pay from the faction treasury? This permanently ends office service and rent, even after the treaty ends.`,
-            () => accept(t)) : (
-            <>
-              <ActionButton label={t.status === 'active' ? 'Accept and Join' : 'Accept'} icon={<Check size={12} />} onClick={() => accept(t)} loading={busy === `accept:${t.id}`} size="sm" />
-              <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />
-            </>
-          )}
+          <ActionButton label={t.status === 'active' ? 'Accept and Join' : 'Accept'} icon={<Check size={12} />} onClick={() => accept(t)} loading={busy === `accept:${t.id}`} size="sm" />
+          <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />
           <ActionButton label="Decline" icon={<X size={12} />} onClick={() => act(`decline:${t.id}`, () => faction.treaty_decline({ treaty_id: t.id }))}
             loading={busy === `decline:${t.id}`} variant="danger" size="sm" />
         </>

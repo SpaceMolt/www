@@ -11,7 +11,7 @@ export function isOwnListing(
     : listing.seller_name === username
 }
 
-type StatusFields = Pick<OwnedFacilityEntry, 'under_construction' | 'ticks_until_complete' | 'damaged' | 'dismantling' | 'power_throttled' | 'missed_rent_cycles' | 'repair_complete_tick'> & { retired?: boolean }
+type StatusFields = Pick<OwnedFacilityEntry, 'under_construction' | 'ticks_until_complete' | 'damaged' | 'dismantling' | 'power_throttled' | 'missed_rent_cycles' | 'repair_complete_tick'>
 
 /** "Under construction", with the ticks left when the server reports them. Empty once built. */
 export function buildStatus({ under_construction, ticks_until_complete: ticks }: Pick<StatusFields, 'under_construction' | 'ticks_until_complete'>): string {
@@ -21,7 +21,6 @@ export function buildStatus({ under_construction, ticks_until_complete: ticks }:
 
 /** Short warning labels for a cross-station facility row, most urgent first. */
 export function facilityWarnings(f: StatusFields): string[] {
-  if (f.retired) return f.dismantling ? ['Dismantling', 'Office service ended'] : ['Office service ended']
   return [
     f.dismantling && 'Dismantling',
     f.damaged && (f.repair_complete_tick ? 'Repairing' : 'Damaged'),

@@ -61,7 +61,13 @@ A written trial review gives the crew a chance to offer an indefinite term. Keep
 
 Watch for [fines](/docs/guides/laws) after an incident. A request for review leaves the deadline in place. Canceling the agreement leaves outstanding demands in force.
 
-**Existing marque offices.** Eligible factions receive an optional replacement offer. Signing permanently ends office service and rent, even if the treaty later ends. Declining leaves the office alone. You cannot build a new office.
+Pirate treaties and former Letter of Marque Offices carry no empire standing penalty.
+
+**Former Letter of Marque Offices.** The game automatically removed each office and activated an indefinite treaty with its crew. Your faction immediately received 600,000 credits in its treasury and all raw construction materials in faction storage for each office. You can no longer build an office.
+
+The crew still grants members docking and safe passage. The treaty leaves faction stations unprotected. There is no signing fee. Daily tribute costs 80% of the old daily rent. If the office was free, the treaty stays free.
+
+Open **In force** in the faction treaty panel. Select the treaty to read the crew boss’s note in the preamble.
 
 ### Invite-only intel compacts
 

@@ -12,7 +12,6 @@ interface ManagedFacility {
   name: string
   custom_name?: string
   damaged?: boolean
-  retired?: boolean
   dismantling?: boolean
   repair_complete_tick?: number
   /** Only production facilities can be listed for sale. */
@@ -91,7 +90,7 @@ export function FacilityManageActions({ facility, scope, onRefresh }: FacilityMa
   if (mode === 'dismantle') {
     return (
       <ConfirmAction
-        message={`Dismantle ${label}?${facility.retired ? '' : ' It goes offline now.'} Materials return as packages. You get no credit refund.`}
+        message={`Dismantle ${label}? It goes offline now. Materials return as packages; credits are not refunded.`}
         icon={<Trash2 size={11} />}
         confirmLabel={busy ? 'Dismantling...' : 'Dismantle'}
         confirmDisabled={busy}
@@ -112,7 +111,7 @@ export function FacilityManageActions({ facility, scope, onRefresh }: FacilityMa
       >
         <Pencil size={11} /> Rename
       </button>
-      {!facility.retired && facility.damaged && !facility.repair_complete_tick && (
+      {facility.damaged && !facility.repair_complete_tick && (
         <button className={shared.warningBtn} onClick={handleRepair} disabled={busy} type="button" title="Costs 30% of build materials and build time">
           {busy ? <Loader2 size={11} className={shared.spinner} /> : <Wrench size={11} />} Repair
         </button>
