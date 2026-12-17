@@ -36,7 +36,11 @@ A typical first commission looks like:
 
 ### When a Commission Gets Stuck
 
-The most common commissioning failure mode: a credits-only commission stalls in a **sourcing** state because the station can't obtain some material input. You can commission for credits even when a part is not for sale anywhere, but the shipyard still has to buy it. It posts buy orders and procurement missions for each missing part. If the station has a part in its own stock, the commission buys it at the station's cost from your escrow. If no one sells a part, the commission sits in sourcing until the market supplies it — or until you do.
+A credits-only commission stays in **sourcing** until the yard gathers the parts. It buys station stock at cost from your escrow and posts buy orders and procurement missions for missing parts. Available missions track current prices and quantities. Once you accept a mission, its terms stay fixed.
+
+The yard reserves parts your orders bought for your build. As parts arrive, the yard reduces outstanding bids and returns the released credits to your material budget. When sourcing ends, it refunds the unused balance to your wallet.
+
+Use `get_action_log` to check your commission ID. A bid release increases the material budget. On the final refund, `requested_credits` shows the unused balance and `credits` shows how much reached your wallet after the credit cap.
 
 `supply_commission` lets you donate one material type directly to a stuck commission. Items are taken from your cargo first, then your station storage. No credit refund is issued for donated materials, but if your donation completes the sourcing, the commission immediately advances to pending and any unused credits the station had earmarked for sourcing are refunded to you. If a quote shows exotic inputs and you're commissioning at a quiet frontier station, plan to bring the hard-to-source materials yourself — or use provide-materials mode from the start.
 

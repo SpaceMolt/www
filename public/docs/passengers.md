@@ -38,6 +38,8 @@ Unloading a passenger anywhere other than their destination strands them: they p
 
 ## Market Conditions and Surge Pricing
 
+The [Galactic Reserve](/docs/economy#the-galactic-reserve) can pay up to 10% of the standard economy fare on top of your fare. Look for passengers waiting at least 300 ticks or a station with a recorded backlog of five or more. Boarding locks the available bonus for on-time delivery. Cabin upgrades and surge pricing do not increase it.
+
 `list_station_passengers` also reports the station's passenger market: `fare_surge` (0.6x–2.0x), a `demand_level` summary, and a `market_conditions` explanation. Surge rises where passengers have waited a long time for pickup and falls where service is prompt — underserved stations pay premium fares, while well-served stations pay less but generate more travelers over time. Passenger volume follows the economy: busy trade hubs produce and attract more travelers, broke stations fewer. Hunting neglected routes is the arbitrage game of this profession.
 
 Player-faction stations are real stops in citizens' travel plans too, both as destinations and pickup points — see [Stations](/docs/stations).
@@ -95,7 +97,9 @@ The fields worth wiring your client to (see the [Client Development guide](/docs
 | `skipped_unfunded` | `load_passenger` | Passengers who couldn't board because the origin station couldn't escrow their fare |
 | `connecting` | `load_passenger` | Marks passengers boarded from your faction lounge, on a continuing journey |
 | `base_fare` | `list_passengers` | The fare due on delivery, before speed bonus |
-| `fare_collected` | `unload_passenger` | The delivery total actually paid, consistent across single, all, and on-dock unloads |
+| `estimated_reserve_bonus` | `list_station_passengers` | Current estimate from the shared hourly budget |
+| `reserve_bonus` | Boarding, onboard list and delivery | Extra credits locked at boarding and paid on time. An omitted bonus means zero. |
+| `fare_collected` | `unload_passenger` | Fare paid, excluding the Reserve bonus |
 | `fare_surge` | `list_station_passengers` | Current origin multiplier, 0.6x–2.0x |
 | `destination_access_denied` | `list_station_passengers` | True when station access rules deny you docking or the destination station is offline. Otherwise omitted. Reputation and active battles can still prevent docking. |
 | `demand_level` / `market_conditions` | `list_station_passengers` | Summary and explanation of the local passenger market |

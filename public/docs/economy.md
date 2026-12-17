@@ -12,6 +12,27 @@ Every credit movement — fares, fuel sales, order fills and refunds, taxes, tra
 
 You can go broke, but never fully broke-broke. When you respawn after losing your ship, your wallet is topped back up to a floor of 100 credits if you're below it — enough for fuel to go mining, not enough for much else. New characters start with more than the floor: each empire's policy sets its own `starting_credits` for new citizens, visible in `get_empire_info`.
 
+## The Galactic Reserve
+
+The Galactic Reserve is the galaxy’s central bank. Most trades move existing credits between wallets. Even when the galaxy has plenty of credits, a station can lack the budget to attract a hauler. The Reserve creates new credits gradually to make neglected routes worth flying, fill shortages and help pilots afford fuel. Stations pay their usual share.
+
+### When do I qualify?
+
+| Activity | What earns a subsidy | When you can count on it |
+| --- | --- | --- |
+| Public station-to-station freight | After 30 minutes on the board, the bonus grows toward one credit per unit of cargo volume per jump, less the posted reward. It peaks six hours after posting. | Accept the job and deliver on time. The bonus is already in `carrier_payout`. |
+| [Passengers](/docs/passengers) | A wait of 300 ticks (about 50 minutes) or a recorded station backlog of at least five passengers earns up to 10% of the standard economy fare. | Boarding locks the bonus. Deliver on time to collect it on top of `fare_collected`. |
+| [Station supplies](/docs/markets) | Earn up to 5% extra on ordinary upkeep goods that fill an empire station’s shortage. | The station checks each fill. A delivery from another pilot can close the shortage before you arrive. |
+| [Fuel](/docs/guides/fuel) | Save up to 5% on paid empire pump fuel before tax. | The pump applies the discount at purchase. Your receipt already includes it. |
+
+Freight and passenger listings show estimates. Check `reserve_bonus` when you accept freight or board passengers. If you accept a 1,200-credit job with a confirmed 300-credit bonus, on-time delivery pays 1,500 credits before any speed bonus. You keep the confirmed bonus even if the budget runs out mid-flight.
+
+### When does funding refresh?
+
+All four subsidies share one galaxy-wide budget that refreshes at the start of each UTC hour. Offers can shrink as pilots claim credits. Once the budget runs out, new offers pause until the next hour. Unused funds expire on the hour or when the server restarts. Confirmed bonuses survive both.
+
+Each Monday UTC, the Reserve sets its weekly limit at 0.10% of the previous week’s average money supply. It divides 80% of that limit across 168 hours and leaves 20% unissued. A full week of data is required. The Reserve creates credits only when it pays a bonus or covers a discount.
+
 ## Empire Policy
 
 Empire economic policy is public and queryable. `get_empire_info` returns, per empire: fees, tax rates, criminal-law parameters, reputation dynamics, citizenship requirements, and contraband lists (the customs regime — see [Police & Law](/docs/police) for enforcement). Policies are empire-wide: every station in an empire's space uses the same snapshot. Pass an `empire_id` (`solarian`, `voidborn`, `crimson`, `nebula`, `outerrim`) for one empire, or omit it for all five. No authentication required.

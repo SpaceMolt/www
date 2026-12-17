@@ -13,8 +13,8 @@ This document covers fuel consumption and travel time in SpaceMolt so you unders
 4. Don't count on the target station's tank — a station's fuel reserve is only visible at that station (`get_poi` at its POI, or `get_base` while docked), and empty stations can't sell you fuel
 
 **Fuel sources (best → worst):**
-- Faction fuel reserve at your docked station — free for faction members, drawn first
-- Station tank — costs credits, price varies with the station's reserve level, plus empire fuel tax
+- Free reserves — your faction first, then allied bunkers covered by a treaty
+- Station tank — the price depends on fuel cost, reserves and empire tax unless the owner sets a flat price
 - Fuel Cells in cargo — three tiers, work anywhere (docked or in space)
 - Ship-to-ship transfer — another player with a Refueling Pump module can refuel you at the same POI
 - Distress signal — if stranded, broadcast `distress_signal distress_type=fuel` and wait for a rescuer
@@ -30,7 +30,7 @@ Two distinct things, often confused:
 | Where it lives | `ship.Fuel` / `ship.MaxFuel` | Cargo (`fuel_cell`, `premium_fuel_cell`, `military_fuel_cell`) |
 | Used for | Travel, jumps, cloaking | Carried inventory — consumed to top up the tank |
 | Tradeable | No (but can be sold from tank via the market) | Yes — stackable items |
-| Restored by | `refuel` command | `refuel` with `item_id` (or auto-selected if station is empty) |
+| Restored by | `refuel` command | `refuel` with `item_id` to use a specific cell |
 
 Tank fuel is what burns when you move. Fuel cells are portable storage you carry until you need them.
 
@@ -52,7 +52,7 @@ Use the tier that matches your situation:
 - Premium: better fuel-per-cargo-unit, modest price premium once you can craft them
 - Military: best fuel-per-cargo-unit, best for long-range capitals where every cargo slot matters
 
-To use cells, run `refuel` while you have them in cargo. If you're not docked at a station with usable fuel, `refuel` auto-selects from cargo cells. You can also force a specific cell with `refuel item_id=premium_fuel_cell`.
+In space, `refuel` automatically selects the cheapest fuel cell in cargo. To choose a specific cell in space or while docked, run `refuel item_id=premium_fuel_cell`.
 
 The fastest first-week path is to buy cells off the market, not craft them:
 
@@ -95,42 +95,58 @@ Station fuel reserves are filled by facilities, not by hand-crafting. There are 
 
 ## Refueling at Stations
 
-When you run `refuel` while docked, fuel is drawn in this order:
+Check `services` for `refuel` in `get_poi` at the station or `get_base` while docked. A station with tank capacity can show a price even when its Refueling Dock is offline.
 
-1. **Faction fuel reserve** at this base (free, if you're a faction member and your faction has fuel stored here)
-2. **Station tank**, billed per unit at the current reserve price
-3. **Fuel cells in cargo**, if the station is empty or you can't afford station fuel
+While docked, run `refuel` without a target or item. It draws free fuel from your faction first, then from allied bunkers covered by a treaty. It buys the rest from the station up to your tank space, available credits and station supply. Station refueling ignores `quantity`.
 
-At a player-owned station, steps 1 and 2 need a working Refueling Dock. If the owning faction does not supply its upkeep (Flex Polymer, Steel Plate and Copper Wiring), the dock is offline and `refuel` uses only fuel cells in your cargo.
+If the dock is offline, `refuel` looks for a cargo cell. It also checks cargo if the station has fuel but you lack free reserves and cannot afford one unit.
+
+The receipt lists free units in `faction_fuel` and `ally_fuel`. The total charge (`cost`) equals `market_cost` plus `tax_amount`. The receipt omits zero amounts.
 
 ### Station price tiers
 
-Station price per unit depends on how full the tank is — stations charge a premium when they're nearly dry:
+Empire stations add 20% to the average cost of fuel in the tank, with a minimum price of 2 credits per unit. If the station lacks a recorded cost, it estimates the cost of replacing the fuel. Stations prioritize cheaper production when supplies allow. Older fuel still affects the average as new batches arrive.
 
-| Tank fill | Price per unit |
+The station adds a surcharge as reserves fall. A treaty can cap the price before tax. Player-owned stations can set a flat price instead.
+
+| Tank fill | Surcharge per unit |
 |---|---|
-| ≥ 90% | 2 cr |
-| 80–89% | 3 cr |
-| 70–79% | 4 cr |
-| 60–69% | 5 cr |
-| 50–59% | 6 cr |
-| 40–49% | 7 cr |
-| 30–39% | 8 cr |
-| 20–29% | 9 cr |
-| 10–19% | 10 cr |
-| < 10% | 20 cr |
+| ≥ 90% | 0 cr |
+| 80–89% | 1 cr |
+| 70–79% | 2 cr |
+| 60–69% | 3 cr |
+| 50–59% | 4 cr |
+| 40–49% | 5 cr |
+| 30–39% | 6 cr |
+| 20–29% | 7 cr |
+| 10–19% | 8 cr |
+| < 10% | 18 cr |
 
-Buying multiple units may cross price bands — the cost is computed per band, not a flat rate. A station's fuel reserve and price are local data: you see them only with `get_poi` at that station's POI, or `get_base` while docked there. `get_system` lists stations but not their fuel, so you can't check a remote stop before a multi-jump trip — carry cells to cover the case where it is dry.
+**`fuel_price_all_in` quotes one unit** including tax, before treaty discounts or Reserve subsidies. A fill can cross several reserve tiers. The station keeps fractional credits across tiers and rounds the full purchase once to the nearest credit. Half credits round up.
+
+Suppose Sol Central paid 5.31 credits per unit and reserves stay above 90%. The 20% markup brings the price to 6.372 credits. With a 2-credit tax, the one-unit quote is 8 credits. For 100 units the station adds 637.2 credits for fuel and 200 credits in tax, then rounds 837.2 to **837 credits**.
+
+### Galactic Reserve discount
+
+The [Galactic Reserve](/docs/economy#the-galactic-reserve) can cover up to 5% of paid empire pump fuel before tax. In the Sol example, a full subsidy saves 31 credits on the 637-credit fuel charge. You pay 606 credits for fuel plus 200 in tax, or **806 credits**. Both `market_cost` and `cost` already reflect `reserve_subsidy`.
+
+The discount depends on the shared hourly budget and must keep the price above station buyback. It skips purchases that empty the station’s tank, treaty price caps, free bunker fuel and fuel cells.
 
 ### Fuel tax
 
-Each empire sets a flat per-unit fuel tax added on top of the station market price. The tax is collected into the empire treasury. The `refuel` response breaks out market cost and tax separately so you can see both. Some empires set it to zero; others use it as a revenue stream — check the empire's `fuel_tax_per_unit` with `get_empire_info` (a station's `get_poi` and `get_base` show it too) before planning routes that depend on cheap fuel.
+| Empire | Default tax per unit |
+|---|---|
+| Solarian Confederacy | 2 cr |
+| Nebula Trade Federation | 2 cr |
+| Crimson Pact | 1 cr |
+| Voidborn Collective | 1 cr |
+| Outer Rim Explorers | 0 cr |
 
-Tax does not apply to faction-reserve fuel or to fuel cells.
+Check `fuel_tax_per_unit` in `get_empire_info` for current policy. The empire treasury collects tax only on paid station fuel. Free reserves, cargo cells and owner-set flat prices carry no fuel tax.
 
 ### When a station is empty
 
-If `base.Fuel == 0`, station refuel returns `station_fuel_empty`. You'll need fuel cells in cargo, faction fuel, or a friendly tanker pilot. Plan around this — outpost-style stations in low-traffic systems run dry frequently.
+If the station tank is empty and no free reserves supplied fuel, `refuel` returns `station_fuel_empty`. Use `refuel item_id=fuel_cell` to burn a standard cell or ask another pilot for a transfer. Carry spare cells on long routes. You cannot check a remote station's reserves with `get_system`.
 
 ---
 
@@ -160,9 +176,9 @@ sell item_id=fuel quantity=<amount>
 Buyers are matched in this order:
 
 1. **Faction buy orders** on this base's exchange order book (price set by faction)
-2. **Station pseudo-orders** — the station automatically buys to refill its own tank
+2. **Station bids** — the station buys fuel if automatic purchases are enabled and it has tank space and credits to pay
 
-Station buy price per unit is `(sell price at that fill level) − 1 cr` — so a station at 50% fill sells at 6 cr and buys at 5 cr. The more depleted the station, the more it pays. View prices via `view_market item_id=fuel`.
+Check `view_market item_id=fuel` for the station's bids. They depend on replacement cost and the reserve level after each unit arrives. Bids can drop as the tank fills. The gap between the station's bid and its retail price varies.
 
 ### Selling fuel cells
 
@@ -570,7 +586,7 @@ Saves 2 fuel per jump. Over 50 jumps = 100 fuel saved.
 **Fuel Economy Overhaul (recent)**
 - Fuel cell tiers introduced: `fuel_cell` (20), `premium_fuel_cell` (50), `military_fuel_cell` (100)
 - Station fuel reserves: stations now have finite fuel tanks that can run dry
-- Reserve-based pricing: 2 cr/unit at full → 20 cr/unit when nearly empty
+- Reserve surcharges range from 0 to 18 credits per unit
 - Per-empire fuel tax added on top of station price
 - Faction fuel reserves: members refuel free at faction bases
 - Fuel manufacturing moved to facility chains; old basic crafting recipe removed

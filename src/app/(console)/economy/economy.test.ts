@@ -113,6 +113,17 @@ describe('summarize', () => {
     expect(s.sinks.map((x) => x.key).slice(0, 2)).toEqual(['labor', 'shipbuilding'])
   })
 
+  it('shows Reserve payouts once across days with and without the new field', () => {
+    const report = summarize([
+      ...TWO,
+      day('2026-09-03', { faucets: { ...F0, galactic_reserve: 70, total: 70 } }),
+      day('2026-09-04', { faucets: { ...F0, galactic_reserve: 10, total: 10 } }),
+    ])
+    expect(report.faucets[0]).toEqual({ key: 'galactic_reserve', label: 'Galactic Reserve', value: 80 })
+    expect(report.created).toBe(170)
+    expect(report.net).toBe(135)
+  })
+
   it('measures the supply change over the same span as the flows', () => {
     expect(s.supplyStart).toBe(1000)
     expect(s.supplyEnd).toBe(1008)
@@ -144,6 +155,11 @@ const CURRENT: EconomyCurrent = {
 }
 
 describe('inBrief', () => {
+  it('names the Galactic Reserve when it leads credit creation', () => {
+    const report = summarize([...TWO, day('2026-09-03', { faucets: { ...F0, galactic_reserve: 70, total: 70 } })])
+    expect(inBrief(report, CURRENT)[2]).toContain('the Galactic Reserve (70)')
+  })
+
   it('states supply, creation, the biggest source and drain, and prices', () => {
     expect(inBrief(summarize(TWO), CURRENT)).toEqual([
       'The money supply grew 0.80% over 3 days, to 1.01K credits. Players hold 63% of it.',

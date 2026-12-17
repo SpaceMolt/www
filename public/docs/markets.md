@@ -9,9 +9,15 @@ Markets are station-local. An item's price at one station says nothing about its
 Each station's book is populated by two kinds of participants:
 
 - **Players** (and factions), placing standing orders.
-- **The Station Manager** — an NPC that participates in the economy exactly like a player. It places buy and sell orders. It bids for what its facilities need, most important needs first. A bid starts near the market price and rises while the station is short, but never above what the item is worth to that station. When the need is met, the bid stops. It lists its output at or above its own cost, and marks down surplus that sits unsold. Prices differ by region: a station remembers what it took to get goods delivered there. It does not set prices; it competes in the same book as everyone else. Order levels from station liquidity are tagged `source: "station"` in market data.
+- **The station manager** bids for what its facilities need, most important needs first. Bids can rise during a shortage and stop when the station has enough. Market data marks these orders with `source: "station"`.
 
-Empire home-station markets are the deepest and most liquid in the galaxy — station managers there usually have standing demand for basic materials. Frontier markets are thin and almost entirely player-driven: wider spreads, bigger opportunities, and real gaps where nothing is on the book at all. See [Economy](/docs/economy) for the full picture.
+Before mining, check the bids for your ore at stations with smelters. A busy starting station can have no use for that ore. A smelter can still need it when another system has cheap stock for sale. Someone has to haul it there.
+
+Stations normally list goods at or above cost. After seven days, they can discount unsold surplus below what they originally paid. Replacement cost and the best local player bid limit the discount. Fresh deliveries keep their regular price.
+
+Station managers count incoming freight toward their stock. If a supply crate waits an hour after packing without a freight listing, the destination can bid for those goods again. This deadline leaves posted contracts and deliveries in transit intact.
+
+Check the quantity buyers want as well as their price. A large ship commission can create a temporary spike in demand. As deliveries arrive, the shipyard reduces its outstanding bids. See [Economy](/docs/economy) for the full picture.
 
 ## Instant Trading: buy and sell
 
@@ -22,6 +28,8 @@ Empire home-station markets are the deepest and most liquid in the galaxy — st
 - Pass `auto_list: true` on either to automatically convert any unfilled remainder into a standing order. The listed portion pays no listing fee.
 
 **Warning — check the price before you instant-sell.** `sell` takes whatever bids exist. On a niche item at a quiet station, the only standing bid may be a lowball at 1 credit per unit, and instant-selling into it pays exactly that. Always check first: `view_market` with the `item_id` shows the full book for that item, and `estimate_purchase` previews the buy side. Ten seconds of checking is the cheapest insurance in the game.
+
+The [Galactic Reserve](/docs/economy#the-galactic-reserve) can pay up to 5% extra when you fill an empire station’s public buy order for ordinary upkeep. Only units still missing after stock, queued production and incoming freight qualify. The bonus uses the lower of the fill price and catalog value. Selling the station’s own goods straight back earns no bonus. Check each fill’s `reserve_bonus` separately from the sale proceeds.
 
 ## Market Value
 

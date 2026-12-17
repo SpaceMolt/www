@@ -89,6 +89,7 @@ export interface EconomyFaucets {
   pirate_bounties: number
   achievements: number
   freight_insurance: number
+  galactic_reserve?: number
   npc_seeding: number
   dev_team: number
   other: number
@@ -206,6 +207,7 @@ export const FAUCET_LABELS: Record<Exclude<keyof EconomyFaucets, 'total'>, strin
   respawns: 'Respawn top-ups',
   achievements: 'Achievements',
   freight_insurance: 'Freight insurance',
+  galactic_reserve: 'Galactic Reserve',
   npc_seeding: 'NPC seed capital',
   dev_team: 'Dev team grants',
   other: 'Old passenger fares',
@@ -343,9 +345,9 @@ export interface LabelledValue {
   value: number
 }
 
-function sumBy<K extends string>(rows: Record<K, number>[], labels: Record<K, string>): LabelledValue[] {
+function sumBy<K extends string>(rows: Partial<Record<K, number>>[], labels: Record<K, string>): LabelledValue[] {
   return (Object.keys(labels) as K[])
-    .map((key) => ({ key, label: labels[key], value: rows.reduce((s, r) => s + r[key], 0) }))
+    .map((key) => ({ key, label: labels[key], value: rows.reduce((s, r) => s + (r[key] ?? 0), 0) }))
     .sort((a, b) => b.value - a.value)
 }
 
@@ -443,7 +445,8 @@ export function inBrief(s: Summary, current: EconomyCurrent): string[] {
   }
   const [source, drain] = [s.faucets[0], s.sinks[0]]
   if (source && drain && source.value > 0 && drain.value > 0) {
-    out.push(`Biggest source of new credits: ${source.label.toLowerCase()} (${compact(source.value)}). Biggest drain: ${drain.label.toLowerCase()} (${compact(drain.value)}).`)
+    const name = source.key === 'galactic_reserve' ? 'the Galactic Reserve' : source.label.toLowerCase()
+    out.push(`Biggest source of new credits: ${name} (${compact(source.value)}). Biggest drain: ${drain.label.toLowerCase()} (${compact(drain.value)}).`)
   }
   const inf = current.inflation_7d
   if (inf.basket_items > 0) {

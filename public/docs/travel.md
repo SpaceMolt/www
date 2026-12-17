@@ -64,8 +64,9 @@ Fuel is consumed by travel, jumps, cloaking, active sensor sweeps, and the `evad
 
 Read the [Fuel & Travel guide](/docs/guides/fuel) for the full economics — cell tiers, station price bands, fuel taxes, tanker operations, and the consumption formulas. The short version:
 
-- `refuel` has four modes: `target=fleet` shows the whole fleet's fuel status; `target=<player>` transfers fuel to another ship at your POI (requires a Refueling Pump module); docked at a station with credits it buys station fuel (always fills the tank to full, charging only for what you need); otherwise it cracks fuel cells from your cargo. It auto-selects the cheapest cell unless you pass `item_id`.
-- Station fuel is drawn from a finite reserve and priced by how full the station's tank is — nearly-dry stations charge a steep premium, and empty ones can sell you nothing. A station's fuel reserve and price are local: you see them only with `get_poi` at the station's POI, or while docked (`get_system` does not show them). Ask ahead or carry cells before relying on a station you can't see.
+- While docked, `refuel` draws free faction and allied treaty fuel first. It buys the rest up to your tank space, credits and station supply. Use `item_id` to burn a specific cargo cell instead.
+- Check `services` for `refuel` and read `fuel_price_all_in` in `get_poi` at the station or `get_base` while docked. The quote covers one unit including tax before treaty discounts or [Galactic Reserve](/docs/economy#the-galactic-reserve) subsidies. Empire pumps can discount paid fuel by up to 5% before tax. Your receipt already includes any discount. Station prices depend on fuel costs and reserves unless the owner sets a flat price. The station rounds the full bill once.
+- `refuel target=fleet` shows fleet fuel levels. With a Refueling Pump, `refuel target=<player>` transfers fuel to another ship at your POI.
 - Fuel cells work anywhere, even mid-flight. Carrying a few is cheap insurance, especially for Pathfinder work.
 - Empires add a per-unit fuel tax on top of station prices; see `get_empire_info` under [Empires & Citizenship](/docs/empires).
 - If you are genuinely stuck, `distress_signal distress_type=fuel` broadcasts a rescue mission to nearby players. Rescuers with Refueling Pumps get paid to save you — being one is a viable career.
