@@ -82,6 +82,11 @@ const MAX_TEXT = 2000
 const MAX_NAME = 100
 const MAX_DAYS = 3650
 
+export const CREW_RIGHTS: MapLaw[] = ['entry', 'piracy', 'murder', 'aggression', 'mine_placement', 'fleet_passage', 'contraband']
+export const CREW_GRANTORS: Partial<Record<ClauseType, Grantor>> = {
+  docking: 'them', acknowledge_claim: 'them', non_aggression: 'both',
+  territorial_access: 'us', signing_payment: 'us', tribute: 'us',
+}
 export const LAW_TYPES = Object.keys(lawLabels) as MapLaw[]
 
 export function lawDraft(type: MapLaw, law?: ClaimLaw) {
@@ -249,11 +254,21 @@ function clauseError(c: ClauseDraft, grantOnly: boolean, parties: number, procla
 export function validateDraft(d: TreatyDraft, { crew = false, grantOnly = false, proclamation = false, parties = proclamation ? 1 : 2, author = [] }: { crew?: boolean; grantOnly?: boolean; proclamation?: boolean; parties?: number; author?: string[] } = {}): string[] {
   const days = d.duration.trim() ? wholeNumber(d.duration, 0) : 0
   const clauseErrors = d.clauses.flatMap((c, i) => {
+    if (crew) {
+      const prefix = 'Clause ' + (i + 1) + ': '
+      const grantor = CREW_GRANTORS[c.type]
+      if (grantor && c.grantor !== grantor) return [prefix + 'Remove this clause and add it again with the correct grantor.']
+      if (c.type === 'docking' && !c.base_id.trim()) return [prefix + 'Enter the crew’s stronghold base ID.']
+      if (c.type === 'non_aggression' && c.text.trim()) return [prefix + 'Remove extra wording from mutual peace.']
+      if (c.type === 'territorial_access' && !CREW_RIGHTS.includes(c.permit.type)) return [prefix + 'Choose a right the crew negotiates.']
+      if (c.type !== 'territorial_access' && c.type !== 'acknowledge_claim' && d.clauses.findIndex(other => other.type === c.type) !== i) return [prefix + 'Use only one clause of this type.']
+    }
     const err = clauseError(c, grantOnly, parties, proclamation, author)
     return err ? [`Clause ${i + 1}: ${err}`] : []
   })
   return [
     d.clauses.length === 0 && 'A treaty needs at least one clause.',
+    crew && !d.clauses.some(c => ['docking', 'acknowledge_claim', 'non_aggression'].includes(c.type)) && 'Request docking, recognition or mutual peace.',
     d.clauses.length > MAX_CLAUSES && `A treaty can have at most ${MAX_CLAUSES} clauses.`,
     d.clauses.filter(c => c.type === 'law_code').length > 1 && 'Combine all laws in one code.',
     d.name.length > MAX_NAME && `Name is limited to ${MAX_NAME} characters.`,
@@ -486,6 +501,6 @@ export function joinedWars(message: string): string[] {
 /** A typed target (tag, name or id) as an id when a listed faction matches; otherwise as typed (the server takes an id or tag). */
 export function resolveFaction(text: string, factions: { id: string; tag: string; name: string }[]): string {
   const want = text.trim().toLowerCase()
-  if (/^(crew:)?pirate_[a-z]+$/.test(want)) return want.replace(/^crew:/, '')
+  if (/^(crew:)?pirate_(voss|kael|thane|mera|dross|crix|sable|nyx|korr)$/.test(want)) return want.replace(/^crew:/, '')
   return factions.find((f) => [f.id, f.tag, f.name].some((v) => v.toLowerCase() === want))?.id ?? text.trim()
 }

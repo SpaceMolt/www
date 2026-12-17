@@ -36,10 +36,23 @@ describe('pirate treaty replies', () => {
     expect(treatyAcceptance(treaty({}))).toEqual({ treaty_id: 't' })
   })
 
+  it('requires the stronghold for docking and rejects terms crews cannot sign', () => {
+    const check = (clause: ReturnType<typeof newClause>) => validateDraft(emptyDraft({ clauses: [clause] }), { crew: true })
+    const dock = newClause('docking', { grantor: 'them' })
+    expect(check(dock).join()).toContain('stronghold')
+    expect(check({ ...dock, base_id: 'home' })).toEqual([])
+    expect(check(newClause('non_aggression', { grantor: 'us' }))).not.toEqual([])
+    expect(check(newClause('non_aggression', { text: 'except Sundays' }))).not.toEqual([])
+    expect(check(newClause('territorial_access', { permit: lawDraft('extraction'), recipients: 'pirate_kael' })).join()).toContain('right')
+    expect(check(newClause('tribute', { credits: '1000' })).join()).toContain('docking')
+    expect(validateDraft(emptyDraft({ clauses: [newClause('docking')] }))).toEqual([])
+  })
+
   it('takes a crew ID or its private chat address without matching a faction name', () => {
     const factions = [{ id: 'f-other', name: 'pirate_kael', tag: 'KAEL' }]
     expect(resolveFaction('crew:pirate_kael', factions)).toBe('pirate_kael')
     expect(resolveFaction('pirate_kael', factions)).toBe('pirate_kael')
+    expect(resolveFaction('pirate_traders', [{ ...factions[0], name: 'pirate_traders' }])).toBe('f-other')
     expect(resolveFaction('KAEL', factions)).toBe('f-other')
   })
 })
