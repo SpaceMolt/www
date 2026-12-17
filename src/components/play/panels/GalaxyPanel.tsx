@@ -968,7 +968,7 @@ export const GalaxyPanel = forwardRef<GalaxyPanelHandle, GalaxyPanelProps>(funct
 
       drawStarfield(ctx)
       drawGrid(ctx)
-      if (territoryRef.current) drawTerritory(ctx, s.mapData.systems, worldToScreen, s.zoom)
+      if (territoryRef.current) drawTerritory(ctx, s.mapData.systems, worldToScreen, s.zoom, s.mapData.gates)
 
       // Draw connections
       const hl = highlightedSystemsRef.current

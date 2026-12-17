@@ -834,7 +834,8 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
         drawStarfield(ctx)
         drawGrid(ctx)
         if (layersRef.current.territory) {
-          drawTerritory(ctx, allSystems, worldToScreen, s.zoom, (system) => visibilityOf(system.id) !== 'unknown')
+          drawTerritory(ctx, allSystems, worldToScreen, s.zoom, gatesRef.current,
+            system => visibilityOf(system.id) !== 'unknown')
         }
 
         // Connections — dimmed when either endpoint is unknown under fog

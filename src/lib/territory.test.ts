@@ -28,6 +28,37 @@ describe('faction borders', () => {
     { id: 'thuban', x: 3203, y: 5060, claims: [south] },
   ]
 
+  test('an online gate joins Kochab and Miaplacidus beyond normal lane reach', () => {
+    const a = { id: 'kochab', x: -1731, y: -2545, claims: [north] }
+    const b = { id: 'miaplacidus', x: -1062, y: -1570, claims: [north] }
+    const rival = { id: 'maplevale', x: -899, y: -1802, claims: [south] }
+    const gate = { from_system: b.id, to_system: a.id, online: true }
+    const map = [a, b, rival]
+    const { groups } = territoryFields(map, undefined, [gate])
+    expect(groups).toHaveLength(2)
+    expect(groups[0].field.rings).toHaveLength(1)
+    for (let i = 0; i <= 20; i++) {
+      const point = { x: a.x + (b.x - a.x) * i / 20, y: a.y + (b.y - a.y) * i / 20 }
+      expect(includes(groups[0].field, point)).toBe(true)
+      expect(includes(groups[1].field, point)).toBe(false)
+    }
+    expect(includes(groups[0].field, rival)).toBe(false)
+    expect(territoryFields(map, undefined, [{ ...gate, online: false }]).groups).toHaveLength(3)
+    expect(territoryFields(map, s => s !== b, [gate]).groups[0].members).toEqual([a])
+    expect(territoryFields([{ ...a, connections: [b.id] }, b]).groups).toHaveLength(2)
+    expect(territoryFields([a, { ...b, y: -1400 }], undefined, [gate]).groups).toHaveLength(2)
+  })
+
+  test('a gate leaves intervening stars and rival claims clear', () => {
+    const a = { id: 'a', x: -400, y: 0, claims: [north] }
+    const b = { id: 'b', x: 400, y: 0, claims: [north] }
+    const gate = { from_system: a.id, to_system: b.id, online: true }
+    const blocked = territoryFields([a, b, center], undefined, [gate])
+    expect(includes(blocked.groups[0].field, center)).toBe(false)
+    const rivals = territoryFields([a, { ...b, claims: [south] }], undefined, [gate])
+    expect(rivals.groups.some(g => includes(g.field, center))).toBe(false)
+  })
+
   test('neighboring lanes have a clean divide even with identical faction colors', () => {
     const { groups, overlaps } = territoryFields(systems)
     expect(overlaps).toHaveLength(0)

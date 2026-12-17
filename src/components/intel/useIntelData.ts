@@ -521,7 +521,8 @@ export function useIntelData({
 
   // ── Polling (visibility-aware) ───────────────────────────────────────
 
-  usePublicClaimPoll(enabled && !loading && publicSystems.length > 0, fresh => {
+  usePublicClaimPoll(enabled && !loading && publicSystems.length > 0, (fresh, gates) => {
+    setGates(gates)
     setPublicSystems(previous => refreshPublicClaims(previous, fresh))
   })
 

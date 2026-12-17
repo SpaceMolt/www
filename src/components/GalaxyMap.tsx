@@ -923,7 +923,7 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
 
       drawStarfield(ctx)
       drawGrid(ctx)
-      if (s.territory) drawTerritory(ctx, s.mapData.systems, worldToScreen, s.zoom)
+      if (s.territory) drawTerritory(ctx, s.mapData.systems, worldToScreen, s.zoom, s.mapData.gates)
       const scale = publicMapScale(s.zoom)
       const labelBoxes: LabelBox[] | null = s.zoom > 0.15 ? [] : null
 
@@ -1372,9 +1372,10 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     refreshHover()
   }, [territory, laws.matches, refreshHover])
 
-  usePublicClaimPoll(systems !== undefined, fresh => {
+  usePublicClaimPoll(systems !== undefined, (fresh, gates) => {
     const s = stateRef.current
     if (!s.mapData) return
+    s.mapData.gates = gates
     const systems = refreshPublicClaims(s.mapData.systems, fresh)
     if (systems === s.mapData.systems) return
     s.mapData.systems = systems

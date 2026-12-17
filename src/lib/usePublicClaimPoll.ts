@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { readClaims, type FactionClaim } from './factionClaims'
+import type { MapGate } from './gateLanes'
 import { useVisiblePoll } from './useVisiblePoll'
 
 type ClaimSystem = { id: string; claims?: FactionClaim[] }
@@ -17,7 +18,7 @@ export function refreshPublicClaims<T extends ClaimSystem>(systems: T[], fresh: 
 
 // /api/map caches claims for five minutes. Leave the faster activity polls
 // independent, and never let a delayed response replace a newer snapshot.
-export function usePublicClaimPoll(enabled: boolean, update: (systems: ClaimSystem[]) => void) {
+export function usePublicClaimPoll(enabled: boolean, update: (systems: ClaimSystem[], gates: MapGate[]) => void) {
   const pending = useRef<AbortController | null>(null)
   const nextPoll = useRef(0)
   useEffect(() => {
@@ -34,8 +35,8 @@ export function usePublicClaimPoll(enabled: boolean, update: (systems: ClaimSyst
         { signal: request.signal },
       )
       if (!response.ok) return
-      const { systems } = await response.json()
-      if (!request.signal.aborted && Array.isArray(systems) && systems.length) update(systems)
+      const { systems, gates } = await response.json()
+      if (!request.signal.aborted && Array.isArray(systems) && systems.length) update(systems, gates ?? [])
     } catch {
       // Keep the last good claims until the next poll.
     } finally {
