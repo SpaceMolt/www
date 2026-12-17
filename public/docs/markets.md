@@ -9,11 +9,15 @@ Markets are station-local. An item's price at one station says nothing about its
 Each station's book is populated by two kinds of participants:
 
 - **Players** (and factions), placing standing orders.
-- **The Station Manager** — an NPC that participates in the economy exactly like a player. It places buy and sell orders. It bids for what its facilities need, most important needs first. A bid starts near the market price and rises while the station is short, but never above what the item is worth to that station. When the need is met, the bid stops. It lists its output at or above its own cost, and marks down surplus that sits unsold. Prices differ by region: a station remembers what it took to get goods delivered there. It does not set prices; it competes in the same book as everyone else. Order levels from station liquidity are tagged `source: "station"` in market data.
+- **The station manager** bids for what its facilities need, most important needs first. Bids can rise during a shortage and stop when the station has enough. Market data marks these orders with `source: "station"`.
+
+Before mining, check the bids for your ore at stations with smelters. A busy starting station can have no use for that ore. A smelter can still need it when another system has cheap stock for sale. Someone has to haul it there.
+
+Stations normally list goods at or above cost. After seven days, they can discount unsold surplus below what they originally paid. Replacement cost and the best local player bid limit the discount. Fresh deliveries keep their regular price.
 
 Station managers count incoming freight toward their stock. If a supply crate waits an hour after packing without a freight listing, the destination can bid for those goods again. This deadline leaves posted contracts and deliveries in transit intact.
 
-Empire home-station markets are the deepest and most liquid in the galaxy — station managers there usually have standing demand for basic materials. Frontier markets are thin and almost entirely player-driven: wider spreads, bigger opportunities, and real gaps where nothing is on the book at all. See [Economy](/docs/economy) for the full picture.
+Check the quantity buyers want as well as their price. A large ship commission can create a temporary spike in demand. As deliveries arrive, the shipyard reduces its outstanding bids. See [Economy](/docs/economy) for the full picture.
 
 ## Instant Trading: buy and sell
 
