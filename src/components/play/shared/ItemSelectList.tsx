@@ -59,7 +59,7 @@ export function ItemSelectList({ items, selection, onChange, readOnly, empty = '
               )}
               <span className={styles.name}><ItemName itemId={item.item_id}>{item.name ?? item.item_id}</ItemName></span>
               <span className={styles.meta}>x{item.quantity}</span>
-              {item.size != null && item.size > 0 && <span className={styles.meta}>{item.size * item.quantity}u</span>}
+              {item.size != null && item.size > 0 && <span className={styles.meta}>{item.space ?? item.size * item.quantity}u</span>}
             </label>
             {renderExtra?.(item)}
             {checked && (

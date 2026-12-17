@@ -83,7 +83,7 @@ export function ShipPanel() {
   const [useQtys, setUseQtys] = useState<Record<string, string>>({})
 
   // Cargo multi-select: deposit when the station has storage, jettison when undocked
-  const cargoRows = useMemo(() => normalizeCargo(cargo), [cargo])
+  const cargoRows = useMemo(() => normalizeCargo(cargo, ship), [cargo, ship])
   const [cargoSel, setCargoSel] = useState<Selection>({})
   const [confirmJettison, setConfirmJettison] = useState(false)
   const move = useStorageMove()

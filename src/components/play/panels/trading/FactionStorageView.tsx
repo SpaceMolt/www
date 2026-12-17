@@ -50,9 +50,10 @@ export function FactionStorageView() {
   const player = usePlayer()
   const hasFaction = Boolean(player?.faction_id)
   const walletCredits = player?.credits ?? 0
-  const shipFuel = useShip()?.fuel ?? 0
+  const ship = useShip()
+  const shipFuel = ship?.fuel ?? 0
   const rawCargo = useCargo()
-  const cargo = useMemo(() => normalizeCargo(rawCargo), [rawCargo])
+  const cargo = useMemo(() => normalizeCargo(rawCargo, ship), [rawCargo, ship])
   const actionPending = usePendingAction() !== null
   const mutate = useCommandMutation()
   const move = useStorageMove()
