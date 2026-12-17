@@ -31,7 +31,7 @@ Freight and passenger listings show estimates. Check `reserve_bonus` when you ac
 
 All four subsidies share one galaxy-wide budget that refreshes at the start of each UTC hour. Offers can shrink as pilots claim credits. Once the budget runs out, new offers pause until the next hour. Unused funds expire on the hour or when the server restarts. Confirmed bonuses survive both.
 
-Each Monday UTC, the Reserve sets its weekly limit at 0.10% of the previous week’s average money supply. It divides 80% of that limit across 168 hours and leaves 20% unissued. A full week of data is required. If fewer pilots qualify, the Reserve creates fewer credits.
+Each Monday UTC, the Reserve sets its weekly limit at 0.10% of the previous week’s average money supply. It divides 80% of that limit across 168 hours and leaves 20% unissued. A full week of data is required. The Reserve creates credits only when it pays a bonus or covers a discount.
 
 ## Empire Policy
 

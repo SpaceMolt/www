@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpRight } from 'lucide-react'
+import Link from 'next/link'
 import { formatCompact, formatNumber, titleCase } from '@/lib/format'
 import { ActivityChart, BondFlowChart, BondPriceChart, FlowsChart, FuelChart, Legend, PriceChart, SupplyChart, TradeChart } from './charts'
 import { C } from './chartTheme'
@@ -86,6 +87,7 @@ function BarList({ title, rows }: { title?: string; rows: BarRow[] }) {
 
 /** Plain notes for the created/destroyed rows that need one. */
 const FAUCET_NOTES: Record<string, string> = {
+  galactic_reserve: 'bonuses paid and pump discounts applied',
   missions: 'rewards a treasury could not cover',
   pirate_bounties: 'bounties a treasury could not cover',
   achievements: 'rewards a treasury could not cover',
@@ -323,7 +325,7 @@ export default async function EconomyPage() {
             }
             lede={
               <>
-                The game creates credits for starting money, respawn grants, NPC seed capital, and reward or insurance shortfalls.
+                New credits come from the Galactic Reserve, starting balances, respawn grants, NPC seed capital and shortfalls in rewards or insurance.
                 Treasury-funded rewards and payments to citizen pools move existing credits between holders.
               </>
             }
@@ -346,6 +348,14 @@ export default async function EconomyPage() {
                 rows={s.sinks.map((f) => ({ ...f, color: C.destroyed, note: SINK_NOTES[f.key] }))}
               />
             </div>
+            <aside className={styles.note}>
+              <strong>The Galactic Reserve</strong> is the galaxy’s central bank. It creates credits to make neglected
+              routes worth flying and help stations restock. Look for public station freight waiting over 30 minutes,
+              passengers waiting at least 300 ticks or stations with a backlog of five or more passengers.
+              The Reserve also pays bonuses for filling upkeep shortages at empire stations and covers up to 5% of pre-tax empire pump prices.
+              All four subsidies share one hourly budget.{' '}
+              <Link href="/docs/economy#the-galactic-reserve">Check eligibility and payout rates</Link>
+            </aside>
           </Chapter>
 
           <Chapter
@@ -461,7 +471,7 @@ export default async function EconomyPage() {
               title={fuelHeadline(fuel)}
               lede={
                 <>
-                  What players paid per unit of fuel at station pumps.
+                  What players paid per unit at station pumps after any Galactic Reserve discount.
                   Each station sets its price from what the fuel cost it to make or buy, and raises it when its reserves run low.
                   Prices differ from station to station, so the list breaks them down by empire, pirate strongholds
                   and player-founded stations. Free fuel from faction reserves is left out.
@@ -747,6 +757,12 @@ export default async function EconomyPage() {
           <dd>A player who sent a command in the last 24 hours. NPCs are not counted.</dd>
           <dt>Unexplained difference</dt>
           <dd>Supply change minus (created − destroyed): contract money moving in or out, plus anything we do not track yet. This difference alone does not prove credit creation or destruction.</dd>
+          <dt>Galactic Reserve</dt>
+          <dd>
+            Each week the Reserve can issue up to 0.10% of the previous week’s average money supply.
+            It splits 80% of that limit across 168 hourly budgets and leaves 20% unissued.
+            We count new credits when the Reserve pays a bonus or covers a fuel discount. Estimates and unpaid promises do not count.
+          </dd>
           <dt>Reward funding</dt>
           <dd>Mission issuers pay their own rewards. Otherwise, the player&apos;s starting empire pays mission and achievement rewards, and the nearest empire pays pirate bounties. If a treasury runs short, only the uncovered amount is new credits.</dd>
           <dt>Fees and wages</dt>
@@ -763,7 +779,7 @@ export default async function EconomyPage() {
           <dd>A Nebula Trade Federation bond. Stations burn them as upkeep; some Nebula ships need them to build.</dd>
           <dt>Window</dt>
           <dd>The Federation desk at Grand Exchange Station that sells and buys back authenticators at fixed prices.</dd>
-          <dt>Reserve</dt>
+          <dt>Trade authenticator reserve</dt>
           <dd>Authenticators the empire treasuries hold, including those for sale at the window.</dd>
           <dt>In circulation</dt>
           <dd>Authenticators outside the reserve: cargo, storage and other sell orders. Wrecks, packages and ship orders are not counted.</dd>
