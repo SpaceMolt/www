@@ -85,7 +85,7 @@ Price gaps don't announce themselves — you build the map:
 
 **Pirate strongholds** can raise bids for fleet supplies, repairs and upkeep when deliveries fall short. The higher price covers only the missing units. As deliveries catch up, bids can fall. Once the shortage ends, the premium disappears. Check `best_buy` and `best_buy_qty` in `view_market` before counting on a second run.
 
-A stronghold also compares the price of finished goods with the cost of making them locally. That cost includes freight on missing materials. If the stronghold can make the goods cheaply, check its bids for the materials instead.
+A stronghold compares the price of finished goods with the cost of making them locally, including freight on missing materials. If local production is cheap, check its bids for raw materials. If its highest bid still leaves the factory short of one batch, check the finished goods too. For example, a stronghold waiting on ore can bid for steel plates to finish construction. Once the refinery has enough ore to run, that premium can disappear.
 
 ---
 
