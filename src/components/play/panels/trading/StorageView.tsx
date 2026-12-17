@@ -91,7 +91,7 @@ export function StorageView() {
   const player = usePlayer()
   const towing = Boolean(player?.towing_ship_id || player?.towing_wreck_id)
   const rawCargo = useCargo()
-  const cargo = useMemo(() => normalizeCargo(rawCargo), [rawCargo])
+  const cargo = useMemo(() => normalizeCargo(rawCargo, activeShip), [rawCargo, activeShip])
   const actionPending = usePendingAction() !== null
   const mutate = useCommandMutation()
   const { run } = useAction()

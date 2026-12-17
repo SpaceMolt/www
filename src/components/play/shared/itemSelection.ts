@@ -1,4 +1,4 @@
-import { formatItemId } from '@/data/catalog'
+import { formatItemId, getItem } from '@/data/catalog'
 import { errorMessage, stripErrorCode } from './errorMessage'
 
 /** Rows the multi-select list can show: cargo, personal storage, or faction storage. */
@@ -7,6 +7,8 @@ export interface SelectableItem {
   name?: string
   quantity: number
   size?: number
+  /** Cargo space the whole stack uses, when it differs from size x quantity (hull compression). */
+  space?: number
 }
 
 /** item_id -> quantity text. A key is present only while its row is checked. */
@@ -31,10 +33,28 @@ export interface ItemResult {
 /** useCargo() rows are all-optional (delta-friendly wire shape); drop incomplete entries and normalize item_name -> name. */
 export function normalizeCargo(
   raw: Array<{ item_id?: string; item_name?: string; quantity?: number; size?: number }> | null | undefined,
+  ship?: CargoEfficiency | null,
 ): SelectableItem[] {
   return (raw ?? []).flatMap((c) =>
-    c.item_id && c.quantity ? [{ item_id: c.item_id, name: c.item_name ?? c.item_id, quantity: c.quantity, size: c.size }] : [],
+    c.item_id && c.quantity
+      ? [{ item_id: c.item_id, name: c.item_name ?? c.item_id, quantity: c.quantity, size: c.size, space: stackSpace(c.item_id, c.quantity, c.size, ship) }]
+      : [],
   )
+}
+
+/** The ship's per-hold compression percentages (ship state fields; omitted = no bonus). */
+export interface CargoEfficiency {
+  ore_cargo_efficiency?: number
+  gas_cargo_efficiency?: number
+  ice_cargo_efficiency?: number
+}
+
+/** Mirrors the server's BatchEffectiveCost: ceil(quantity x size x efficiency / 100) for a compressing hold. */
+function stackSpace(itemId: string, quantity: number, size: number | undefined, ship: CargoEfficiency | null | undefined): number | undefined {
+  if (size == null) return undefined
+  const hold = getItem(itemId)?.compression
+  const eff = hold && ship ? ship[`${hold}_cargo_efficiency`] ?? 0 : 0
+  return eff > 0 && eff < 100 ? Math.ceil((quantity * size * eff) / 100) : quantity * size
 }
 
 /** The server's per-call limit for `items[]`. */
