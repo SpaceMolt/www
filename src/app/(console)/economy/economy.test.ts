@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test'
 import {
-  activitySummary, avgPrice, bondHeadline, fuelHeadline, fuelSummary, bondSummary, calendar, chartRows, netDevTeam, compact, dayLabel, flowCaption, holders, inBrief, indexedCategories, lastDays, niceCeil,
+  activitySummary, avgPrice, bondHeadline, deliveryRate, freightHeadline, freightSummary, fuelHeadline, fuelSummary, bondSummary, calendar, chartRows, netDevTeam, compact, dayLabel, flowCaption, holders, inBrief, indexedCategories, lastDays, niceCeil,
   playerHeld, priceHeadline, signed, signedPct, summarize, ticksFor, tradeHeadline,
   type EconomyBondDay, type EconomyCurrent, type EconomyDay, type EconomyMoneySupply,
 } from './economy'
@@ -477,5 +477,31 @@ describe('activitySummary', () => {
     expect(a.velocityDays).toBe(0)
     expect(a.velocity).toBe(0)
     expect(a.flows).toEqual([])
+  })
+})
+
+describe('freight', () => {
+  const side = (delivered: number, expired: number, failed: number, onBoard: number, pay: number | null) =>
+    ({ posted: delivered + expired + failed + onBoard, delivered, expired, failed, on_board: onBoard, in_transit: 0,
+      median_pay_per_jump: pay, median_minutes_to_accept: null })
+  const days = [
+    day('2026-12-14'),
+    day('2026-12-15', { freight: { station: side(90, 8, 2, 0, 25), player: side(10, 0, 0, 0, 80) } }),
+    day('2026-12-16', { freight: { station: side(50, 0, 0, 30, null), player: side(0, 0, 0, 5, null) } }),
+  ]
+
+  it('totals each shipper over the span and keeps the latest median pay', () => {
+    const f = freightSummary(days)
+    expect(f.from).toBe('2026-12-15')
+    expect(f.station).toMatchObject({ delivered: 140, expired: 8, failed: 2, onBoard: 30, payDate: '2026-12-15', pay: 25 })
+    expect(f.station.rate).toBeCloseTo((140 / 150) * 100)
+    expect(f.player).toMatchObject({ rate: 100, onBoard: 5, pay: 80 })
+    expect(freightHeadline(f)).toBe('93% of finished station freight runs were delivered')
+  })
+
+  it('has no rate when nothing finished, and no record without freight days', () => {
+    expect(deliveryRate({ delivered: 0, expired: 0, failed: 0 })).toBeNull()
+    expect(freightSummary([day('2026-12-14')]).from).toBeNull()
+    expect(chartRows(days)[2]).toMatchObject({ frStationPay: null, frStationRate: 100 })
   })
 })

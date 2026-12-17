@@ -4,7 +4,7 @@ import { formatCompact, formatNumber, titleCase } from '@/lib/format'
 import { ActivityChart, BondFlowChart, BondPriceChart, FlowsChart, FuelChart, Legend, PriceChart, SupplyChart, TradeChart } from './charts'
 import { C } from './chartTheme'
 import {
-  activitySummary, bondHeadline, bondSummary, chartRows, fuelHeadline, fuelSummary, compact, dayLabel, exchangeVolume, flowCaption, holders, inBrief, INDEX_NAME, indexedCategories, lastDays, netDevTeam,
+  activitySummary, bondHeadline, bondSummary, chartRows, freightHeadline, freightSummary, fuelHeadline, fuelSummary, compact, dayLabel, exchangeVolume, flowCaption, holders, inBrief, INDEX_NAME, indexedCategories, lastDays, netDevTeam,
   playerHeld, priceHeadline, signed, signedPct, summarize, tradeHeadline, type EconomyReport,
 } from './economy'
 import styles from './page.module.css'
@@ -178,6 +178,9 @@ export default async function EconomyPage() {
   const fuel = fuelSummary(recent)
   // Chapters after Fuel move up one while Fuel is hidden (no fuel record yet).
   const chapterNum = (n: number) => String(fuel.from ? n : n - 1).padStart(2, '0')
+  const freight = freightSummary(recent)
+  const pctOrDash = (v: number | null) => (v === null ? '—' : `${v.toFixed(0)}%`)
+  const payOrDash = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)} cr`)
   const fuelPrice = (v: number | null) => (v === null ? '—' : `${v.toFixed(1)} cr`)
   const signedCount = (n: number) => `${n > 0 ? '+' : n < 0 ? '\u2212' : ''}${formatNumber(Math.abs(n))}`
   const segmentColor: Record<string, string> = {
@@ -743,6 +746,55 @@ export default async function EconomyPage() {
               </Chapter>
             )}
           </div>
+
+          {freight.from && (
+            <Chapter
+              n={chapterNum(10)}
+              topic="Freight"
+              title={freightHeadline(freight)}
+              lede={
+                <>
+                  Freight contracts pay a carrier to move a sealed package between stations. Station managers post
+                  supply runs; players and factions post their own shipments. Each day counts the contracts posted
+                  that day, so the last few days still change as runs finish.
+                </>
+              }
+            >
+              <dl className={`${styles.figures} ${styles.figureRow4}`}>
+                <div>
+                  <dt>Station runs delivered</dt>
+                  <dd>{pctOrDash(freight.station.rate)}</dd>
+                  <span>{formatNumber(freight.station.delivered)} delivered, {formatNumber(freight.station.expired)} expired, {formatNumber(freight.station.failed)} failed</span>
+                </div>
+                <div>
+                  <dt>Station pay per jump</dt>
+                  <dd>{payOrDash(freight.station.pay)}</dd>
+                  <span>{freight.station.payDate ? `median for delivered runs posted ${dayLabel(freight.station.payDate)}` : `no delivered runs in ${span}`}</span>
+                </div>
+                <div>
+                  <dt>Player shipments delivered</dt>
+                  <dd>{pctOrDash(freight.player.rate)}</dd>
+                  <span>{payOrDash(freight.player.pay)} a jump{freight.player.payDate ? `, median on ${dayLabel(freight.player.payDate)}` : ''}</span>
+                </div>
+                <div>
+                  <dt>Waiting for a carrier</dt>
+                  <dd>{formatNumber(freight.station.onBoard + freight.player.onBoard)}</dd>
+                  <span>{formatNumber(freight.station.onBoard)} station runs, {formatNumber(freight.player.onBoard)} player shipments</span>
+                </div>
+              </dl>
+              <div className={styles.multiples}>
+                {([['frStationPay', 'Station runs: median pay per jump', 'cr per jump'], ['frPlayerPay', 'Player shipments: median pay per jump', 'cr per jump'], ['frStationRate', 'Station runs delivered', '% delivered']] as const).map(([field, title, unit]) => (
+                  <div key={field}>
+                    <h3 className={styles.subhead}>{title}</h3>
+                    <ActivityChart rows={rows} field={field} unit={unit} color={C.fuel} />
+                  </div>
+                ))}
+              </div>
+              <p className={styles.muted}>
+                Pay per jump is the reward plus any Galactic Reserve bonus, divided by the jumps on the route. Speed bonuses are left out.
+              </p>
+            </Chapter>
+          )}
         </>
       )}
 
