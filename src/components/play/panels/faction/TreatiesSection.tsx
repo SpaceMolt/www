@@ -15,7 +15,7 @@ import styles from './TreatiesSection.module.css'
 import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
 import {
   canEditClause, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, otherParties, otherParty,
-  partyTag, resolveFaction, splitList, treatyAcceptance, type TreatyDraft,
+  partyTag, pirateTrialExtension, resolveFaction, splitList, treatyAcceptance, type TreatyDraft,
 } from './treaties'
 
 /** Declaring war costs this much from the declaring player's wallet (gameserver WarDeclarationCost). */
@@ -216,7 +216,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
           {t.amendment && !(t.signed_by ?? []).includes(info.id) && (
             <>
               <ActionButton label="Accept Amendment" icon={<Check size={12} />} onClick={() => accept(t)} loading={busy === `accept:${t.id}`} size="sm" />
-              <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />
+              {!pirateTrialExtension(t) && <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />}
               <ActionButton label="Decline" icon={<X size={12} />} onClick={() => act(`decline:${t.id}`, () => faction.treaty_decline({ treaty_id: t.id }))}
                 loading={busy === `decline:${t.id}`} variant="secondary" size="sm" />
             </>

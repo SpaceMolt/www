@@ -246,7 +246,8 @@ function clauseError(c: ClauseDraft, grantOnly: boolean, parties: number, procla
 }
 
 /** Every problem the server would reject, as "Clause N: ..." lines. Empty when the draft is valid. `parties` counts every party, us included. */
-export function validateDraft(d: TreatyDraft, { grantOnly = false, proclamation = false, parties = proclamation ? 1 : 2, author = [] }: { grantOnly?: boolean; proclamation?: boolean; parties?: number; author?: string[] } = {}): string[] {
+export function validateDraft(d: TreatyDraft, { crew = false, grantOnly = false, proclamation = false, parties = proclamation ? 1 : 2, author = [] }: { crew?: boolean; grantOnly?: boolean; proclamation?: boolean; parties?: number; author?: string[] } = {}): string[] {
+  const days = d.duration.trim() ? wholeNumber(d.duration, 0) : 0
   const clauseErrors = d.clauses.flatMap((c, i) => {
     const err = clauseError(c, grantOnly, parties, proclamation, author)
     return err ? [`Clause ${i + 1}: ${err}`] : []
@@ -257,7 +258,8 @@ export function validateDraft(d: TreatyDraft, { grantOnly = false, proclamation 
     d.clauses.filter(c => c.type === 'law_code').length > 1 && 'Combine all laws in one code.',
     d.name.length > MAX_NAME && `Name is limited to ${MAX_NAME} characters.`,
     (d.preamble.length > MAX_TEXT || d.closing.length > MAX_TEXT) && `Preamble and closing are limited to ${MAX_TEXT} characters each.`,
-    d.duration.trim() !== '' && (wholeNumber(d.duration, 0) ?? MAX_DAYS + 1) > MAX_DAYS && `Duration must be 0 (indefinite) to ${MAX_DAYS} days.`,
+    crew ? days !== 0 && (days === null || days < 3 || days > 90) && 'Choose 3 to 90 days or leave blank for an indefinite accord.'
+      : (days === null || days > MAX_DAYS) && `Duration must be 0 (indefinite) to ${MAX_DAYS} days.`,
     ...clauseErrors,
   ].filter((e): e is string => Boolean(e))
 }
@@ -430,6 +432,12 @@ export function groupTreaties(list: TreatyInfo[], us: string) {
     byUs: declarations.filter((t) => isOurs(t, us)),
     againstUs: declarations.filter((t) => !isOurs(t, us)),
   }
+}
+
+/** A crew's offer to extend a trial can only be accepted or declined. */
+export function pirateTrialExtension(t: TreatyInfo): boolean {
+  const a = t.amendment
+  return t.duration_days === 3 && !!a && a.proposed_by.startsWith('pirate_') && !a.keep_ends_at && !a.duration_days
 }
 
 /** The crew needs the exact counter version, including a pending amendment. */

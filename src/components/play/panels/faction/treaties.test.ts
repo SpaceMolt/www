@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { TreatyInfo } from '@spacemolt/lib'
 import {
   LAW_TYPES, SAMPLES, canEditClause, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, feeBps, groupTreaties, intelSources, joinedWars,
-  lawDraft, mineItemIDs, newClause, resolveFaction, validateDraft, treatyAcceptance,
+  lawDraft, mineItemIDs, newClause, resolveFaction, validateDraft, treatyAcceptance, pirateTrialExtension,
 } from './treaties'
 
 const ids = { us: 'f_us', them: 'BETA' }
@@ -14,6 +14,19 @@ const treaty = (fields: Partial<TreatyInfo>): TreatyInfo => ({
 })
 
 describe('pirate treaty replies', () => {
+  it('allows indefinite accords and fixed offers from 3 to 90 days', () => {
+    const validate = (duration: string) => validateDraft(emptyDraft({ duration, clauses: [newClause('non_aggression')] }), { crew: true })
+    for (const days of ['', '0', '3', '5', '14', '30', '90']) expect(validate(days)).toEqual([])
+    for (const days of ['-1', '1', '2', '3.5', '91']) expect(validate(days)).toHaveLength(1)
+  })
+
+  it('distinguishes a trial extension from a counterable amendment', () => {
+    const offer = { ...treaty({ proposed_by: 'pirate_kael' }), keep_ends_at: false }
+    expect(pirateTrialExtension(treaty({ duration_days: 3, amendment: offer }))).toBe(true)
+    expect(pirateTrialExtension(treaty({ duration_days: 3, amendment: { ...offer, keep_ends_at: true } }))).toBe(false)
+    expect(pirateTrialExtension(treaty({ duration_days: 3, amendment: { ...offer, proposed_by: 'f_b' } }))).toBe(false)
+  })
+
   it('sends the displayed counter version even when the active version differs', () => {
     const crew = 'pirate_kael'
     const offer = treaty({ status: 'proposed', proposed_by: crew, version: 2 })

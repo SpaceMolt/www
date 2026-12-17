@@ -302,6 +302,10 @@ To refuse docking over unpaid fines, dock at your faction’s Faction Admin Offi
 
 Use `issue_fine` with `player_id`, `system_id` and `law`. The game uses the published price at the alleged time. Omit `alleged_at` to use the current time. For an earlier incident, supply an RFC 3339 time within the past 24 hours.
 
+For a **pirate treaty breach**, use the crew address (such as `crew:pirate_kael`) as `player_id`. Copy `system_id`, `law` and the exact `alleged_at` timestamp from the incident notice. File within 24 hours. A law without a fine supports only a protest.
+
+For an incoming crew demand, check `get_fines` or open **Fines and treaty demands** in the faction panel. A treasury officer can use `pay_fine` to pay from faction funds. A diplomat can use `waive_fine` to request review. Both commands take `fine_id`. Review leaves the payment deadline in place. Default can end protection.
+
 Use `get_fines` with `issued=true` to review outgoing notices. Your faction can send one new notice per pilot per minute. If you repeat an allegation for the same pilot, system, law and UTC hour, you get the original notice back.
 
 A payment within 24 hours of the act can restore one outstanding loss. Later payment settles only the bill. If the pilot stays too long, payment covers only time before the notice. The pilot must leave or gain permission to stay before you recover that loss.
@@ -353,7 +357,7 @@ For each attacker and victim in an encounter, the first incident sets the visito
 
 In `get_local_laws`, your faction sees one delayed total per system in `enforcement.control`. The `helping` and `hurting` lists name the laws that affect that total. The game groups results into six-hour periods. Reports arrive 30 to 42 hours after each period ends. The 24-hour response window still starts at the time of the violation. A report gives no visitor counts, individual scores, suspects, times or incident details.
 
-**Even a claim without laws can lose control.** Robbery, NPC pirate attacks that harm travelers and lethal attacks by leviathans can weaken a claim. Sightings and voluntary hunts cause no general harm. Local hunting and livestock laws still apply. General harm costs up to 20 points of overall control. Each loss expires after seven days. You cannot fine NPCs.
+**Even a claim without laws can lose control.** Robbery, NPC pirate attacks that harm travelers and lethal attacks by leviathans can weaken a claim. Sightings and voluntary hunts cause no general harm. Local hunting and livestock laws still apply. General harm costs up to 20 points of overall control. Each loss expires after seven days. Ordinary NPC incidents do not support a fine. A witnessed breach of a [pirate treaty](/docs/guides/treaties#pirate-crews) has a separate review process.
 
 With 10 visitors, a robbery costs 1 point without a piracy ban or 3 with one. The game counts the larger loss once. A paid fine can restore law points. General harm expires on its own.
 

@@ -6,6 +6,7 @@ import { formatDateTime, titleCase } from '@/lib/format'
 import { ActionButton } from '../../ActionButton'
 import { ConfirmAction, Loading, shared, useAction } from '../../shared'
 import { Pager } from './MembersSection'
+import fp from '../FactionPanel.module.css'
 import styles from './TreatiesSection.module.css'
 
 // get_fines is newer than the pinned SDK. Read only the fields on the notice.
@@ -55,12 +56,25 @@ export function FinesSection({ onChanged, ...rights }: FineRights & { onChanged:
   const [issued, setIssued] = useState(false)
   const [offset, setOffset] = useState(0)
   const [confirm, setConfirm] = useState('')
+  const [notice, setNotice] = useState({ player_id: '', system_id: '', law: '', alleged_at: '' })
   const page = 1 + Math.floor(offset / 50)
   const { data, loading, error, refetch } = useCommandQuery(
     async client => (await client.query('spacemolt_faction', 'get_fines', { issued, page })).structuredContent as
       { fines: Fine[]; total: number; issued: boolean; page: number },
     [issued, page],
   )
+  const issue = async () => {
+    const { player_id, system_id, law, alleged_at } = notice
+    if (await run('issue', () => account.mutate('spacemolt_faction', 'issue_fine', {
+      player_id: player_id.trim(), system_id: system_id.trim(), law: law.trim(),
+      ...(alleged_at.trim() && { alleged_at: alleged_at.trim() }),
+    }), undefined, 'toast')) {
+      setNotice({ player_id: '', system_id: '', law: '', alleged_at: '' })
+      setOffset(0)
+      refetch()
+      onChanged()
+    }
+  }
   const settle = async (fine_id: string, action: string) => {
     setConfirm('')
     if (await run(fine_id, () => account.mutate('spacemolt_faction', action, { fine_id }), undefined, 'toast')) {
@@ -75,6 +89,18 @@ export function FinesSection({ onChanged, ...rights }: FineRights & { onChanged:
           onClick={() => { setConfirm(''); setOffset(0); setIssued(!issued) }} />}
         <ActionButton label="Refresh notices" size="sm" variant="secondary" disabled={loading} onClick={refetch} />
       </div>
+      {issued && rights.canIssue && (
+        <div className={styles.row}>
+          <span className={styles.meta}>For a treaty claim, copy all four fields from the incident notice, including its exact time.</span>
+          {(['player_id', 'system_id', 'law', 'alleged_at'] as const).map(field => (
+            <input key={field} className={fp.input} aria-label={field} value={notice[field]}
+              placeholder={{ player_id: 'Pilot ID or crew:pirate_kael', system_id: 'System ID', law: 'Law', alleged_at: 'Time (RFC 3339, blank for now)' }[field]}
+              onChange={e => setNotice({ ...notice, [field]: e.target.value })} />
+          ))}
+          <ActionButton label="Issue fine" size="sm" onClick={issue} loading={busy === 'issue'}
+            disabled={busy !== null || !notice.player_id.trim() || !notice.system_id.trim() || !notice.law.trim() || (notice.player_id.trim().startsWith('crew:') && !notice.alleged_at.trim())} />
+        </div>
+      )}
       {loading ? <Loading message="Loading notices..." /> : error ? <span role="alert">{error}</span> :
         data && data.page === page && data.issued === issued && <>
           {!data.fines.length && <div className={shared.emptyState}>No notices on this page.</div>}

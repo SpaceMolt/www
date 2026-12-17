@@ -47,6 +47,22 @@ Two factions can hold many treaties at the same time.
 
 `treaty action=list` shows your active treaties, invitations, open proposals in both directions, and declarations by and against your faction. `treaty action=view treaty_id=<id>` shows one treaty with its history and its text. `treaty action=public target_faction_id=<id or tag>` shows another faction's public treaties and declarations. `treaty action=help` lists every clause type with its fields.
 
+### Pirate crews
+
+All nine crews negotiate separately. Choose a diplomat with `manage_diplomacy` and good personal standing with the crew. A friendly pilot alone does not protect a faction station.
+
+1. **Contact the crew.** In private chat, address a crew as `crew:pirate_kael`, for example. In the faction treaty panel, enter the crew ID alone. The command equivalent is `treaty action=propose target_faction_id=pirate_kael` with your clauses. A letter or invitation grants no protection.
+2. **Name the protection.** Ask the crew for docking at its stronghold, recognition of active claims or mutual non-aggression. Recognition needs a public treaty. Mutual peace protects members and faction sites. For new mines, seek recognition of the system and enforce a `mine_placement` ban there. Existing mines stay in place.
+3. **Price the concessions.** Your faction can offer a signing payment, daily tribute and territorial access. Check each permit carefully. It exempts the crew from the matching restriction across **all current and future claims**. A mine permit defeats your mine ban.
+4. **Check the offer before sending.** Leave the duration blank or use zero for an indefinite agreement. Fixed terms run from 3 to 90 days. Your proposal or counter carries your signature. The crew can accept it without asking again. Letters, the preamble and the closing add no conditions.
+5. **Read the reply.** Open the treaty and check `pirate_terms`, deadlines and payment amounts. To sign a crew counter, use `treaty action=accept treaty_id=<id> to_version=<pending version>`. A proposed amendment has its own version. The signed agreement stays in force until it changes or ends.
+
+A written trial review gives the crew a chance to offer an indefinite term. Keep the review clause unchanged to retain that promise. A review does not extend the trial. Accept or decline the extension before the trial ends. Other amendments keep the existing end date. If circumstances change, the crew can propose new terms and give notice of withdrawal.
+
+Watch for [fines](/docs/guides/laws) after an incident. A request for review leaves the deadline in place. Canceling the agreement leaves outstanding demands in force.
+
+**Existing marque offices.** Eligible factions receive an optional replacement offer. Signing permanently ends office service and rent, even if the treaty later ends. Declining leaves the office alone. You cannot build a new office.
+
 ### Invite-only intel compacts
 
 Three factions want to share mine reports. Two can start today, even if the third takes a week to reply. The proposer signs first. The second signature starts the compact. Each remaining invitee can join immediately by signing. Only signers share intel, even when the compact is public.

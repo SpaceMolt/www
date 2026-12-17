@@ -111,10 +111,12 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
 
   const submit = () => {
     const terms = { ...draft, clauses }
-    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(terms, { grantOnly, proclamation, parties: others.length + 1, author: [usId, usTag] })]
+    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(terms, { crew, grantOnly, proclamation, parties: others.length + 1, author: [usId, usTag] })]
     if (crew && draft.others.trim()) found.push('Use one crew and your faction only. Clear the other factions.')
-    if (crew && draft.duration && ![3, 7, 14].includes(Number(draft.duration))) found.push('Choose 3, 7 or 14 days.')
-    if (crew && clauses.some(c => !types.includes(c.type))) found.push('Remove clauses outside the crew’s list.')
+    if (crew && clauses.some(c => !types.includes(c.type) && c.type !== 'free_text')) found.push("Remove clauses outside the crew's list.")
+    if (crew && clauses.some(c => c.type === 'free_text' && (c.grantor !== 'both' || !initial.clauses.some(i => i.type === 'free_text' && i.text === c.text)))) {
+      found.push('Keep the original trial review wording or remove the clause.')
+    }
     setErrors(found)
     if (found.length === 0) onSubmit(terms)
   }
@@ -136,7 +138,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
         </div>
       )}
 
-      {crew && <span className={styles.meta}>The crew grants docking at its stronghold or recognition of your claims. Peace is mutual. Your faction grants passage and pays. {keepEnd ? 'Amendments keep the original end date.' : 'Use 3, 7 or 14 days.'} Submitting signs your offer.</span>}
+      {crew && <span className={styles.meta}>The crew grants docking at its stronghold or recognition of your claims. Peace is mutual. Your faction grants passage and pays. {keepEnd ? 'Amendments keep the original end date.' : 'Leave days blank for an indefinite accord or choose 3 to 90 days.'} Submitting signs your offer.</span>}
       {othersLabel && (!crew || draft.others) && (
         <div className={fp.field}>
           <label className={fp.label} htmlFor="treaty-others">{othersLabel}</label>
@@ -183,7 +185,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
                 <input type="checkbox" checked={draft.public} disabled={keepEnd && initial.public} onChange={(e) => set({ public: e.target.checked })} /> Public once signed
               </label>
             )}
-            <input className={fp.input} type="number" min={0} max={3650} disabled={crew && keepEnd} placeholder={crew ? (keepEnd ? 'Keep the end date' : 'Days (blank = 3)') : keepEnd ? 'Days from now (blank = keep the end date, 0 = indefinite)' : proclamation ? 'Days (blank = until revoked)' : 'Days (blank = indefinite)'} aria-label="Duration in days"
+            <input className={fp.input} type="number" min={0} max={crew ? 90 : 3650} disabled={crew && keepEnd} placeholder={crew && keepEnd ? 'Keep the end date' : keepEnd ? 'Days from now (blank = keep the end date, 0 = indefinite)' : proclamation ? 'Days (blank = until revoked)' : 'Days (blank = indefinite)'} aria-label="Duration in days"
               value={draft.duration} onChange={(e) => set({ duration: e.target.value })} />
           </div>
         </>
