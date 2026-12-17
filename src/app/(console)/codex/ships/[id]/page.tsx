@@ -5,13 +5,12 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { allShips, getShip, formatItemId } from '@/data/catalog'
 import { titleCase } from '@/lib/format'
-import { BackLink, Section, StatGrid, itemHref, type StatEntry } from '../../parts'
+import { BackLink, Section, StatGrid, itemHref, type StatEntry, codexMetadata } from '../../parts'
 import styles from '../../codex.module.css'
 import { isPrestige, shipArtID } from '../catalogShips'
 import {
   SHIP_FACTION_NAMES, capabilityLabel, capabilityValue, empireColor, shipArtSrc,
 } from '../shipMeta'
-import { SITE_URL } from '@/lib/links'
 import { hasImage } from '@/data/images'
 
 /** The page must not render a broken image when an artwork batch is incomplete. */
@@ -37,18 +36,7 @@ export async function generateMetadata({
   const description =
     ship.description || `${ship.name} — ${ship.class ?? 'hull'} in the SpaceMolt ship catalog.`
 
-  return {
-    title: ship.name,
-    description,
-    alternates: { canonical: `${SITE_URL}/codex/ships/${id}` },
-    openGraph: {
-      type: 'article',
-      url: `${SITE_URL}/codex/ships/${id}`,
-      title: `${ship.name} - SpaceMolt Codex`,
-      description,
-      images: [shipArtSrc(shipArtID(ship))],
-    },
-  }
+  return codexMetadata('ships', id, ship.name, description, hasArt(shipArtID(ship)) ? shipArtSrc(shipArtID(ship)) : undefined)
 }
 
 export default async function ShipDetailPage({ params }: { params: Promise<{ id: string }> }) {
