@@ -748,7 +748,7 @@ export default async function EconomyPage() {
 
           {freight.from && (
             <Chapter
-              n={chapterNum(10)}
+              n={chapterNum(act.velocityDays > 0 ? 10 : 9)}
               topic="Freight"
               title={freightHeadline(freight)}
               lede={
@@ -773,7 +773,7 @@ export default async function EconomyPage() {
                 <div>
                   <dt>Player shipments delivered</dt>
                   <dd>{pctOrDash(freight.player.rate)}</dd>
-                  <span>{credits(freight.player.pay)} a jump{freight.player.payDate ? `, median on ${dayLabel(freight.player.payDate)}` : ''}</span>
+                  <span>{freight.player.payDate ? `${credits(freight.player.pay)} a jump, median on ${dayLabel(freight.player.payDate)}` : `no delivered shipments in ${span}`}</span>
                 </div>
                 <div>
                   <dt>Waiting for a carrier</dt>
@@ -785,7 +785,7 @@ export default async function EconomyPage() {
                 {([['frStationPay', 'Station runs: median pay per jump', 'cr per jump'], ['frPlayerPay', 'Player shipments: median pay per jump', 'cr per jump'], ['frStationRate', 'Station runs delivered', '% delivered']] as const).map(([field, title, unit]) => (
                   <div key={field}>
                     <h3 className={styles.subhead}>{title}</h3>
-                    <ActivityChart rows={rows} field={field} unit={unit} color={C.fuel} />
+                    <ActivityChart rows={rows} field={field} unit={unit} />
                   </div>
                 ))}
               </div>
