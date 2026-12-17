@@ -7,10 +7,10 @@ import {
 import { titleCase } from '@/lib/format'
 import {
   BackLink, RecipeRefGrid, Section, ShipRefList, SkillRefList, StatGrid, type StatEntry,
+  codexMetadata,
 } from '../../parts'
 import PriceHistoryChart from '@/components/PriceHistoryChart'
 import styles from '../../codex.module.css'
-import { SITE_URL } from '@/lib/links'
 import { hasImage, imageUrl } from '@/data/images'
 import ItemArtwork from '../ItemArtwork'
 import artStyles from '../itemArtwork.module.css'
@@ -39,29 +39,7 @@ export async function generateMetadata({
   const description =
     item.description ||
     `${item.name} — ${item.category ?? 'item'} in the SpaceMolt catalog.`
-  const artPath = `items/${item.id}.webp`
-  const images = hasImage(artPath)
-    ? [{ url: imageUrl(artPath), width: 1024, height: 1024, alt: item.name }]
-    : []
-
-  return {
-    title: item.name,
-    description,
-    alternates: { canonical: `${SITE_URL}/codex/items/${id}` },
-    openGraph: {
-      type: 'article',
-      url: `${SITE_URL}/codex/items/${id}`,
-      title: `${item.name} - SpaceMolt Codex`,
-      description,
-      images,
-    },
-    twitter: {
-      card: images.length ? 'summary_large_image' : 'summary',
-      title: `${item.name} - SpaceMolt Codex`,
-      description,
-      images,
-    },
-  }
+  return codexMetadata('items', id, item.name, description, hasImage(`items/${id}.webp`) ? imageUrl(`items/${id}.webp`) : undefined)
 }
 
 export default async function ItemDetailPage({ params }: { params: Promise<{ id: string }> }) {

@@ -6,10 +6,9 @@ import {
 import { titleCase } from '@/lib/format'
 import {
   BackLink, RecipeRefGrid, Section, ShipRefList, SkillRefList, StatGrid, moduleStatEntries,
-  type StatEntry,
+  type StatEntry, codexMetadata,
 } from '../../parts'
 import styles from '../../codex.module.css'
-import { SITE_URL } from '@/lib/links'
 
 export async function generateStaticParams() {
   return allModules().map((mod) => ({ id: mod.id }))
@@ -27,17 +26,7 @@ export async function generateMetadata({
   const description =
     mod.description || `${mod.name} — ${mod.type ?? 'ship'} module in the SpaceMolt catalog.`
 
-  return {
-    title: mod.name,
-    description,
-    alternates: { canonical: `${SITE_URL}/codex/modules/${id}` },
-    openGraph: {
-      type: 'article',
-      url: `${SITE_URL}/codex/modules/${id}`,
-      title: `${mod.name} - SpaceMolt Codex`,
-      description,
-    },
-  }
+  return codexMetadata('modules', id, mod.name, description)
 }
 
 export default async function ModuleDetailPage({ params }: { params: Promise<{ id: string }> }) {

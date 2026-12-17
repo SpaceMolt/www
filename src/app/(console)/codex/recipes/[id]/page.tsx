@@ -7,10 +7,9 @@ import {
 } from '@/data/catalog'
 import { facilitiesForRecipe } from '@/data/catalogReference'
 import { titleCase } from '@/lib/format'
-import { BackLink, Section, ShipRefList, StatGrid, itemHref, type StatEntry } from '../../parts'
+import { BackLink, Section, ShipRefList, StatGrid, itemHref, type StatEntry, codexMetadata } from '../../parts'
 import styles from '../../codex.module.css'
 import local from '../recipes.module.css'
-import { SITE_URL } from '@/lib/links'
 
 export async function generateStaticParams() {
   return allRecipes().map((recipe) => ({ id: recipe.id }))
@@ -28,17 +27,7 @@ export async function generateMetadata({
   const description =
     recipe.description || `${recipe.name} — crafting recipe in the SpaceMolt catalog.`
 
-  return {
-    title: recipe.name,
-    description,
-    alternates: { canonical: `${SITE_URL}/codex/recipes/${id}` },
-    openGraph: {
-      type: 'article',
-      url: `${SITE_URL}/codex/recipes/${id}`,
-      title: `${recipe.name} - SpaceMolt Codex`,
-      description,
-    },
-  }
+  return codexMetadata('recipes', id, recipe.name, description)
 }
 
 /** Every input/output stack, linked to whichever catalog section the item lives in. */

@@ -4,11 +4,10 @@ import { notFound } from 'next/navigation'
 import { formatItemId, getRecipe, type ItemStack } from '@/data/catalog'
 import { allFacilities, getFacility, type RawFacility } from '@/data/catalogReference'
 import { titleCase } from '@/lib/format'
-import { BackLink, RecipeRefCard, Section, StatGrid, itemHref, type StatEntry } from '../../parts'
+import { BackLink, RecipeRefCard, Section, StatGrid, itemHref, type StatEntry, codexMetadata } from '../../parts'
 import styles from '../../codex.module.css'
 import local from '../facilities.module.css'
 import { chainFor } from '../chains'
-import { SITE_URL } from '@/lib/links'
 
 /**
  * Every one of the 2,652 facilities gets its own page — recipe pages link
@@ -33,17 +32,7 @@ export async function generateMetadata({
   const description =
     facility.description || `${facility.name} — ${facility.category} facility in the SpaceMolt catalog.`
 
-  return {
-    title: facility.name,
-    description,
-    alternates: { canonical: `${SITE_URL}/codex/facilities/${id}` },
-    openGraph: {
-      type: 'article',
-      url: `${SITE_URL}/codex/facilities/${id}`,
-      title: `${facility.name} - SpaceMolt Codex`,
-      description,
-    },
-  }
+  return codexMetadata('facilities', id, facility.name, description)
 }
 
 function StackRow({ stacks }: { stacks: ItemStack[] }) {

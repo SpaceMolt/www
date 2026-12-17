@@ -9,11 +9,34 @@
  * versions don't have: every referenced item and recipe is a real <Link>.
  */
 
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { getItem, isModule, formatItemId, type RawCatalogItem, type RawRecipe, type RawShip, type ItemStack } from '@/data/catalog'
 import { titleCase } from '@/lib/format'
+import { SITE_URL } from '@/lib/links'
 import styles from './codex.module.css'
+
+// ── Metadata ───────────────────────────────────────────────────────────
+
+/**
+ * Detail-page metadata. Sets the twitter tags too: Discord and X read them, and
+ * without them the page inherits the site-wide title and hero image.
+ */
+export function codexMetadata(
+  section: string, id: string, name: string, description: string, image?: string,
+): Metadata {
+  const url = `${SITE_URL}/codex/${section}/${id}`
+  const title = `${name} - SpaceMolt Codex`
+  const images = image ? [{ url: image, alt: name }] : []
+  return {
+    title: name,
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: 'article', url, title, description, images },
+    twitter: { card: image ? 'summary_large_image' : 'summary', title, description, images },
+  }
+}
 
 // ── Links ──────────────────────────────────────────────────────────────
 
