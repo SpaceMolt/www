@@ -375,7 +375,7 @@ Stock the magazine before you need it. Haul it in, or produce it on site.
 | Shield Projector | 900,000 | +18,000 | 4 power cells + 2 coolant |
 | Shield Bastion | 3,200,000 | +55,000 | 10 power cells + 5 coolant |
 
-A facility burns about 1/30 of its listed upkeep each 100-tick cycle and needs only that cycle's draw in storage. If it runs short, one of each item restarts it.
+Shield facilities burn about 1/30 of their listed upkeep each 100-tick cycle. Keep that cycle’s draw in storage. If a shield runs short, one of each item restarts it. See [station upkeep](/docs/stations) for other facilities.
 
 The Bastion is an upgrade of the Projector, so it costs you both.
 

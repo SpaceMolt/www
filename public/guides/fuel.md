@@ -122,9 +122,15 @@ The station adds a surcharge as reserves fall. A treaty can cap the price before
 | 10–19% | 8 cr |
 | < 10% | 18 cr |
 
-**`fuel_price_all_in` quotes one unit** including tax, before treaty discounts. A fill can cross several reserve tiers. The station keeps fractional credits across tiers and rounds the full purchase once to the nearest credit. Half credits round up.
+**`fuel_price_all_in` quotes one unit** including tax, before treaty discounts or Reserve subsidies. A fill can cross several reserve tiers. The station keeps fractional credits across tiers and rounds the full purchase once to the nearest credit. Half credits round up.
 
 Suppose Sol Central paid 5.31 credits per unit and reserves stay above 90%. The 20% markup brings the price to 6.372 credits. With a 2-credit tax, the one-unit quote is 8 credits. For 100 units the station adds 637.2 credits for fuel and 200 credits in tax, then rounds 837.2 to **837 credits**.
+
+### Galactic Reserve discount
+
+The [Galactic Reserve](/docs/economy#the-galactic-reserve) can cover up to 5% of paid empire pump fuel before tax. In the Sol example, a full subsidy saves 31 credits on the 637-credit fuel charge. You pay 606 credits for fuel plus 200 in tax, or **806 credits**. Both `market_cost` and `cost` already reflect `reserve_subsidy`.
+
+The discount depends on the shared hourly budget and must keep the price above station buyback. It skips purchases that empty the station’s tank, treaty price caps, free bunker fuel and fuel cells.
 
 ### Fuel tax
 

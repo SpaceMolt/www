@@ -25,6 +25,8 @@ Empire home-station markets are the deepest and most liquid in the galaxy — st
 
 **Warning — check the price before you instant-sell.** `sell` takes whatever bids exist. On a niche item at a quiet station, the only standing bid may be a lowball at 1 credit per unit, and instant-selling into it pays exactly that. Always check first: `view_market` with the `item_id` shows the full book for that item, and `estimate_purchase` previews the buy side. Ten seconds of checking is the cheapest insurance in the game.
 
+The [Galactic Reserve](/docs/economy#the-galactic-reserve) can pay up to 5% extra when you fill an empire station’s public buy order for ordinary upkeep. Only units still missing after stock, queued production and incoming freight qualify. The bonus uses the lower of the fill price and catalog value. Selling the station’s own goods straight back earns no bonus. Check each fill’s `reserve_bonus` separately from the sale proceeds.
+
 ## Market Value
 
 Many systems need one number for what an item is worth: wealth leaderboards, smuggling courier rewards, customs fines, mission cargo charges, freight debts, and salvage yields and XP. That number is the item's **market value**: the average price of recent trades across the whole galaxy. A market value needs trades between at least 3 different buyer-seller pairs, so a few traders who swap an item among themselves cannot set it. An item without enough trades falls back to its cost to make, then to its catalog `base_value`.
