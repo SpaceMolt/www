@@ -1,7 +1,8 @@
+import type { MapGate } from './gateLanes'
 import type { FactionClaim } from './factionClaims'
 import { visibleOnDarkMap } from './stationPresentation'
 
-// World-space contours. Compute them once per chart or fog change, never per frame.
+// Recompute world-space contours only when the chart, online gates or fog changes.
 interface Point { x: number; y: number }
 interface Star extends Point {
   id?: string
@@ -14,6 +15,7 @@ interface Star extends Point {
 
 const STEP = 40 // GU per sample
 const REACH = 540 // don't extend an unopposed border indefinitely into empty space
+const GATE_REACH = 1235 // GateMaxLengthGU in gameserver/internal/game/jump_gates.go
 const PAD = REACH + 6 * STEP
 const LANE_RADIUS = 240 // GU on either side of a shared lane
 const STAR_CLEARANCE = 110 // GU reserved around unrelated stars before smoothing
@@ -63,7 +65,14 @@ function contours(field: Float32Array, width: number, left: number, top: number)
   return rings
 }
 
-function sampleTerritory(members: Star[], others: Star[], factionId?: string) {
+function hasGate(a: Star, b: Star, gates: readonly MapGate[]) {
+  return gates.some(g => g.online && (
+    (g.from_system === a.id && g.to_system === b.id) ||
+    (g.from_system === b.id && g.to_system === a.id)
+  ))
+}
+
+function sampleTerritory(members: Star[], others: Star[], factionId?: string, gates: readonly MapGate[] = []) {
   const xs = members.map(s => s.x), ys = members.map(s => s.y)
   // Neighboring claims need samples at identical world coordinates.
   const start = (min: number) => Math.floor((min - PAD) / STEP) * STEP
@@ -74,16 +83,19 @@ function sampleTerritory(members: Star[], others: Star[], factionId?: string) {
     s.x >= left - PAD && s.x <= left + width * STEP + PAD &&
     s.y >= top - PAD && s.y <= top + height * STEP + PAD,
   )
-  // Only regular lanes between visible members of this claim can bridge a gap.
+  // Bridge only visible members of the same claim. Gates can span a longer gap.
   const lanes = []
   if (factionId) {
-    const byId = new Map(members.map(s => [s.id, s]))
-    for (const a of members) for (const id of a.connections ?? []) {
-      const b = byId.get(id)
-      if (!b || !a.id || (a.id > id && b.connections?.includes(a.id))) continue
+    for (let i = 0; i < members.length; i++) for (let j = i + 1; j < members.length; j++) {
+      const a = members[i], b = members[j]
+      if (!a.id || !b.id) continue
       const dx = b.x - a.x, dy = b.y - a.y
       const length2 = dx * dx + dy * dy
-      if (length2 && length2 <= (2 * REACH) ** 2) lanes.push({ a, dx, dy, length2 })
+      if (!length2 || length2 > GATE_REACH ** 2) continue
+      const gate = hasGate(a, b, gates)
+      const regular = length2 <= (2 * REACH) ** 2 &&
+        (a.connections?.includes(b.id) || b.connections?.includes(a.id))
+      if (gate || regular) lanes.push({ a, dx, dy, length2, gate })
     }
   }
   const field = new Float32Array(width * height)
@@ -121,10 +133,11 @@ function sampleTerritory(members: Star[], others: Star[], factionId?: string) {
     clearances[i] = clearance
     if (canLabel) labelSpace[i] = distance
     // Bridge gaps along the lane, leaving room around nonmember stars.
-    if (bridges) for (const { a, dx, dy, length2 } of lanes) {
+    if (bridges) for (const { a, dx, dy, length2, gate } of lanes) {
       const t = ((x - a.x) * dx + (y - a.y) * dy) / length2
       if (t <= 0 || t >= 1) continue
       const d = Math.sqrt((x - a.x - t * dx) ** 2 + (y - a.y - t * dy) ** 2)
+      if (gate) labelSpace[i] = Math.min(labelSpace[i], d)
       bridges[i] = Math.max(bridges[i], Math.min(LANE_RADIUS - d, clearance - STAR_CLEARANCE))
     }
     if (factionId) continue
@@ -173,7 +186,9 @@ export function territoryField(members: Star[], others: Star[], factionId?: stri
 
 // A shared star belongs to every claimant's outline. Split distant holdings
 // so two outposts never require a galaxy-sized sampling grid.
-export function claimGroups<T extends Star>(systems: readonly T[], visible?: (s: T) => boolean) {
+export function claimGroups<T extends Star>(
+  systems: readonly T[], visible?: (s: T) => boolean, gates: readonly MapGate[] = [],
+) {
   const factions = new Map<string, { claim: FactionClaim; remaining: Set<T> }>()
   for (const s of systems) {
     if (!s.claims?.length || (visible && !visible(s))) continue
@@ -196,7 +211,8 @@ export function claimGroups<T extends Star>(systems: readonly T[], visible?: (s:
           shared.get(member)!.push(groups.length)
         }
         for (const s of remaining) {
-          if (Math.hypot(member.x - s.x, member.y - s.y) > REACH * 2) continue
+          const distance = Math.hypot(member.x - s.x, member.y - s.y)
+          if (distance > REACH * 2 && (distance > GATE_REACH || !hasGate(member, s, gates))) continue
           remaining.delete(s)
           members.push(s)
         }
@@ -211,20 +227,22 @@ export function claimGroups<T extends Star>(systems: readonly T[], visible?: (s:
   return { groups, overlaps }
 }
 
-export function territoryFields<T extends Star>(systems: readonly T[], visible?: (s: T) => boolean) {
+export function territoryFields<T extends Star>(
+  systems: readonly T[], visible?: (s: T) => boolean, gates: readonly MapGate[] = [],
+) {
   const empires = new Map<string, T[]>()
   for (const s of systems) {
     if (!s.empire || !s.empire_color || (visible && !visible(s))) continue
     if (!empires.has(s.empire)) empires.set(s.empire, [])
     empires.get(s.empire)!.push(s)
   }
-  const factions = claimGroups(systems, visible)
+  const factions = claimGroups(systems, visible, gates)
   const groups = [
     ...Array.from(empires.values(), members => ({ members, claim: undefined })),
     ...factions.groups,
   ]
   const samples = groups.map(({ members, claim }) =>
-    sampleTerritory(members, systems.filter(s => !members.includes(s)), claim?.faction_id))
+    sampleTerritory(members, systems.filter(s => !members.includes(s)), claim?.faction_id, gates))
   // Compare the original fields so a third owner sees the same boundary
   // regardless of which pair we visit first. Only visit intersecting grids.
   const clipped = samples.map(s => s.field.slice())
@@ -299,7 +317,7 @@ function shade(ctx: CanvasRenderingContext2D, { image, left, top, width, height 
 
 export function createTerritoryLayer() {
   let previous: readonly Star[] | undefined
-  let visibility = ''
+  let previousMask = ''
   let regions: Region[] = []
   let overlaps: { areas: Region[]; period: number; width: number; key: string }[] = []
   const stripes = new Map<string, Path2D>()
@@ -309,12 +327,14 @@ export function createTerritoryLayer() {
     systems: readonly T[],
     project: (x: number, y: number) => Point,
     zoom: number,
+    gates?: readonly MapGate[],
     visible?: (s: T) => boolean,
   ) {
     let mask = ''
+    if (gates) for (const g of gates) if (g.online) mask += `${g.from_system}:${g.to_system};`
     if (visible) for (const s of systems) if (s.empire || s.claims?.length) mask += visible(s) ? '1' : '0'
-    if (systems !== previous || mask !== visibility) {
-      const territories = territoryFields(systems, visible)
+    if (systems !== previous || mask !== previousMask) {
+      const territories = territoryFields(systems, visible, gates)
       regions = territories.groups.map(({ members, field, claim }) => buildRegion(members, field, claim))
       overlaps = territories.overlaps.map(ids => {
         const areas = ids.map(i => regions[i])
@@ -324,7 +344,7 @@ export function createTerritoryLayer() {
         return { areas, period, width, key: `${period}:${width}` }
       })
       previous = systems
-      visibility = mask
+      previousMask = mask
     }
 
     const origin = project(0, 0)
