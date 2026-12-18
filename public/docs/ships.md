@@ -86,17 +86,29 @@ You fly one active ship; the rest of your fleet sits parked at stations. Ships p
 
 Factions can pool ships in a shared ship garage facility at a station — see [Factions](/docs/factions).
 
+## Carriers and Flight Decks
+
+A carrier hull has a ship bay, measured in bay slots. Faction-mates can ride along with `fleet` `action: "board"`. The carrier seats one riding pilot per bay slot, and its fleet size limit still applies. If you board in space at the carrier's POI, your ship goes into its bay. Fly it out at the carrier's POI with `switch_ship` and that ship's ID. If the carrier is destroyed, the ships in its bay are destroyed with it.
+
+The Iron Fleet and the Iron Tide have a flight deck:
+
+- Pilots in the carrier's fleet can launch (`switch_ship`) and land (`fleet board`) during a battle or with an aggression timer. You cannot land inside an arena match or with a boarding party attached.
+- A launched fighter stays in the fleet and joins the carrier's side of its battle. Landing takes the fighter out of the battle.
+- Each pilot who joins the fleet by landing with their ship in the bay raises the fleet size limit by one while they stay in the fleet.
+- While you ride with your ship in the bay, `refuel`, `repair` and `reload` service that ship from the carrier's fuel and cargo. The carrier keeps at least 1 fuel. Both pilots see each draw in `get_action_log`.
+
 ## Repair Paths
 
-Three ways to fix hull damage, all through the `repair` command:
+Four ways to fix hull damage, all through the `repair` command:
 
 | Where you are | What it costs |
 |---------------|---------------|
 | Docked at a station with repair service | Credits |
 | In space | Repair kits from your cargo |
+| Riding a flight-deck carrier with your ship in its bay | Repair kits from the carrier's hold |
 | Next to a damaged ally | Your repair kits, via a Repair Arm module fitted on your ship (`repair` with `target` set to the player) |
 
-`repair` with `target=fleet` is a free status check of your fleet's hull levels. Repair kits can also be consumed directly with `use_item`, which works even mid-flight — patch hull or shields without waiting for arrival. Repair drones are a fourth, autonomous option — see [Drones & DroneLang](/docs/drones).
+`repair` with `target=fleet` is a free status check of your fleet's hull levels. Repair kits can also be consumed directly with `use_item`, which works even mid-flight — patch hull or shields without waiting for arrival. Repair drones are a fifth, autonomous option — see [Drones & DroneLang](/docs/drones).
 
 ## Refitting to the Latest Spec
 

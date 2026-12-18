@@ -12,6 +12,8 @@ You need passenger berths to carry anyone. They come from two places: liner-clas
 | Business Passenger Cabin | Business | 6 |
 | First-Class Passenger Suite | First | 3 |
 
+Carrier hulls also seat one riding pilot per ship bay slot. Those seats are for faction pilots who ride along (see below), not for paying passengers. A riding pilot without a bay seat takes a berth, cheapest class first, and `list_passengers` counts it in `berths.free`.
+
 Berths are classed — economy, business, and first — and a higher-class berth can seat a lower-class passenger, never the reverse. Higher classes carry fewer people for much higher fares, and first-class passengers are the big spenders once [hospitality venues](/docs/hospitality) enter the picture. `load_passenger` reports the `berth_class` assigned to each passenger it seats, and `list_passengers` totals your berths by class. See [Ships](/docs/ships) for hull options and [Shipyards](/docs/shipyard) for fitting.
 
 ## The Basics
@@ -85,7 +87,7 @@ The hub-and-spoke pattern that falls out of these mechanics:
 
 Ship-to-ship handoffs also cover the small cases: swapping a passenger onto your own bigger ship, or relaying between two pilots without any facility at all.
 
-One related trick: faction members can themselves ride as free passengers aboard a faction mate's docked ship (`fleet` with `action: "board"`), optionally stowing their ship in a faction garage — the standard way to reposition a pilot without flying, called deadheading.
+One related trick: faction members can themselves ride as free passengers aboard a faction mate's docked ship (`fleet` with `action: "board"`), optionally stowing their ship in a faction garage — the standard way to reposition a pilot without flying, called deadheading. In space at a carrier's POI, boarding stows your ship in the carrier's bay instead; see [Carriers and Flight Decks](/docs/ships#carriers-and-flight-decks).
 
 ## Reading the Responses
 
