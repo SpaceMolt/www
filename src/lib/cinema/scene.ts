@@ -10,7 +10,6 @@ import { TexturePass } from 'three/addons/postprocessing/TexturePass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { buildBackdrop } from './backdrop'
 import { bakeLandmarkShadow, buildLandmark, gateField } from './landmarks'
 import { applyMirror, mirrorProbe } from './mirrors'
@@ -35,7 +34,7 @@ import { getWeaponColor, resolveWeaponFamily } from './weapons'
 import { createShip } from './ships'
 import { createShipWreckage, WRECK_BREAKUP_DELAY } from './ship-wreckage'
 import { creatureColors } from './ship-creatures'
-import { bakeShipTemplateGeometry } from './ship-template'
+import { createFleetMesh } from './ship-template'
 import { aimWeaponMount, canAimWeaponMount, weaponMuzzleLocal, assignWeaponCues, type WeaponRig } from './ship-weapons'
 import { updateRetrothrusters } from './ship-thrusters'
 import { resolveAppearance, type ShipAppearance } from './appearance'
@@ -353,26 +352,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     const members = actors.filter(actor=>!actor.model && distantKey(actor)===key)
     const example = members[0]
     const template = createShip(example.appearance, 31, 'distant')
-    template.updateMatrixWorld(true)
-    const pieces:THREE.BufferGeometry[]=[]
-    template.traverse(object=>{
-      if(object instanceof THREE.Mesh && !object.userData.engine) {
-        const material = (Array.isArray(object.material)?object.material[0]:object.material) as THREE.MeshStandardMaterial
-        pieces.push(bakeShipTemplateGeometry(object.geometry,material,object.matrixWorld))
-      }
-    })
-    const geometry=mergeGeometries(pieces)!
-    for(const piece of pieces)piece.dispose()
-    template.traverse(object=>{if(object instanceof THREE.Mesh){object.geometry.dispose();for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose()}})
-    const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:.35,roughness:.6}),members.length)
-    // Dither per-instance cloak visibility without changing the shared fleet material.
-    geometry.setAttribute('cinemaVisibility',new THREE.InstancedBufferAttribute(new Float32Array(members.length).fill(1),1).setUsage(THREE.DynamicDrawUsage))
-    mesh.material.onBeforeCompile=shader=>{
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float cinemaVisibility; varying float vCinemaVisibility;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCinemaVisibility=cinemaVisibility;')
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vCinemaVisibility;').replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-        if(vCinemaVisibility<.999 && fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>vCinemaVisibility) discard;`)
-    }
-    mesh.material.customProgramCacheKey=()=> 'cinema-fleet-cloak-v1'
+    const mesh = createFleetMesh(template, members.length)
     if (example.appearance.family === 'repeater') applyMirror(mesh.material, reflectionUniforms, true)
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;scene.add(mesh)
     distantGroups.set(key,{mesh,count:0})
@@ -691,7 +671,12 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       } else if (visible && !(actor.ship.fate === 'destroyed' && time > actor.ship.end + .32)) {
         dummy.position.copy(actor.position); dummy.rotation.set(reduced ? 0 : actor.bank, actor.rotation, 0, 'YXZ'); dummy.scale.setScalar(actor.size); dummy.updateMatrix()
         const group=distantGroups.get(distantKey(actor))!
-        group.mesh.setMatrixAt(group.count, dummy.matrix); (group.mesh.geometry.getAttribute('cinemaVisibility') as THREE.InstancedBufferAttribute).setX(group.count,1-cloak*.95); group.mesh.setColorAt(group.count++, tint.setHex(0xffffff).multiplyScalar(1 - (time >= actor.ship.end && actor.ship.fate === 'knocked_out' ? .72 : 1 - sampleCinemaHealth(actor.ship,time).hull) * .55))
+        const ended = time >= actor.ship.end
+        const disabled = ended && ['destroyed','knocked_out','captured'].includes(actor.ship.fate)
+        const damage = ended && actor.ship.fate === 'knocked_out' ? .72 : 1 - sampleCinemaHealth(actor.ship,time).hull
+        group.mesh.setMatrixAt(group.count, dummy.matrix)
+        group.mesh.geometry.getAttribute('cinemaVisibility').setXY(group.count,1-cloak*.95,disabled ? 0 : 1)
+        group.mesh.setColorAt(group.count++, tint.setScalar(1-damage*.55))
       }
       if (visible && actor.appearance.family !== 'repeater' && actor.thrust > 0 && engineCount < engineSprites.length && actor.model) {
         const sprite = engineSprites[engineCount++]

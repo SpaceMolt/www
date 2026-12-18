@@ -534,7 +534,7 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
     const secondaryParents = new Map<number, number>()
     for (const group of plan.groups) for (const secondary of group.secondaryIndices) secondaryParents.set(secondary, group.primaryIndex)
     const emittedPrimary = new Map<number, CinemaCue>()
-    const energyHits = new Map<number, CinemaCue>()
+    let trigger: CinemaCue | undefined
     const areaHits = new Map<string, CinemaCue>()
     const lifesteal = new Map<string, number>()
     let collateralCount = 0
@@ -559,6 +559,8 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
       addCue({ ...cue, tick: entry.tick, time, duration: Math.min(1.6, Math.max(.4, span * .3)) })
     }
     attacks.forEach((attack, attackIndex) => {
+      const previousHit = trigger
+      trigger = undefined
       const from = active.get(attack.attacker_id) ?? (!retired.has(attack.attacker_id) ? ensureShip(attack.attacker_id, segment.start) : undefined)
       const to = active.get(attack.target_id) ?? (!retired.has(attack.target_id) ? ensureShip(attack.target_id, segment.start) : undefined)
       // Gather real gun details before cinematic sampling drops busy/short
@@ -590,13 +592,12 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
       if ((collateral ? collateralCount >= 100 : count >= 5) && !decisiveAttacks.has(attackIndex)) return
       const parent = parentIndex === undefined ? undefined :
         areaHits.get(`${parentIndex}:${attack.secondary_kind}`) ?? emittedPrimary.get(parentIndex)
-      const previous = attacks[attackIndex - 1]
-      const returnHit = attack.secondary_kind === 'retaliation' && previous?.attacker_id === attack.target_id &&
-        previous.target_id === attack.attacker_id && previous.hit_success
-      const incoming = returnHit ? energyHits.get(attackIndex - 1) : undefined
+      const incoming = attack.secondary_kind === 'retaliation' && previousHit?.from === to.id &&
+        previousHit.to === from.id ? previousHit : undefined
+      const energy = incoming?.damageType === 'energy' ? incoming : undefined
       // Old Repeater logs predate the energy/shock split. Only infer a return
       // for a confirmed incoming energy hit on a reflective combat hull.
-      const reflected = attack.reflected_energy ?? (incoming && !attack.shock_damage &&
+      const reflected = attack.reflected_energy ?? (energy && !attack.shock_damage &&
         ['sliver','pane','spire','monolith'].includes(from.shipClass) ? attack.raw_damage : undefined)
       if (parentIndex !== undefined && !parent) return
       if (collateral) collateralCount++
@@ -633,10 +634,11 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
           hullDamage: hit ? Math.max(0, component?.hull_damage ?? attack.hull_damage) : 0,
           intensity: clamp(0.25 + Math.log10(Math.max(1, attack.final_damage)) / 7),
           secondaryKind: attack.secondary_kind || (attack.splash ? 'ammo_splash' : undefined), parentId: parent?.id,
-          reflectedEnergy: reflected, shockDamage: attack.shock_damage, reflectionOf: reflected ? incoming?.id : undefined,
+          reflectedEnergy: reflected, shockDamage: attack.shock_damage, reflectionOf: reflected ? energy?.id : undefined,
           weaponName: weapon?.name, weaponFamily: resolveWeaponFamily(weapon?.name, weapon?.damage_type || attack.damage_type),
           ammoName: weapon?.ammo_used, critical: weapon?.crit_fired })
-        if (hit && cue.damageType === 'energy' && !energyHits.has(attackIndex)) energyHits.set(attackIndex, cue)
+        // A return follows the first successful shot, preferring the energy gun in a mixed volley.
+        if (attack.hit_success && hit && (!trigger || (cue.damageType === 'energy' && trigger.damageType !== 'energy'))) trigger = cue
         if (hit && cue.weaponName === 'Null Cannon') areaHits.set(`${attackIndex}:aoe`, cue)
         if (hit && cue.weaponName === 'Storm Lance') areaHits.set(`${attackIndex}:chain`, cue)
         if (parentIndex === undefined && weaponIndex === 0) emittedPrimary.set(attackIndex, cue)

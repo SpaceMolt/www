@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { CinemaAudio, weaponVoice, cueSound } from './audio'
@@ -207,6 +207,21 @@ describe('cinema audio', () => {
     expect(ctx.sources[1].playbackRate.value).toBeGreaterThan(1)
     audio.setMuted(true)
     expect(ctx.sources[1].stopped).toBe(true)
+    audio.dispose()
+  })
+
+  it('rejects a salvo before synthesis and keeps active voices when recordings are missing', async () => {
+    globals.fetch = () => Promise.reject(new Error('offline'))
+    const { audio, ctx } = await started()
+    for (let i = 0; i < 24; i++) audio.cue(weapon({ weaponFamily: 'beam' }))
+    const allocate = spyOn(ctx, 'createBuffer')
+    audio.cue(weapon({ weaponFamily: 'autocannon', audioPhase: 'release' }))
+    expect(allocate).not.toHaveBeenCalled()
+    audio.cue(weapon({ kind: 'death' }))
+    expect(ctx.sources.some(source => source.stopped)).toBe(false)
+    audio.cue(weapon({ weaponFamily: 'autocannon', audioPhase: 'impact' }))
+    expect(ctx.sources).toHaveLength(25)
+    expect(ctx.sources.filter(source => source.stopped)).toHaveLength(1)
     audio.dispose()
   })
 

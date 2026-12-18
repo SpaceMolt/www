@@ -189,6 +189,7 @@ export class CinemaAudio {
     const decisive = !cue.audioPhase && ['death', 'knockout', 'capture', 'escape'].includes(cue.kind)
     const priority = decisive ? 3 : (hit || cue.audioPhase === 'chain' || cue.reflectedEnergy) ? 2 : 1
     if (voice) {
+      if (!this.reserveVoice(priority)) return
       let buffer = this.tones.get(voice)
       if (!buffer) {
         buffer = weaponTone(ctx, voice)
@@ -213,24 +214,30 @@ export class CinemaAudio {
     const sound = cueSound(cue)
     const variants = sound && this.buffers.get(sound[0])
     if (!sound || !variants?.length) return
+    const layerPriority = voice && !hit ? 0 : priority
+    if (!this.reserveVoice(layerPriority)) return
     const [, peak, rate, cut] = sound
     const recording = variants[Math.floor(Math.random() * variants.length)]
-    this.play(recording, voice && !hit ? 0 : priority, peak, rate * (.95 + Math.random() * .1), pan, pan, cut, 0)
+    this.play(recording, layerPriority, peak, rate * (.95 + Math.random() * .1), pan, pan, cut, 0)
   }
 
-  private play(buffer: AudioBuffer, priority: number, peak: number, rate: number, pan: number, endPan: number,
-    cut: number, age: number, hold?: WeaponTone, fade = 0) {
-    const ctx = this.context!
+  private reserveVoice(priority: number) {
     if (this.voices.size >= 24) {
       let lowest = priority, replaced: AudioBufferSourceNode | undefined
       for (const [node, value] of this.voices) {
         if (value < lowest) { replaced = node; lowest = value }
       }
       if (!replaced && priority === 3) replaced = this.voices.keys().next().value
-      if (!replaced) return
+      if (!replaced) return false
       try { replaced.stop() } catch { /* Already ended. */ }
       this.voices.delete(replaced)
     }
+    return true
+  }
+
+  private play(buffer: AudioBuffer, priority: number, peak: number, rate: number, pan: number, endPan: number,
+    cut: number, age: number, hold?: WeaponTone, fade = 0) {
+    const ctx = this.context!
     const now = ctx.currentTime
     const source = ctx.createBufferSource()
     source.buffer = buffer

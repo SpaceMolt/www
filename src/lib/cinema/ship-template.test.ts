@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test'
 import * as THREE from 'three'
-import { bakeShipTemplateGeometry } from './ship-template'
+import { bakeShipTemplateGeometry, createFleetMesh } from './ship-template'
 import { createShip } from './ships'
-import { resolveAppearance } from './appearance'
+import { resolveAppearance, buildShipAppearances } from './appearance'
 import { tagWeaponGeometry } from './ship-weapons'
 
 test('fleet templates preserve normalized component paint and multiply the material tint', () => {
@@ -58,6 +58,50 @@ test('actual distant pirate and Outer Rim hulls retain their paint through fleet
           if (resource && !disposed.has(resource)) { disposed.add(resource); resource.dispose() }
         }
       })
+    }
+  }
+})
+
+test('final fleet batches transmit and light only the crystal, including pirate refits', () => {
+  const ships = buildShipAppearances([
+    {id:'voidborn_singularity',class:'Cruiser',faction:'voidborn',scale:3},
+    {id:'dark_pool',class:'Cruiser',faction:'pirate',scale:3,based_on:'voidborn_singularity'},
+    {id:'ordinary',class:'Cruiser',faction:'solarian',scale:3},
+  ])
+  for (const [id,appearance] of Object.entries(ships)) {
+    const template = createShip(appearance,31,'distant')
+    const surfaces: {name:string; vertices:number}[] = []
+    template.traverse(part => {
+      if (part instanceof THREE.Mesh && !part.userData.engine)
+        surfaces.push({name:part.name, vertices:part.geometry.index?.count ?? part.geometry.getAttribute('position').count})
+    })
+    const fleet = createFleetMesh(template,32)
+    try {
+      const crystal = id !== 'ordinary'
+      const colors = fleet.geometry.getAttribute('color')
+      expect(fleet.material.transparent).toBe(crystal)
+      expect(fleet.material.depthWrite).toBe(true)
+      expect(colors.itemSize).toBe(crystal ? 4 : 3)
+      const shader = {...THREE.ShaderLib.standard, uniforms:THREE.UniformsUtils.clone(THREE.ShaderLib.standard.uniforms)}
+      fleet.material.onBeforeCompile(shader,{} as THREE.WebGLRenderer)
+      expect(shader.fragmentShader.includes('totalEmissiveRadiance +=')).toBe(crystal)
+      if (!crystal) continue
+      let offset=0
+      for (const {name,vertices} of surfaces) {
+        const alpha = colors.getW(offset)
+        if (name==='hull' || name==='armor') {
+          expect(alpha).toBeGreaterThan(.5)
+          expect(alpha).toBeLessThan(.95)
+        } else expect(alpha).toBe(1)
+        offset += vertices
+      }
+      expect(offset).toBe(colors.count)
+      expect(surfaces.some(part=>part.name==='hull')).toBe(true)
+      if (id==='dark_pool') expect(surfaces.some(part=>part.name==='accent')).toBe(true)
+    } finally {
+      fleet.dispose()
+      fleet.geometry.dispose()
+      fleet.material.dispose()
     }
   }
 })

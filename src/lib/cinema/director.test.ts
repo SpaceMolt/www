@@ -237,6 +237,20 @@ describe('weapon semantics and seeking', () => {
     expect(film.cues.find(c=>c.drainKind==='hull')).toMatchObject({from:'a:0',to:'b:0',drainTransferred:true})
     expect(film.ships[0].health[1].hull).toBe(1)
   })
+  it('times shock to the preceding kinetic hit without inventing reflected energy', () => {
+    const volley = attack('a','b',{weapons:[gun('slug','kinetic'),gun('miss','energy',false)],damage_type:'kinetic'})
+    const splash = attack('a','c',{weapons:[],damage_type:'kinetic',secondary_kind:'ammo_splash'})
+    for (const target of ['b','c']) {
+      const response = attack(target,'a',{weapons:[],damage_type:'em',secondary_kind:'retaliation'})
+      const film = compile([row(100,{snapshots:[snap('a'),snap('b',2,{ship_class:'pane'}),snap('c',2)],
+        attacks:target==='b' ? [volley,response] : [volley,splash,{...response,shock_damage:5}]}),terminal(101)])
+      const hit = film.cues.find(c=>c.to===target+':0' && c.hit)!
+      const shock = film.cues.find(c=>c.secondaryKind==='retaliation')!
+      expect(shock.time + shock.duration).toBe(hit.time + hit.duration)
+      expect(shock.reflectedEnergy).toBeUndefined()
+      expect(shock.reflectionOf).toBeUndefined()
+    }
+  })
   it('pairs reflected energy with the laser in a mixed volley and preserves older Repeater records', () => {
     const volley = attack('a','b',{weapons:[gun('gun1','kinetic'),gun('gun2','energy')]})
     const response = attack('b','a',{secondary_kind:'retaliation',weapons:[],damage_type:'em',splash:true})
