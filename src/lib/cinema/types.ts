@@ -72,6 +72,8 @@ export interface CinemaCue {
   shockDamage?: number
   /** Incoming shot whose contact emits the return pulse. */
   reflectionOf?: string
+  /** Collateral hit whose arrival sets the timing of this return. */
+  cascadeTriggerId?: string
   /** Associates collateral with a primary cue without inventing another gun. */
   parentId?: string
   weaponName?: string

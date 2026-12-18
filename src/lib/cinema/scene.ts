@@ -18,7 +18,7 @@ import { buildAudioSchedule, audioCueRange } from './audioSchedule'
 import { prioritizeCinemaEffects, selectCinemaPulseCue } from './effectPriority'
 import { MISS_FLIGHT, cueRange, cueLifetime, weaponImpactAge } from './playback'
 import { sampleCinemaHealth } from './director'
-import { buildCinemaCascades, sampleCinemaCascade } from './cascades'
+import { buildCinemaCascades, cascadePlayback, sampleCinemaCascade } from './cascades'
 import { buildFleetFormation } from './formation'
 import { sampleShipMotion, fleetMotionSpacing, ESCAPE_SPOOL, jumpsAway, type ShipMotionOptions } from './motion'
 import { archetypeForShip, isRepeaterHull } from '../battle/shipGlyphs'
@@ -479,10 +479,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     const actor=byId.get(id)
     return actor ? motionAt(actor,at) : undefined
   }).filter(plan=>plan.kind!=='ammo_splash' || plan.recipients.length>=6)
-  const cascadeGroups = new Set(cascadePlans.map(plan=>`${plan.sourceCueId}:${plan.kind==='chain'?'chain':'area'}`))
-  const cascadeCollateral = new Set(film.cues.filter(cue=>cue.hit===true && cue.parentId &&
-    ['aoe','ammo_splash','chain'].includes(cue.secondaryKind??'') &&
-    cascadeGroups.has(`${cue.parentId}:${cue.secondaryKind==='chain'?'chain':'area'}`)).map(cue=>cue.id))
+  const { cues: playbackCues, collateral: cascadeCollateral } = cascadePlayback(film.cues, cascadePlans)
   const isVisible = (actor: Actor, t: number) => t >= actor.ship.start && (t <= actor.ship.end || !['escaped', 'withdrawn'].includes(actor.ship.fate) || t < actor.ship.end + (jumpsAway(actor.ship) ? ESCAPE_SPOOL + .4 : actor.ship.kind === 'creature' ? 5 : 2.5))
   const cameraBodyAt = (id: string | undefined, at: number): CameraBody | undefined => {
     const actor=id ? byId.get(id) : undefined
@@ -602,7 +599,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     }
     return {contact,penetrated,shielded,optical,stopsAtShield}
   }
-  const audioCues = buildAudioSchedule(film.cues, new Set(film.ships.filter(ship => ship.kind === 'creature').map(ship => ship.id)), suppressedGuns, cascadePlans)
+  const audioCues = buildAudioSchedule(playbackCues, new Set(film.ships.filter(ship => ship.kind === 'creature').map(ship => ship.id)), suppressedGuns, cascadePlans)
   const previousAim=new THREE.Quaternion(), previousTraverse=new THREE.Quaternion(), aimTarget=new THREE.Vector3(), frozenInverse=new THREE.Matrix4(), frozenRotation=new THREE.Quaternion()
   function updateGuns() {
     for(const actor of actors) {
@@ -649,7 +646,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     fieldTime.value = reduced ? 0 : time
     shieldReduced.value = Number(reduced)
     let engineCount = 0, trailCount = 0
-    const activeCues = [...cueRange(film.cues, time - effectWindow, time + .00001)]
+    const activeCues = [...cueRange(playbackCues, time - effectWindow, time + .00001)]
     const cloakById = new Map<string,number>()
     for(const cue of activeCues)if(cue.kind==='cloak' && cue.to && time>=cue.time && time<cue.time+cue.duration){
       const phase=(time-cue.time)/Math.max(.01,cue.duration)

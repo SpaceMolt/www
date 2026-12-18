@@ -2,6 +2,9 @@ import { describe, expect, it } from 'bun:test'
 import { compileBattleFilm, getCinemaEligibility, sampleCinemaHealth, sampleCinemaShot, shotDelay, sourceTickAt } from './director'
 import type { AttackLogEntry, BattleLogEntry, BattleSummary, ParticipantSnapshot, WeaponFireDetail } from '../battle/types'
 import { applyBattleLoadResult, initialBattleLoaderState, shouldPollBattle } from '../battle/battleData'
+import { buildCinemaCascades, cascadePlayback } from './cascades'
+import { buildAudioSchedule } from './audioSchedule'
+import { weaponImpactAge } from './playback'
 import { buildHardwareCatalog } from './hardware'
 
 const summary = (over: Partial<BattleSummary> = {}): BattleSummary => ({ battle_id: 'cinema-test', system_id: 'krynn',
@@ -251,6 +254,29 @@ describe('weapon semantics and seeking', () => {
       expect(shock.reflectionOf).toBeUndefined()
     }
   })
+  for (const [kind, name, damage] of [['chain', 'Storm Lance', 'em'], ['aoe', 'Null Cannon', 'void'], ['ammo_splash', 'Laser', 'energy']] as const) {
+    it(`waits for the ${kind} hit before showing and sounding retaliation`, () => {
+      const targets = ['d', 'e', 'f', 'g', 'c']
+      const film = compile([row(100, { snapshots: [snap('a'), snap('b', 2), ...targets.map(id => snap(id, 2))], attacks: [
+        attack('a', 'b', { weapons: [{ ...gun('one', damage), name }] }),
+        ...targets.map(id => attack('a', id, { weapons: [], damage_type: damage, secondary_kind: kind, splash: true })),
+        attack('c', 'a', { weapons: [], damage_type: 'em', secondary_kind: 'retaliation', splash: true, shock_damage: 5,
+          reflected_energy: damage === 'energy' ? 4 : undefined }),
+      ] }), terminal(101)])
+      const plans = buildCinemaCascades(film.cues, id => ({ x: id === 'c:0' ? 80 : 0, y: 0, z: 0 }))
+      const pulse = plans[0].recipients.find(hit => hit.actorId === 'c:0')!
+      expect(pulse.delay).toBeGreaterThan(0)
+      const arrival = plans[0].time + pulse.delay
+      const { cues } = cascadePlayback(film.cues, plans)
+      const shock = cues.find(cue => cue.secondaryKind === 'retaliation')!
+      const sound = buildAudioSchedule(cues, new Set(), new Set(), plans).find(cue => cue.audioPhase === 'contact')!
+      if (damage === 'energy') expect(shock.reflectionOf).toBe(pulse.cueId)
+      expect(weaponImpactAge(shock, arrival)).toBeCloseTo(0, 6)
+      expect(sound.time).toBeCloseTo(arrival, 6)
+      const original = film.cues.find(cue => cue.id === shock.id)!
+      expect(weaponImpactAge(original, plans[0].time)).toBeCloseTo(0, 6)
+    })
+  }
   it('pairs reflected energy with the laser in a mixed volley and preserves older Repeater records', () => {
     const volley = attack('a','b',{weapons:[gun('gun1','kinetic'),gun('gun2','energy')]})
     const response = attack('b','a',{secondary_kind:'retaliation',weapons:[],damage_type:'em',splash:true})

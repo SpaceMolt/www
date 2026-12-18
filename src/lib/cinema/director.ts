@@ -635,6 +635,7 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
           intensity: clamp(0.25 + Math.log10(Math.max(1, attack.final_damage)) / 7),
           secondaryKind: attack.secondary_kind || (attack.splash ? 'ammo_splash' : undefined), parentId: parent?.id,
           reflectedEnergy: reflected, shockDamage: attack.shock_damage, reflectionOf: reflected ? energy?.id : undefined,
+          cascadeTriggerId: incoming?.parentId ? incoming.id : undefined,
           weaponName: weapon?.name, weaponFamily: resolveWeaponFamily(weapon?.name, weapon?.damage_type || attack.damage_type),
           ammoName: weapon?.ammo_used, critical: weapon?.crit_fired })
         // A return follows the first successful shot, preferring the energy gun in a mixed volley.
