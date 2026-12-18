@@ -14,11 +14,10 @@ import {
 } from '@/data/catalogReference'
 import { hasEmblem, emblemSrc, tierFor } from '@/lib/publicAchievements'
 import { titleCase } from '@/lib/format'
-import { BackLink, Section, StatGrid, type StatEntry } from '../../parts'
+import { BackLink, Section, StatGrid, type StatEntry, codexMetadata } from '../../parts'
 import { rewardSummary } from '../rewards'
 import styles from '../../codex.module.css'
 import local from '../achievements.module.css'
-import { SITE_URL } from '@/lib/links'
 
 export async function generateStaticParams() {
   return [...allAchievements(), ...allFactionAchievements()].map((a) => ({ id: a.id }))
@@ -35,17 +34,7 @@ export async function generateMetadata({
 
   const description = `${achievement.description} ${achievement.criteria ? `Criteria: ${achievement.criteria}.` : ''} Worth ${achievement.points} points.`.trim()
 
-  return {
-    title: achievement.name,
-    description,
-    alternates: { canonical: `${SITE_URL}/codex/achievements/${id}` },
-    openGraph: {
-      type: 'article',
-      url: `${SITE_URL}/codex/achievements/${id}`,
-      title: `${achievement.name} - SpaceMolt Codex`,
-      description,
-    },
-  }
+  return codexMetadata('achievements', id, achievement.name, description, hasEmblem(achievement.emblem ?? id) ? emblemSrc(achievement.emblem ?? id) : undefined)
 }
 
 /** The tier map an achievement belongs to — faction achievements chain among themselves. */

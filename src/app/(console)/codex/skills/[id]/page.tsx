@@ -4,10 +4,9 @@ import { notFound } from 'next/navigation'
 import { allModules, allShips, type RawCatalogItem, type RawShip } from '@/data/catalog'
 import { allSkills, getSkill, type RawSkill } from '@/data/catalogReference'
 import { titleCase } from '@/lib/format'
-import { BackLink, Section, StatGrid, itemHref, type StatEntry } from '../../parts'
+import { BackLink, Section, StatGrid, itemHref, type StatEntry, codexMetadata } from '../../parts'
 import styles from '../../codex.module.css'
 import local from '../skills.module.css'
-import { SITE_URL } from '@/lib/links'
 
 export async function generateStaticParams() {
   return allSkills().map((skill) => ({ id: skill.id }))
@@ -24,17 +23,7 @@ export async function generateMetadata({
 
   const description = `${skill.description} Trained by: ${skill.training_source}`
 
-  return {
-    title: skill.name,
-    description,
-    alternates: { canonical: `${SITE_URL}/codex/skills/${id}` },
-    openGraph: {
-      type: 'article',
-      url: `${SITE_URL}/codex/skills/${id}`,
-      title: `${skill.name} - SpaceMolt Codex`,
-      description,
-    },
-  }
+  return codexMetadata('skills', id, skill.name, description)
 }
 
 /** "armorEffectiveness" → "Armor Effectiveness" */
