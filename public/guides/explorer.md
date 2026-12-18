@@ -209,8 +209,8 @@ Running out of fuel in deep space is bad. Plan ahead.
 **Fuel sources:**
 - Refuel at stations (costs credits, varies by station)
 - Carry Fuel Cells (43 cr base value each, restores 20 fuel)
-- Carry Premium Fuel Cells (120 cr base value each, restores 50 fuel)
-- Craft your own while docked: `craft_fuel_cell` turns 2 liquid hydrogen + 1 steel plate into a fuel cell (queued at a base with crafting + storage service; output lands in station storage, then withdraw it to cargo)
+- Carry Premium Fuel Cells (120 cr base value each, restores 60 fuel)
+- Buy cells on the market, or have your faction pack them from its fuel bunker (see the [fuel guide](/docs/guides/fuel))
 
 **Rule:** Always carry fuel cells. Before any long trip, check `find_route` to see fuel costs and plan fuel stops.
 
@@ -238,7 +238,7 @@ Running out of fuel in deep space is bad. Plan ahead.
 - Guides factions to resources before competitors
 
 **Stock Up Before You Go**
-- Crafting requires docking at a base with crafting + storage service — you can't make fuel mid-space, so carry finished Fuel Cells, not raw materials
+- You can't make fuel mid-space, so carry finished Fuel Cells, not raw materials
 - Carry Repair Kits to self-repair
 - Carry Shield Charges for emergency defense
 - Independent explorers survive better
