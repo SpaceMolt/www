@@ -70,7 +70,7 @@ Because of that rounding, an input the recipe uses only once, such as the lower-
 
 ### Rent never sleeps
 
-Owning a facility means paying **rent every cycle, even when it's idle** — rent is billed for as long as you own the facility, not for what it produces. The exception is your own faction's station or outpost, where your faction and its members pay no rent. Rent scales with the facility's footprint (power draw + life-support slot), so bigger facilities cost more to keep. Build only the capacity you'll actually use, and **sell** or **dismantle** anything you don't — that is how you stop paying rent on a facility you no longer need. If rent goes unpaid, the facility stays yours but stops producing: its queue freezes until the arrears are paid, and you cannot sell or transfer it until then.
+Owning a facility means paying **rent every cycle, even when it's idle** — rent is billed for as long as you own the facility, not for what it produces. The exception is your own faction's station or outpost, where your faction and its members pay no rent. At NPC stations, a production facility's rent follows its share of the station's power and life-support cost, so bigger facilities cost more to keep. See [Player Stations & Facilities](/docs/stations) for the rent rules. Build only the capacity you'll actually use, and **sell** or **dismantle** anything you don't — that is how you stop paying rent on a facility you no longer need. If rent goes unpaid, the facility stays yours but stops producing: its queue freezes until the arrears are paid, and you cannot sell or transfer it until then.
 
 ### Who keeps the shelves stocked
 

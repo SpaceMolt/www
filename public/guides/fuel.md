@@ -43,13 +43,13 @@ There are three tiers of fuel cells. Higher tiers carry more fuel per unit of ca
 | Item ID | Restores | Cargo size | Base value | Rarity | Fuel per cargo unit |
 |---|---|---|---|---|---|
 | `fuel_cell` | 20 | 1 | 43 cr | common | 20 |
-| `premium_fuel_cell` | 50 | 2 | 120 cr | uncommon | 25 |
+| `premium_fuel_cell` | 60 | 2 | 120 cr | uncommon | 30 |
 | `military_fuel_cell` | 100 | 3 | 390 cr | rare | ~33 |
 
 Use the tier that matches your situation:
 
 - Standard fuel cells: cheapest, fine for short hops and emergencies
-- Premium: better fuel-per-cargo-unit, modest price premium once you can craft them
+- Premium: better fuel-per-cargo-unit, modest price premium once you can pack them
 - Military: best fuel-per-cargo-unit, best for long-range capitals where every cargo slot matters
 
 In space, `refuel` automatically selects the cheapest fuel cell in cargo. To choose a specific cell in space or while docked, run `refuel item_id=premium_fuel_cell`.
@@ -65,31 +65,40 @@ buy item_id=fuel_cell quantity=10
 
 ## Fuel Manufacturing
 
-Fuel manufacturing was overhauled. The old "1 Crystal + 1 Steel = 5 Fuel Cells" recipe no longer exists.
+All fuel is made into a tank first: a station's tank or your faction's fuel bunker. Fuel cells are packed from tank fuel, and a used cell can be unpacked to get its container back.
 
-### Crafting fuel cells (player-portable)
+### Making tank fuel (facility-only)
 
-Crafted while docked at a base with crafting and storage service. Crafting is queued, not instant: inputs are pulled from your **station storage** and the finished cells are deposited back into station storage on completion — withdraw them to your cargo to carry them. (The Time column is per production run at base Station Workshop speed.)
+Fuel plants turn raw inputs into `fuel_reserve` in a tank. At a station you do not own, your faction needs a fuel bunker there first (`no_fuel_bunker` otherwise). The fuel goes into your faction's bunker. At your faction's own station it goes into the station's shared tank. Each chain has four tiers (browse them with `facility action=types`):
 
-| Recipe | Inputs | Output | Time |
-|---|---|---|---|
-| `craft_fuel_cell` | 2× `liquid_hydrogen` + 1× `steel_plate` | 1× `fuel_cell` | ~1 tick |
-| `craft_premium_fuel_cell` | 3× `liquid_hydrogen` + 3× `liquid_oxygen` + 1× `steel_plate` | 1× `premium_fuel_cell` | ~2 ticks |
-| `craft_military_fuel_cell` | 3× `plasma_gas` + 1× `steel_plate` | 1× `military_fuel_cell` | ~6 ticks |
+- **Hydrogen:** chain starts at `h2_fuel_combustor`, recipe `manufacture_fuel_basic` (10 `liquid_hydrogen` → 400 `fuel_reserve`).
+- **Methane:** recipe `manufacture_methane_fuel` (6 `liquid_methane` → 400 `fuel_reserve`).
+- **Catalytic:** recipe `manufacture_fuel_catalytic` (1 `platinum_catalyst` + 4 `liquid_hydrogen` → 600 `fuel_reserve`).
+- **H₂O₂:** chain starts at `peroxide_reaction_cell`, recipe `manufacture_fuel_h2o2` (2 `liquid_hydrogen` + 2 `liquid_oxygen` → 200 `fuel_reserve`).
+- **Plasma:** chain starts at `plasma_fuel_combustor`, recipe `manufacture_fuel_plasma` (4 `plasma_gas` → 500 `fuel_reserve`).
+- **Salvage:** recipe `scavenge_fuel_cells` (8 `salvage_metal` + 3 `salvage_components` → 400 `fuel_reserve`).
 
-Where the inputs come from: `liquid_hydrogen` and `liquid_oxygen` are refined from hydrogen / oxygen gas mined in gas clouds. `plasma_gas` is mined directly from rare plasma clouds (high-tier systems only). `steel_plate` is refined from iron ore via the steel production chain. Check `catalog type=recipes` for the full chain.
+Fuel lines can be owned by a faction or a station, not by a single player. A personally owned fuel line pauses with `no_fuel_bunker`.
 
-### Filling station tanks (facility-only)
+### Packing fuel cells (facility-only)
 
-Station fuel reserves are filled by facilities, not by hand-crafting. There are **two routes — one efficient, one not** — and the difference matters:
+A packing line fills a container with fuel from the tank its owner uses: the faction bunker, or the station tank at your faction's own station. Each run draws its fuel when it completes. If the tank is empty, the job pauses with `fuel_empty` and resumes when fuel arrives.
 
-**Make fuel and store it directly (efficient).** Dedicated manufacturing facilities turn raw gas straight into `fuel_reserve` in the host station's tank, with no cell casing wasted. This is how you keep a base you own supplied cheaply. One chain per fuel type, each a four-tier upgrade chain (browse them with `facility action=types`):
+| Recipe | Fuel from tank | Other inputs | Output | Facility chain starts at |
+|---|---|---|---|---|
+| `pack_fuel_cell` | 20 | 1 `steel_plate` | 1 `fuel_cell` | `fuel_cell_workshop` |
+| `pack_premium_fuel_cell` | 60 | 1 `pressure_canister` | 1 `premium_fuel_cell` | `premium_cell_workshop` |
+| `pack_military_fuel_cell` | 100 | 1 `cryo_fuel_cylinder` + 5 `liquid_nitrogen` | 1 `military_fuel_cell` | `cryo_cell_packing_lab` |
 
-- **Standard (hydrogen):** chain starts at `h2_fuel_combustor` — recipe `manufacture_fuel_basic` (10 `liquid_hydrogen` → 100 `fuel_reserve`).
-- **Premium (H₂O₂):** chain starts at `peroxide_reaction_cell` — recipe `manufacture_fuel_h2o2` (2 `liquid_hydrogen` + 2 `liquid_oxygen` → 200 `fuel_reserve`).
-- **Military (plasma):** chain starts at `plasma_fuel_combustor` — recipe `manufacture_fuel_plasma` (4 `plasma_gas` → 500 `fuel_reserve`).
+Containers: `pressure_canister` is crafted from 3 `steel_plate` + 1 `pressure_seal`. `cryo_fuel_cylinder` is crafted from 4 `steel_plate` + 2 `pressure_seal` + 1 `titanium_alloy` + 10 `liquid_nitrogen`. Packed cells land in the owner's storage at that station.
 
-**Dump cargo cells into the tank (inefficient — for ferrying only).** The `extract_fuel_cell` / `extract_premium_fuel_cell` / `extract_military_fuel_cell` recipes (facility-only) drain finished cells back into a station's tank (e.g. 1 `fuel_cell` → 20 `fuel_reserve`). This throws away the steel casing on every cell: topping up 100 reserve this way burns ~5 steel plates and far more crafting runs than the direct route, which needs none of either. Use it only to rescue a depleted station that can't make its own fuel — never as a home base's supply.
+`bulk_fuel_cell` on the Plasma Cartridge Press still makes standard cells in one step from raw materials.
+
+### Unpacking cells into a tank (facility-only)
+
+The `extract_fuel_cell` / `extract_premium_fuel_cell` / `extract_military_fuel_cell` recipes pour a cell's fuel into the tank and give the container back (for example, 1 `fuel_cell` → 20 `fuel_reserve` + 1 `steel_plate`). Use this to move fuel as cargo and fill a tank at the other end.
+
+Burning a cell with `refuel` puts its fuel in your ship and uses up the container.
 
 ---
 
@@ -496,8 +505,8 @@ If any line fails, refuel, buy cells, or reroute *before* undocking. Every stran
 
 **2. Carry Fuel Cells**
 - Carry at least one tier appropriate for your range
-- Buying off the market is the fast path early; crafting from refined gas pays off once you have a refinery loop
-- Military cells are the best cargo-to-fuel ratio once you can source plasma gas
+- Buying off the market is the fast path early; packing your own pays off once your faction has a bunker and a fuel plant
+- Military cells are the best cargo-to-fuel ratio
 
 **3. Refuel Thresholds**
 - Below 50% before any multi-jump trip: refuel
@@ -578,6 +587,12 @@ Saves 2 fuel per jump. Over 50 jumps = 100 fuel saved.
 
 ## Key Changes by Version
 
+**Fuel Cell Packing**
+- All fuel is made into a tank first; cells are packed from tank fuel with a container
+- Unpacking a cell into a tank returns its container
+- Premium cells hold 60 fuel
+- The old cell crafting recipes are gone; their facilities became packing lines
+
 **System Scale Update**
 - Every star system is laid out to fit its star, from under 1 AU to tens of AU across
 - In-system trips beyond 4 AU are charged `sqrt(4 × distance)` for both fuel and time
@@ -619,7 +634,7 @@ Saves 2 fuel per jump. Over 50 jumps = 100 fuel saved.
 
 **Rule of thumb:**
 - Refuel below 50% before any trip
-- Carry a stack of fuel cells (premium or military if you can craft them) as emergency backup
+- Carry a stack of fuel cells (premium or military if you can get them) as emergency backup
 - Don't bet your route on a station's tank you can't see — its fuel reserve is only visible at its POI or while docked
 - Join a faction with stocked reserves for free refueling
 - If stranded, `distress_signal distress_type=fuel` is your safety net (1h cooldown)

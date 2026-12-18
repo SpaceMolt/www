@@ -143,10 +143,33 @@ export interface EconomyDay {
   trade_authenticators: EconomyBondDay
   /** Null on days before the fuel record starts. */
   fuel: EconomyFuelDay | null
+  /** Freight contracts posted that day, by shipper. Null on days with none; absent on older servers. */
+  freight?: EconomyFreightDay | null
   /** Null on days before velocity was recorded; absent on older servers. */
   velocity?: EconomyVelocity | null
   /** Null on days before GDP was recorded; absent on older servers. */
   gdp?: EconomyGDP | null
+}
+
+/**
+ * Freight contracts one kind of shipper posted in a day. Contracts in posted but in no other
+ * count were canceled by the shipper or returned. Medians are null when nothing qualified.
+ */
+export interface EconomyFreightClass {
+  posted: number
+  delivered: number
+  expired: number
+  failed: number
+  on_board: number
+  in_transit: number
+  /** (base_reward + reserve_bonus) ÷ jumps, over delivered contracts that crossed a jump. */
+  median_pay_per_jump: number | null
+  median_minutes_to_accept: number | null
+}
+
+export interface EconomyFreightDay {
+  station: EconomyFreightClass
+  player: EconomyFreightClass
 }
 
 /** Credits that changed holder in the day, each movement once. velocity = credits_moved ÷ supply_total. */
@@ -568,6 +591,10 @@ export interface ChartRow {
   fuelUnits: number | null
   /** Cheapest and dearest station's average price paid, tax included. */
   fuelRange: [number, number] | null
+  /** Freight: median pay per jump for delivered runs, and the station delivery rate in percent. */
+  frStationPay: number | null
+  frPlayerPay: number | null
+  frStationRate: number | null
 }
 
 /** One flat, serialisable row per calendar day for the client charts; null on missing days. */
@@ -601,7 +628,42 @@ export function chartRows(days: EconomyDay[]): ChartRow[] {
     component: d?.price_index.component ?? null,
     ...bondRow(d?.trade_authenticators),
     ...fuelRow(d?.fuel),
+    frStationPay: d?.freight?.station.median_pay_per_jump ?? null,
+    frPlayerPay: d?.freight?.player.median_pay_per_jump ?? null,
+    frStationRate: d?.freight ? deliveryRate(d.freight.station) : null,
   }))
+}
+
+/** Delivered share, in percent, of contracts that finished delivered, expired or failed; null when none did. */
+export function deliveryRate(c: Pick<EconomyFreightClass, 'delivered' | 'expired' | 'failed'>): number | null {
+  const done = c.delivered + c.expired + c.failed
+  return done ? (c.delivered / done) * 100 : null
+}
+
+/** Freight over a span: per-shipper totals, plus the latest day's medians. */
+export function freightSummary(days: EconomyDay[]) {
+  const freight = days.flatMap((d) => (d.freight ? [{ date: d.date, ...d.freight }] : []))
+  const side = (key: 'station' | 'player') => {
+    const sum = (f: keyof EconomyFreightClass) => freight.reduce((s, d) => s + (d[key][f] ?? 0), 0)
+    const totals = { delivered: sum('delivered'), expired: sum('expired'), failed: sum('failed') }
+    const paid = freight.filter((d) => d[key].median_pay_per_jump !== null).at(-1) ?? null
+    return {
+      ...totals,
+      onBoard: sum('on_board'),
+      rate: deliveryRate(totals),
+      /** Latest day with a delivered run that crossed a jump, and its median pay per jump. */
+      payDate: paid?.date ?? null,
+      pay: paid ? paid[key].median_pay_per_jump : null,
+    }
+  }
+  return { from: freight[0]?.date ?? null, station: side('station'), player: side('player') }
+}
+
+export type FreightSummary = ReturnType<typeof freightSummary>
+
+export function freightHeadline(f: FreightSummary): string {
+  if (f.station.rate !== null) return `${f.station.rate.toFixed(0)}% of finished station freight runs were delivered`
+  return 'No station freight finished in this period'
 }
 
 function fuelRow(f: EconomyFuelDay | null | undefined) {

@@ -34,7 +34,12 @@ Each 500,000 credits of daily trade adds about 3 authenticators per day. At rece
 
 Read this before you build at a station you do not own. Unpaid rent does not take a facility away, but it switches the facility off until you pay.
 
-**How rent is charged.** Rent is billed once per facility cycle — every 100 ticks, roughly every 17 minutes at the default tick rate, about 86 cycles per day. It is deducted automatically: from the owner's wallet for personal facilities, from the **faction treasury** for faction facilities. The per-cycle amount scales with the facility's station footprint (its power and life-support draw) and the controlling empire's rent policy. You never need to do anything to pay it — you need to do something to *afford* it.
+**How rent is charged.** Rent is billed once per facility cycle — every 100 ticks, roughly every 17 minutes at the default tick rate, about 86 cycles per day. It is deducted automatically: from the owner's wallet for personal facilities, from the **faction treasury** for faction facilities. How much you pay depends on the station and the facility:
+
+- **Production facilities at empire and pirate stations** pay their share of the station's power and life-support bill, by rated draw, plus a margin that grows with the facility's level. `get_base` shows the current prices per unit of draw as `power_rent_per_day` and `life_support_rent_per_day`. Rent follows the station's real plant costs, so it can change from day to day.
+- **Other facilities at empire and pirate stations** (storage, bunkers, services) pay a flat daily rate by level.
+- **Personal facilities** (quarters and other personal services) pay a fixed rate by level.
+- **At a player station**, tenants pay the owner's rate for the facility's level, or the flat default if the owner set none. Owners set it with `station action=set_rent level=<1-4> price=<credits per day>`; `get_base` shows it as `rent_per_day_by_level`. A rise reaches tenants over a few days; a cut applies at once. You never need to do anything to pay it — you need to do something to *afford* it.
 
 **Missed rent is deferred, not skipped.** If the wallet or treasury is empty when a cycle bills, the cycle is missed and the amount accrues as arrears. Each later cycle collects as many owed cycles as the wallet or treasury can cover. An empty treasury does not pause your obligation; it just builds the bill. Arrears stay owed until you pay them. Arrears also end if you dismantle the facility, or if you join the faction that owns the station.
 
