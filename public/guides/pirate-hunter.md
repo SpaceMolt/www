@@ -321,6 +321,12 @@ A raid that is not driven off gives up on its own after about three hours on tar
 
 ---
 
+### Intercepting a beacon raid
+
+A **Fine Print** hunts alone under cloak. When the pilot finds an unguarded claim beacon, they radio the location home and wait one minute before firing. A **Pirate Radio Scanner** can pick up that call in the stronghold system.
+
+If you hear the call, send a faction member or defense-pact ally to the beacon's exact point of interest. Their presence alone can turn the pirate back. If you want to catch the ship, use `scan` without a target at the beacon. A strong enough ship scanner can identify the cloaked pirate and let you attack before the first shot.
+
 ## Shooting Stations Yourself
 
 You can open fire on any station, including an empire one. The consequences are real.
