@@ -1,8 +1,7 @@
 import * as THREE from 'three'
 import type { Poi } from '@/components/play/panels/systemMapBodies'
-import { backdropScene, drawPoiScene } from '../battle/poiScenes'
 import { earthLandMask } from '../battle/poi/planets'
-import { seeded, surface } from '../battle/poi/paint'
+import { seeded } from '@/components/play/panels/systemMapBodies'
 import type { CinemaFilm } from './types'
 
 // One small, repeating noise tile supplies both the sky and the planet. The
@@ -30,6 +29,12 @@ const vertexShader = `
 // record with no public location still gets a distant, unnamed world.
 export function cinemaWorld(poi?: Poi) {
   const id = poi?.id
+  if (poi?.type === 'sun') {
+    if (poi.class === 'BH' || id === 'alzirr_a') return { style: 'HOLE', tint: 0xff9a4e, ring: true }
+    const cls = poi.class ?? 'G2V'
+    const tint = /^[OB]/.test(cls) ? 0x89baff : /^[AFNWD]/.test(cls) ? 0xcfe7ff : /^M/.test(cls) ? 0xff5129 : 0xffb459
+    return { style: 'STAR', tint, ring: false }
+  }
   const kind = poi?.type === 'moon' ? 'moon' : poi?.class ?? 'terran'
   const ring = id === 'saturn' || id === 'uranus' || (kind === 'ice_giant' && id !== 'neptune')
   if (id === 'earth') return { style: 'EARTH', tint: 0x498fff, ring }
@@ -67,7 +72,16 @@ const planetShader = `
     float relief = clouds(uv*4.);
     float detail = clouds(uv*37. + relief);
     vec3 albedo, emission = vec3(0.);
-    #ifdef GIANT
+    #ifdef STAR
+      float granules = clouds(uv*112.+detail);
+      float plasma = .48 + relief*.45 + detail*.33 + granules*.28;
+      float flare = smoothstep(.56,.91,plasma);
+      gl_FragColor = vec4(tint*plasma + vec3(.36,.33,.28)*flare + tint*pow(1.-max(0.,dot(n,eye)),5.),1.);
+      return;
+    #elif defined(HOLE)
+      gl_FragColor = vec4(tint*exp(-20.*abs(dot(n,eye))),1.);
+      return;
+    #elif defined(GIANT)
       // Differential winds roll bands into a vortex below the equator.
       vec2 v = (uv - vec2(-.29,-.18))*vec2(1.,1.9);
       float spin = 3.6*exp(-dot(v,v)*15.);
@@ -147,8 +161,9 @@ function addPlanet(sky: THREE.Group, world: ReturnType<typeof cinemaWorld>, radi
   sky.add(planet)
   if (!world.ring) return
 
-  const ring = new THREE.Mesh(new THREE.RingGeometry(1.13, 1.89, 112), new THREE.ShaderMaterial({
-    vertexShader, side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true,
+  const hole = world.style === 'HOLE'
+  const ring = new THREE.Mesh(new THREE.RingGeometry(1.13, hole ? 3.6 : 1.89, 112), new THREE.ShaderMaterial({
+    vertexShader, defines: { ACCRETION: hole }, side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true,
     uniforms: { field: { value: field }, tint: { value: new THREE.Color(world.tint) } },
     fragmentShader: `
       ${noise}
@@ -157,9 +172,14 @@ function addPlanet(sky: THREE.Group, world: ReturnType<typeof cinemaWorld>, radi
       void main(){
         float r = length(local.xy);
         float band = .58 + .45*grain(vec2(r*26.,.5)) + .38*grain(vec2(r*253.,.5));
+        #ifdef ACCRETION
+        float heat = (1.-smoothstep(1.13,3.6,r)) * (1.+.28*local.x);
+        gl_FragColor = vec4((tint+vec3(.28)*heat)*heat*1.6,clamp(heat*band*1.7,0.,1.));
+        #else
         band *= smoothstep(.018,.031,abs(r-1.58)) * smoothstep(1.13,1.25,r) * (1.-smoothstep(1.8,1.89,r));
         float shade = smoothstep(-.85,.35,-local.x);
         gl_FragColor = vec4(mix(tint,vec3(.68),.45)*(.09+.51*shade),band);
+        #endif
       }`,
   }))
   ring.rotation.x = 1.23
@@ -198,39 +218,48 @@ function addBelt(sky: THREE.Group, ice: boolean, random: () => number) {
   sky.add(rocks)
 }
 
-// Project distant architecture and phenomena once into a fixed part of the
-// sky. A soft perimeter blends the edges of the tactical illustration.
-function addLandmark(sky: THREE.Group, poi: Poi, cleanups: (() => void)[]) {
-  const ctx = surface(960,540)
-  drawPoiScene(ctx,poi,960,540)
-  ctx.globalCompositeOperation = 'destination-in'
-  for (const [x,y] of [[960,0],[0,540]]) {
-    const mask = ctx.createLinearGradient(0,0,x,y)
-    mask.addColorStop(0,'transparent')
-    mask.addColorStop(.11,'black')
-    mask.addColorStop(.89,'black')
-    mask.addColorStop(1,'transparent')
-    ctx.fillStyle = mask
-    ctx.fillRect(0,0,960,540)
-  }
-  const map = new THREE.CanvasTexture(ctx.canvas)
-  map.colorSpace = THREE.SRGBColorSpace
-  cleanups.push(() => map.dispose())
-  const matte = new THREE.Mesh(new THREE.PlaneGeometry(5440,3060), new THREE.MeshBasicMaterial({
-    map, transparent: true, depthWrite: false, fog: false, opacity: .59,
+// The throat recedes along its axis. Each layer of the spiral lies on the
+// flaring surface, and stars remain visible through the narrow end.
+function addPassage(sky: THREE.Group, type: string, field: THREE.Texture, axis: THREE.Vector3) {
+  const dead = type === 'wormhole_collapsed'
+  const tint = dead ? 0x987364 : type === 'wormhole_exit' ? 0xf6a655 : 0x64bfff
+  const profile = Array.from({ length: 18 }, (_, i) => {
+    const t = i / 17
+    return new THREE.Vector2(.16 + .84 * t * t, (dead ? -.16 : -1.3) * (1 - t) ** 2)
+  })
+  const tube = new THREE.LatheGeometry(profile, 80).rotateX(Math.PI / 2)
+  const throat = new THREE.Mesh(tube, new THREE.ShaderMaterial({
+    uniforms: { field: { value: field }, tint: { value: new THREE.Color(tint) } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+    vertexShader, fragmentShader: `
+      ${noise}
+      varying vec3 local;
+      uniform vec3 tint;
+      void main() {
+        float r = length(local.xy);
+        float a = atan(local.y,local.x) + log(r)*2.3;
+        float f = clouds(vec2(cos(a),sin(a))*vec2(3.,6.) + r*3.);
+        float arcs = pow(.5+.5*cos(83.*r+f*11.),6.);
+        float core = exp(-abs(r-.31)*23.);
+        float strength = (.34 + f + .38*arcs + core)*(1.-smoothstep(.41,1.,r))*smoothstep(.16,.25,r);
+        gl_FragColor = vec4(tint*(.7+core*1.8+arcs*.32),clamp(strength,0.,1.));
+      }`,
   }))
-  matte.position.set(-20,-230,-3900)
-  matte.renderOrder = -1
-  sky.add(matte)
+  throat.position.copy(axis).multiplyScalar(3300)
+  throat.scale.setScalar(1130)
+  throat.lookAt(0,0,0)
+  throat.rotateY(.41)
+  sky.add(throat)
 }
 
 export function buildBackdrop(film: Pick<CinemaFilm, 'arena' | 'poi' | 'ships'>, random: () => number, cleanups: (() => void)[]) {
   const sky = new THREE.Group()
   const poi = !film.arena && !(film.poi?.type === 'station' && film.ships.some(ship => ship.kind === 'station')) ? film.poi : undefined
   const belt = ['asteroid_belt', 'asteroid', 'ice_field'].includes(poi?.type ?? '')
-  const planet = !film.arena && (!poi || belt || poi.type === 'planet' || poi.type === 'moon')
+  const cloud = poi?.type === 'gas_cloud' || poi?.type === 'nebula'
+  const planet = !film.arena && (!poi || belt || poi.type === 'planet' || poi.type === 'moon' || poi.type === 'sun')
   const world = cinemaWorld(belt ? undefined : poi)
-  const radius = !poi || belt ? .211 : world.ring ? .232 : poi.type === 'moon' ? .185 : .31
+  const radius = world.style === 'HOLE' ? .108 : !poi || belt ? .211 : world.ring ? .232 : poi.type === 'moon' ? .185 : .31
   const axis = new THREE.Vector3(.31, -.16, -1).normalize()
 
   // A world keeps the same terrain between battles at the same public POI.
@@ -245,7 +274,7 @@ export function buildBackdrop(film: Pick<CinemaFilm, 'arena' | 'poi' | 'ships'>,
   cleanups.push(() => field.dispose())
 
   const shell = new THREE.Mesh(new THREE.SphereGeometry(8500,32,20),new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, vertexShader, defines: { ARENA: film.arena },
+    side: THREE.BackSide, depthWrite: false, vertexShader, defines: { ARENA: film.arena, CLOUD: cloud, GAS: poi?.type === 'gas_cloud', STAR: world.style === 'STAR' },
     uniforms: {
       field: { value: field }, axis: { value: axis }, radius: { value: radius },
       tint: { value: new THREE.Color(planet ? world.tint : 0) },
@@ -265,6 +294,14 @@ export function buildBackdrop(film: Pick<CinemaFilm, 'arena' | 'poi' | 'ships'>,
         float light = max(0.,.41+warp+.80*wisps);
         vec3 dust = mix(vec3(.045,.145,.23),vec3(.28,.095,.042),smoothstep(-.32,.84,d.x+warp));
         vec3 c = vec3(.002,.004,.011) + dust*light*light*lane*.58;
+        #ifdef CLOUD
+        #ifdef GAS
+        vec3 haze = mix(vec3(.015,.24,.22), vec3(.56,.28,.09),smoothstep(-.24,.39,warp));
+        #else
+        vec3 haze = mix(vec3(.09,.17,.53), vec3(.51,.07,.19),smoothstep(-.34,.4,warp));
+        #endif
+        c += haze*(.08+.38*light*light)*exp(-abs(band+wisps*.36)*1.8);
+        #endif
         #ifdef ARENA
         // Two tiers of house lights echo the arena viewer's 56 marquee bulbs
         // and its gold ropes over a crimson floor. No moving spotlights.
@@ -283,7 +320,12 @@ export function buildBackdrop(film: Pick<CinemaFilm, 'arena' | 'poi' | 'ships'>,
         // Atmospheric scattering fades outside the sunlit limb only.
         vec3 offset = d - axis;
         float gap = max(0.,length(offset) - radius*1.016);
+        #ifdef STAR
+        float day = 1.+warp*.6;
+        c += tint*.31*exp(-gap*9.);
+        #else
         float day = smoothstep(-.07,.26,-offset.x+.52*offset.y);
+        #endif
         c += tint*day*(.27*exp(-gap*146.)+.06*exp(-gap*18.));
         #endif
         gl_FragColor = vec4(c,1.);
@@ -291,7 +333,7 @@ export function buildBackdrop(film: Pick<CinemaFilm, 'arena' | 'poi' | 'ships'>,
   }))
   sky.add(shell)
   if (planet) addPlanet(sky,world,radius,field,axis,cleanups)
-  else if (poi && backdropScene(poi)) addLandmark(sky,poi,cleanups)
+  else if (poi?.type.startsWith('wormhole_')) addPassage(sky,poi.type,field,axis)
   if (belt) addBelt(sky,poi?.type === 'ice_field',random)
   return sky
 }

@@ -10,9 +10,8 @@ const empty: CinemaHardware = { source:'modules', weapons:{}, cargo:0, mining:0,
 
 test('Voidborn surface veins remain outside their opaque spindle', () => {
   const pieces: THREE.BufferGeometry[] = []
-  const noop=()=>{}
   buildStationHull(resolveAppearance('station','voidborn',5,'',5,'station'),{
-    add:geometry=>{pieces.push(geometry)},slab:noop,rounded:noop,rod:noop,engine:noop,hero:true,h:.35,w:.45,
+    add:geometry=>{pieces.push(geometry)},hero:true,
   })
   try {
     const spindle=pieces.find(piece=>piece instanceof THREE.LatheGeometry) as THREE.LatheGeometry

@@ -4,6 +4,7 @@ import type { ShipAppearance } from './appearance'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { loft } from './ship-plates'
 import { buildEmpireHull } from './ship-empires'
+import { buildJumpGate } from './jump-gate'
 import { buildStationHull } from './ship-stations'
 import { buildSpecialHull, type SpecialHullMaterial as MaterialName } from './ship-recipes'
 import { buildCreatureBody } from './ship-creatures'
@@ -95,6 +96,7 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     pirate: { structure: 0x25282b, armor: 0x633c31, metal: 0xb06a35, livery: 0xa12620, roughness: .78 },
     neutral: { structure: appearance.hull, armor: hullColor.clone().multiplyScalar(1.24).getHex(), metal: 0x98a1ab, livery: accent, roughness: .43 },
   }[empire]
+  if (appearance.gateOnline !== undefined) materialIdentity.livery = 0xc88751
   if (appearance.recipe === 'apotheosis') {
     materialIdentity.structure = 0x432734
     materialIdentity.armor = 0x9b5339
@@ -111,6 +113,7 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     glass: new THREE.MeshStandardMaterial({ color: 0x071f31, metalness: .88, roughness: .12, emissive: accent, emissiveIntensity: .4 }),
     windows: new THREE.MeshStandardMaterial({ color: 0xd8f2ff, emissive: accent, emissiveIntensity: 3.2, toneMapped: false }),
   }
+  if (appearance.gateOnline) materials.glass.color.setHex(accent)
   if (pirate) {
     for (const key of ['hull','armor'] as const) {
       materials[key].color.lerp(new THREE.Color(0x53483e), .22)
@@ -237,7 +240,30 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
         rod(x + .011, y + Math.sin(angle) * radius * 1.31, z + Math.cos(angle) * radius * 1.31, radius * .055, .012, 'metal')
       }
     } else rod(x - .02, y, z, radius, .025, 'dark')
+    if (hero && empire !== 'voidborn' && !salvagePaint && radius >= .014) {
+      // Segmented cooling vanes and a rolled lip catch side light during turns.
+      const lip = new THREE.LatheGeometry([[.81,-.11],[.94,-.13],[1.08,-.02],[1.11,.18]]
+        .map(([r,d]) => new THREE.Vector2(radius*r,radius*d)), 20)
+      add(lip.rotateZ(-Math.PI/2), 'metal', x-.034, y, z)
+      for (let i=0; i<10; i++) {
+        const a = i*Math.PI/5
+        const fin = new THREE.BoxGeometry(.046,radius*.14,radius*.19)
+        fin.translate(0,radius*1.16,0).rotateX(a)
+        add(fin,'armor',x-.005,y,z)
+      }
+    }
     const glowMaterial = new THREE.MeshBasicMaterial({ color: accent, toneMapped: false })
+    glowMaterial.customProgramCacheKey = () => 'cinema-drive-core'
+    glowMaterial.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 drive;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ndrive = uv*2.-1.;')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 drive;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float r = length(drive);
+          float heat = 1.-smoothstep(.14,.82,r);
+          float lip = exp(-64.*abs(r-.88));
+          diffuseColor.rgb = diffuseColor.rgb*(.56+2.8*heat+lip) + vec3(2.2)*heat*heat;`)
+    }
     const core = new THREE.Mesh(new THREE.CircleGeometry(radius * .79, hero ? 20 : 8), glowMaterial)
     core.rotation.y = -Math.PI / 2
     core.position.set(x - .034, y, z)
@@ -245,7 +271,7 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     core.userData.baseIntensity = 1
     group.add(core)
     const plumeMaterial = new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
-    plumeMaterial.customProgramCacheKey = () => 'cinema-engine-falloff-v2'
+    plumeMaterial.customProgramCacheKey = () => 'cinema-engine-falloff-v3'
     plumeMaterial.onBeforeCompile = shader => {
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCinemaPlumeUv;')
       shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCinemaPlumeUv = uv;')
@@ -255,9 +281,11 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
 // beyond the cone tip. Negative fractional powers produce NaN, poisoning bloom.
 float engineTail = pow(clamp(1.0 - vCinemaPlumeUv.y, 0.0, 1.0), 2.5);
 float engineFilament = 0.72 + 0.28 * sin(vCinemaPlumeUv.x * 37.699);
-diffuseColor.a *= engineTail * engineFilament * 0.65;`)
+float diamonds = pow(.5+.5*cos(32.*vCinemaPlumeUv.y),3.);
+diffuseColor.rgb = diffuseColor.rgb*(1.2+1.6*diamonds) + vec3(1.36)*engineTail*diamonds;
+diffuseColor.a *= engineTail * engineFilament;`)
     }
-    const plume = new THREE.Mesh(new THREE.ConeGeometry(radius * .7, radius * 5.5, 12, 1, true), plumeMaterial)
+    const plume = new THREE.Mesh(new THREE.ConeGeometry(radius * .7, radius * 5.5, hero ? 20 : 10, 1, true), plumeMaterial)
     plume.rotation.z = Math.PI / 2
     plume.position.set(x - .035 - radius * 2.75, y, z)
     plume.userData.engine = true
@@ -318,7 +346,8 @@ diffuseColor.a *= engineTail * engineFilament * 0.65;`)
   }
 
   if (family === 'station') {
-    buildStationHull(appearance, context)
+    if (appearance.gateOnline !== undefined) buildJumpGate(appearance.gateOnline, context)
+    else buildStationHull(appearance, context)
     fitHardware()
   } else if (family === 'creature') {
     group.userData.swim = { value: 0 }

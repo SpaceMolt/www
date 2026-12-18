@@ -45,6 +45,12 @@ test('sky geometry stays within the former sky, planet and atmosphere budget', (
   const saturn = { id: 'saturn', name: 'Saturn', type: 'planet' }
   expect(build()).toBe(2)
   expect(build(saturn)).toBe(3)
+  expect(build({ id: 'hole', name: 'Hole', type: 'sun', class: 'BH' })).toBe(3)
+  expect(build({ id: 'sol_star', name: 'Sol', type: 'sun' })).toBe(2)
+  expect(build({ id: 'exit', name: 'Exit', type: 'wormhole_exit' })).toBe(2)
+  // World-space models never get a second copy projected into the sky.
+  expect(build({ id: 'sol_central', name: 'Station', type: 'station' })).toBe(1)
+  expect(build({ id: 'the_threshold', name: 'Threshold', type: 'relic' })).toBe(1)
   expect(build(saturn, true)).toBe(1)
   expect(build({ id: 'belt', name: 'Belt', type: 'asteroid_belt' })).toBe(3)
   expect(build({ id: 'sol_central', name: 'Station', type: 'station' }, false, [{ kind: 'station' } as CinemaShip])).toBe(2)

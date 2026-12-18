@@ -52,7 +52,15 @@ export function buildFittedHardware(profile: CinemaHardware | undefined, family:
   const width=Math.min(.27,Math.max(w+.035,.22)),height=Math.min(.24,Math.max(h+.10,.20))
   const candidates:{point:THREE.Vector3;normal:THREE.Vector3;attachment:THREE.Vector3;sampled?:boolean;surface?:THREE.Vector3}[]=[]
   const candidate=(x:number,y:number,z:number)=>candidates.push({point:new THREE.Vector3(x,y,z),normal:new THREE.Vector3(0,y,z).normalize(),attachment:new THREE.Vector3(0,y,z).normalize()})
-  if(station) {
+  if (c.appearance?.gateOnline !== undefined) {
+    // The vertical gate has firing decks on both faces of its annulus.
+    for (const radius of [.37, .41, .34]) for (let i = 0; i < 12; i++) for (const side of [1, -1]) {
+      const angle = i * Math.PI / 6
+      const point = new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, side * .4)
+      const normal = new THREE.Vector3(0, 0, side)
+      candidates.push({ point, normal, attachment: normal })
+    }
+  } else if(station) {
     // Ring decks provide broad firing hemispheres without borrowing the
     // ship's diagonal sponson normals. Only an actual surface can host a gun.
     for(const radius of [.33,.32,.34]) for(let i=0;i<24;i++) for(const side of [1,-1]) {

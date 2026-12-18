@@ -83,6 +83,23 @@ export function createShipSurfaceAtlas(seed = 0, pirate = false): THREE.DataText
         pixel(bx + 1, by, 206, 167, 104, 40)
       }
     }
+    // Service covers have a raised catch, two rivet rows and a worn edge.
+    // Store them in the same mip chain as the big hull plates.
+    if (width > 32 && height > 19) {
+      const base = y + height - 6
+      for (let x0 = x+6; x0 < x+width-5; x0+=9) {
+        for (const y0 of [y+3,base+2]) {
+          pixel(x0,y0,122,104,177)
+          pixel(x0+1,y0,236,202,64,98)
+        }
+      }
+      if (width > 40 && random() < .6) {
+        for (let j=0;j<3;j++) for (let i=0;i<10;i++) {
+          const edge = !j || i === 0 || i === 9
+          pixel(x+width-16+i,base-1+j,edge ? 105 : 207,edge ? 79 : 215,edge ? 158 : 57,edge ? 0 : 138)
+        }
+      }
+    }
     // Sparse edge chips and short hairline scuffs; large painted areas stay clean.
     const chips = random() < (pirate ? .8 : .30) ? 1 + Math.floor(random() * (pirate ? 5 : 2)) : 0
     for (let n = 0; n < chips; n++) {
@@ -119,12 +136,14 @@ uniform float cinemaSurfaceRelief;
 vec4 cinemaReadSurface(vec3 p, vec3 weights, vec3 dx, vec3 dy) {
   p *= cinemaSurfaceDensity; dx *= cinemaSurfaceDensity; dy *= cinemaSurfaceDensity;
   // On flat decks the other two projections have no visible contribution.
-  if (weights.y > .999) return textureGrad(cinemaSurfaceAtlas, p.xz + cinemaSurfaceOffset, dx.xz, dy.xz);
-  if (weights.z > .999) return textureGrad(cinemaSurfaceAtlas, p.xy + cinemaSurfaceOffset, dx.xy, dy.xy);
-  if (weights.x > .999) return textureGrad(cinemaSurfaceAtlas, p.zy + cinemaSurfaceOffset, dx.zy, dy.zy);
-  return textureGrad(cinemaSurfaceAtlas, p.zy + cinemaSurfaceOffset, dx.zy, dy.zy) * weights.x
+  vec4 sampleValue = vec4(0.);
+  if (weights.y > .999) sampleValue = textureGrad(cinemaSurfaceAtlas, p.xz + cinemaSurfaceOffset, dx.xz, dy.xz);
+  else if (weights.z > .999) sampleValue = textureGrad(cinemaSurfaceAtlas, p.xy + cinemaSurfaceOffset, dx.xy, dy.xy);
+  else if (weights.x > .999) sampleValue = textureGrad(cinemaSurfaceAtlas, p.zy + cinemaSurfaceOffset, dx.zy, dy.zy);
+  else sampleValue = textureGrad(cinemaSurfaceAtlas, p.zy + cinemaSurfaceOffset, dx.zy, dy.zy) * weights.x
     + textureGrad(cinemaSurfaceAtlas, p.xz + cinemaSurfaceOffset, dx.xz, dy.xz) * weights.y
     + textureGrad(cinemaSurfaceAtlas, p.xy + cinemaSurfaceOffset, dx.xy, dy.xy) * weights.z;
+  return sampleValue;
 }
 `
 
@@ -162,7 +181,7 @@ export function applyShipSurface<T extends THREE.MeshStandardMaterial>(material:
     shader.uniforms.cinemaMicroScale = { value: worldSize / (32 * density) }
     shader.uniforms.cinemaMicroStrength = { value: THREE.MathUtils.smoothstep(worldSize, 28, 70) }
     shader.uniforms.cinemaSurfaceOffset = { value: new THREE.Vector2((seed % 251) / 251, ((seed >>> 8) % 241) / 241) }
-    shader.uniforms.cinemaSurfaceRelief = { value: (options.kind === 'dark' ? .0007 : .0017) / density }
+    shader.uniforms.cinemaSurfaceRelief = { value: (options.kind === 'dark' ? .0011 : .0027) / density }
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCinemaSurfacePosition;\nvarying vec3 vCinemaSurfaceNormal;')
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
 vCinemaSurfacePosition = position;
@@ -175,16 +194,17 @@ cinemaWeights /= dot(cinemaWeights, vec3(1.0));
 vec3 cinemaLocalDx = dFdx(vCinemaSurfacePosition), cinemaLocalDy = dFdy(vCinemaSurfacePosition);
 vec4 cinemaPacked = cinemaReadSurface(vCinemaSurfacePosition, cinemaWeights, cinemaLocalDx, cinemaLocalDy);
 vec4 cinemaMicro = cinemaReadSurface(vCinemaSurfacePosition * cinemaMicroScale + vec3(0.173), cinemaWeights, cinemaLocalDx * cinemaMicroScale, cinemaLocalDy * cinemaMicroScale);
-diffuseColor.rgb *= mix(0.16, 1.08, cinemaPacked.r);
-diffuseColor.rgb *= mix(1.0, mix(0.64, 1.08, cinemaMicro.r), cinemaMicroStrength);
+float cinemaRecess = smoothstep(.24, .69, cinemaPacked.g);
+diffuseColor.rgb *= mix(0.04, 1.16, cinemaPacked.r) * mix(.45, 1., cinemaRecess);
+diffuseColor.rgb *= mix(1.0, mix(0.30, 1.15, cinemaMicro.r), cinemaMicroStrength);
 // Exposed chips reveal neutral substrate without recoloring broad painted areas.
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22), cinemaPacked.a * 0.32);`)
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22), cinemaPacked.a * 0.49);`)
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 roughnessFactor = clamp(roughnessFactor + (cinemaPacked.b - 0.50) * 0.45, 0.20, 0.91);
 roughnessFactor = mix(roughnessFactor, 0.34, cinemaPacked.a * 0.65);
 roughnessFactor = clamp(roughnessFactor + (cinemaMicro.b - 0.5) * 0.12 * cinemaMicroStrength, 0.2, 0.94);`)
     shader.fragmentShader = shader.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-metalnessFactor = mix(metalnessFactor, 0.88, cinemaPacked.a);`)
+metalnessFactor = mix(metalnessFactor, 0.88, cinemaPacked.a) * (.46 + .54 * cinemaRecess);`)
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 // Explicit texture gradients retain the same mip footprint for all three
 // height samples. No derivative is taken of a derivative or filtered gradient.

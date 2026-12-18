@@ -10,6 +10,8 @@ export interface ShipAppearance {
   hullEmpire: ShipEmpire
   /** Named exceptions whose public lore calls for a distinct construction. */
   recipe?: ShipRecipe
+  /** Only set for a public jump gate. False is an unpowered gate. */
+  gateOnline?: boolean
   /** Creature body plan picked from the species name, or a Repeater's hull. */
   body?: GlyphArchetype
   /** Suggested cinematic world length; geometry itself is normalized to one. */

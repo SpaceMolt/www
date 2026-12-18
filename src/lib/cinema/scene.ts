@@ -8,6 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { buildBackdrop } from './backdrop'
+import { bakeLandmarkShadow, buildLandmark, gateField } from './landmarks'
 import { CinemaAudio } from './audio'
 import { buildAudioSchedule, audioCueRange } from './audioSchedule'
 import { prioritizeCinemaEffects, selectCinemaPulseCue } from './effectPriority'
@@ -143,7 +144,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     float finiteRadiance(float c){return c >= 0.0 ? min(c, 64.0) : 0.0;}
     void main(){vec4 c=texture2D(tDiffuse,vUv);gl_FragColor=vec4(finiteRadiance(c.r),finiteRadiance(c.g),finiteRadiance(c.b),1.0)*opacity;}`
   composer.addPass(scenePass)
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.24, 0.3, 2.2)
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.31, 0.38, 1.37)
   composer.addPass(bloom)
   const grade = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 0.018 } },
@@ -163,7 +164,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   sun.position.set(-400, 260, 170); scene.add(sun); scene.add(sun.target)
   const sunDirection = sun.position.clone().normalize()
   cleanups.push(()=>sun.shadow.dispose())
-  sun.castShadow=true; sun.shadow.bias=-.00008; sun.shadow.normalBias=.025
+  sun.castShadow=true; sun.shadow.bias=-.00004; sun.shadow.normalBias=.045
   sun.shadow.camera.near=10;sun.shadow.camera.far=3000
   const rim = new THREE.DirectionalLight(0x94c9ed, 1.8)
   rim.position.set(150, 80, -300); scene.add(rim)
@@ -178,6 +179,11 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       float key=pow(max(0.,dot(n,normalize(vec3(-.7,.6,.35)))),24.);
       float rim=pow(max(0.,dot(n,normalize(vec3(.5,.2,-.7)))),8.);
       vec3 c=vec3(.014,.023,.034)+vec3(4.,3.4,2.7)*key+vec3(.18,.38,.65)*rim;
+      // Thin sunward edges and a cool planetary horizon in polished metal.
+      float horizon = n.y + .23*n.x;
+      c += vec3(.17,.32,.56)*exp(-abs(horizon+.11)*8.);
+      c += vec3(1.,1.52,1.94)*exp(-abs(horizon+.07)*90.)*smoothstep(-.62,.3,n.z);
+      c += vec3(5.,3.7,2.5)*pow(max(0.,dot(n,normalize(vec3(-.7,.6,.35)))),260.);
       gl_FragColor=vec4(c,1.);}`})
   const reflectionShell = new THREE.Mesh(new THREE.SphereGeometry(10,24,16),reflectionMaterial)
   reflectionScene.add(reflectionShell)
@@ -192,7 +198,15 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
 
   const sky = buildBackdrop(film, rng, cleanups)
   let skyOriented = false
+  let landmarkFar = 0
   scene.add(sky)
+  const landmark = buildLandmark(film)
+  const fieldTime = { value: 0 }
+  if (landmark) {
+    scene.add(landmark)
+    bakeLandmarkShadow(renderer, landmark)
+    if (film.poi?.gate_to_system && film.poi.gate_online) landmark.add(gateField(fieldTime))
+  }
   const starPositions = new Float32Array(6000 * 3)
   const starColors = new Float32Array(6000 * 3)
   for (let i = 0; i < 6000; i++) {
@@ -226,7 +240,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const detailed = new Set(priority.slice(0, 28).map(s => s.id))
   let markingMilliseconds = 0
   const actors = film.ships.map((ship): Actor => {
-    const known = ship.kind==='station' ? resolveStationAppearance(ship.playerId) : appearances[ship.shipClass]
+    const known = ship.kind==='station' ? resolveStationAppearance(ship.playerId, film.poi) : appearances[ship.shipClass]
     const appearance = ['station', 'creature', 'drone'].includes(ship.kind) ? { ...(known ?? resolveAppearance(ship.shipClass)), family: ship.kind as ShipAppearance['family'] } : known ?? resolveAppearance(ship.shipClass)
     if (ship.kind === 'creature') {
       appearance.body = archetypeForShip('creature', undefined, undefined, 1, ship.name)
@@ -291,11 +305,15 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     cleanups.push(()=>wreck.dispose())
     return {actor,wreck}
   })
+  // The ion sheath doesn't participate in collisions or become wreckage.
+  for (const actor of actors) {
+    if (actor.model && actor.appearance.gateOnline) actor.model.add(gateField(fieldTime))
+  }
   const gunTracks = new Map<string, CinemaCue[][]>()
   const cueMount = new Map<string, number>(), suppressedGuns = new Set<string>()
   // Distant actors remain real participants, rendered with a bounded number of draw calls.
   const distantGroups = new Map<string,{mesh:THREE.InstancedMesh;count:number}>()
-  const distantKey = (actor: Actor) => `${actor.appearance.empire}:${actor.appearance.hullEmpire}:${actor.appearance.family}:${actor.appearance.recipe ?? actor.appearance.body ?? 'standard'}`
+  const distantKey = (actor: Actor) => `${actor.appearance.empire}:${actor.appearance.hullEmpire}:${actor.appearance.family}:${actor.appearance.gateOnline ?? actor.appearance.recipe ?? actor.appearance.body ?? 'standard'}`
   for (const key of new Set(actors.filter(actor=>!actor.model).map(distantKey))) {
     const members = actors.filter(actor=>!actor.model && distantKey(actor)===key)
     const example = members[0]
@@ -545,6 +563,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   }
 
   function draw() {
+    fieldTime.value = reduced ? 0 : time
     let engineCount = 0, trailCount = 0
     const activeCues = [...cueRange(film.cues, time - effectWindow, time + .00001)]
     const cloakById = new Map<string,number>()
@@ -623,12 +642,25 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     sky.position.copy(camera.position)
     sky.scale.setScalar(Math.max(1,extent/1100))
     stars.material.size = 3.2*sky.scale.x
-    camera.far = Math.max(14000,8600*sky.scale.x)
+    camera.far = Math.max(14000,8600*sky.scale.x,landmarkFar)
     // Depth precision scales with the near plane. A fixed 0.5 made thin station caps z-fight in wide shots.
     camera.near=THREE.MathUtils.clamp(Math.min(...battlefield.map(body=>camera.position.distanceTo(body.position)-body.size))*.5,.5,40);camera.lookAt(frame.target);camera.updateProjectionMatrix()
     // Establish geography in the opening shot, then keep it fixed through all cuts.
-    if (!skyOriented) { sky.quaternion.copy(camera.quaternion); skyOriented = true }
-    const shadowRadius=Math.max(90,subject.size*1.1)
+    if (!skyOriented) {
+      sky.quaternion.copy(camera.quaternion)
+      skyOriented = true
+      if (landmark) {
+        // Place it beyond the opening formation once. Subsequent shots, even
+        // reverse angles, see the same fixed structure from different positions.
+        const distance = Math.max(1200, extent * 1.9, camera.position.distanceTo(frame.target) * 2.5)
+        landmark.position.set(.24, -.07, -1).multiplyScalar(distance).applyQuaternion(camera.quaternion).add(camera.position)
+        landmark.quaternion.premultiply(camera.quaternion)
+        landmark.scale.multiplyScalar(distance)
+        landmarkFar = distance * 2
+        if (landmarkFar > camera.far) { camera.far = landmarkFar; camera.updateProjectionMatrix() }
+      }
+    }
+    const shadowRadius=Math.max(32,subject.size*.86)
     sun.position.copy(subject.position).addScaledVector(sunDirection,1400);sun.target.position.copy(subject.position)
     Object.assign(sun.shadow.camera,{left:-shadowRadius,right:shadowRadius,top:shadowRadius,bottom:-shadowRadius})
     sun.shadow.camera.updateProjectionMatrix()
@@ -686,6 +718,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       const disabled = time >= actor.ship.end && ['destroyed', 'knocked_out'].includes(actor.ship.fate)
       const damage=destroyed ? 1 : disabled ? .72 : 1-health.hull
       actor.model.traverse(object=> {
+        if (actor.appearance.gateOnline && object instanceof THREE.Mesh && object.material instanceof THREE.ShaderMaterial) object.visible = !disabled
         if(object instanceof THREE.Mesh && object.material instanceof THREE.MeshStandardMaterial && !object.userData.engine){
           const material=object.material
           const cloak=cloakById.get(actor.ship.id) ?? 0

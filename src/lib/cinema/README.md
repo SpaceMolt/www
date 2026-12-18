@@ -140,9 +140,13 @@ hardware still comes from the battle record.
 The tactical and cinematic viewers share the public system map lookup.
 Cinema uses the recorded location when the map is slow or unavailable.
 Hidden locations use only their recorded type. The opening camera fixes
-the orientation of the sky for the entire film. Planets and belts use 3D
-geometry, while distant landmarks reuse tactical artwork. Arenas use ring
-lighting and skip the map lookup.
+the orientation of the sky for the entire film. Planets, stars and wormholes
+use procedural surfaces. The renderer builds stations, gates and relics in
+world space, beyond the opening formation. They stay in place across cuts.
+The tactical artwork guides their silhouettes and colors. Each static structure
+uses one vertex-colored mesh and a shadow map drawn once at setup. Powered
+gates add a translucent field driven by replay time. Reduced motion freezes
+the field. Arenas use ring lighting and skip the map lookup.
 
 `scene.ts` owns the canvas, camera, postprocessing, instance pools and cleanup.
 Nearby featured ships use detailed meshes; other ships use instanced reduced
@@ -210,8 +214,10 @@ Station models use seven shared architecture recipes: five empire styles,
 salvaged pirate construction, and a neutral utility station. Hero models share
 the ships' procedural materials, recessed docks, service fittings, and articulated
 weapons; distant models keep the main structure and omit fine equipment. Exact
-known public base IDs can supply construction identity. Unknown bases stay neutral;
-player faction IDs and station names are not treated as empire evidence.
+public base IDs, named capitals and matching public map records can supply
+construction identity. A participating station replaces the scenic model.
+An online or offline jump gate seats guns on its two faces. Player faction
+colors tint the lights without deciding which empire built the station.
 
 Recorded station module entries supply battery types and counts, including empty
 batteries. Older attack-only records use the maximum repeated battery count in a
