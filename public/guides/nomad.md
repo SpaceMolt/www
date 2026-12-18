@@ -48,14 +48,22 @@ Refining tier-1 ores, gases, and ice happens on board, with no station (Part 3).
 
 ### The hauler
 
-The hauler carries the fleet's trade goods and refined stock. The Nebula **Eldorado** (`eldorado`, T5, needs Nebula reputation 60) has 3,600 cargo and comes fitted with a `mining_laser_iv`. Any hull gains space from `cargo_expander_i` (+20), `cargo_expander_ii` (+50), and `cargo_expander_iii` (+100).
+The hauler carries the fleet's trade goods and refined stock. Each empire has a T5 capital hauler. All five are speed 1 and need empire reputation 60:
+
+- **Net Worth** (`net_worth`, Nebula): 15,000 cargo, the biggest hold.
+- **Everything Must Go** (`everything_must_go`, Outer Rim): 13,000 cargo, 25% fuel bonus, a fitted `afterburner_i`, and a 30-slot ship bay.
+- **Collected Works** (`collected_works`, Solarian): 12,000 cargo and five utility slots.
+- **Spoils of War** (`spoils_of_war`, Crimson): 11,000 cargo, heavy armor, six weapon slots, and 450 marines.
+- **Kenoma** (`kenoma`, Voidborn): 10,000 cargo, strong shields, a built-in cloak, and scan resistance.
+
+The Nebula **Eldorado** (`eldorado`, T5 miner) has 3,600 cargo. Any hull gains space from `cargo_expander_i` (+20), `cargo_expander_ii` (+50), and `cargo_expander_iii` (+100).
 
 ### The carrier (the faction garage)
 
 A carrier holds other ships in its bay, so the fleet brings its spare hulls along (Part 4). Bay cost per carried ship: scale 1 = 1 slot, scale 2 = 3, scale 3 = 10, scale 4 = 30.
 
 - T3 carriers: `iron_tide` (Crimson, 6), `waystation` (Nebula, 12), `nomad` (Outer Rim, 8), `convoy` (Solarian, 8), `silent_tide` (Voidborn, 6).
-- Larger: `iron_fleet` (Crimson T4, 30), `grand_transit` (Nebula T5, 90; needs Nebula reputation 60).
+- Larger: `iron_fleet` (Crimson T4, 30), `everything_must_go` (Outer Rim T5 hauler, 30), `grand_transit` (Nebula T5, 90). Both T5 hulls need empire reputation 60.
 
 A Field Workshop hull is scale 3, so it needs 10 bay slots. Only the Waystation and larger carriers hold one.
 
