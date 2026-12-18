@@ -94,7 +94,7 @@ describe('cinema audio', () => {
       const layer = cueSound(weapon({ weaponFamily }))
       if (layer) expect(names.has(layer[0])).toBe(true)
     }
-    for (const kind of ['death', 'knockout', 'boarding', 'capture', 'arrival', 'escape', 'repair', 'disable', 'cloak', 'drain'] as const)
+    for (const kind of ['death', 'knockout', 'boarding', 'capture', 'arrival', 'escape', 'disable', 'cloak', 'drain'] as const)
       expect(names.has(cueSound({ ...weapon(), kind })![0])).toBe(true)
     for (const audioPhase of ['impact', 'shield-impact', 'contact'] as const) expect(names.has(cueSound(weapon({ audioPhase }))![0])).toBe(true)
     audio.dispose()
@@ -140,6 +140,26 @@ describe('cinema audio', () => {
     expect(weaponVoice(weapon({ weaponName: 'Rotary Plasma Repeater' }))).toBe('repeater')
     expect(weaponVoice(weapon({ weaponFamily: 'exotic', audioPhase: 'impact' }))).toBe('collapse')
     expect(weaponVoice(weapon({ weaponFamily: 'disruptor', audioPhase: 'impact' }))).toBe('arc')
+    audio.dispose()
+  })
+
+  it('gives each restoration its own sound and only siphons a confirmed hull transfer', async () => {
+    const { audio, ctx } = await started()
+    const repair = weapon({ kind: 'repair', repairKind: 'hull', from: 'a', to: 'b' })
+    const drain = weapon({ kind: 'drain', drainKind: 'hull' })
+    expect(weaponVoice(repair)).toBe('mend')
+    expect(cueSound(repair)).toBeNull()
+    audio.cue(repair, -.5, .5)
+    expect(ctx.sources).toHaveLength(1)
+    expect((ctx.sources[0].buffer as AudioBuffer).duration / ctx.sources[0].playbackRate.value).toBeCloseTo(repair.duration)
+    expect(weaponVoice({ ...repair, repairKind: 'shield' })).toBe('recharge')
+    expect(weaponVoice(drain)).toBeUndefined()
+    expect(weaponVoice({ ...drain, drainTransferred: true })).toBe('siphon')
+    for (const name of ['mend','recharge','siphon','mirror','wave','spark'] as const) {
+      const samples = weaponTone(ctx as unknown as AudioContext, name).getChannelData(0)
+      expect(samples.every(n => Number.isFinite(n) && Math.abs(n) <= 1)).toBe(true)
+      expect(samples.some(n => Math.abs(n) > .1)).toBe(true)
+    }
     audio.dispose()
   })
 

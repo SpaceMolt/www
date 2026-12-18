@@ -39,9 +39,30 @@ export function weaponVisual(cue: CinemaCue, age: number, from: Vector3, to: Vec
     if(opacity>0)frame.rings.push({position:position.clone(),radius,color:tint,opacity:clamp(opacity)*(reduced ? .35 : 1)})
   }
 
+  if (cue.from && cue.from === cue.to && !cue.parentId) {
+    // Internal damage flares locally. No projectile can leave the ship.
+    if (cue.hit && impact >= 0 && impact < .45) {
+      glow(to,targetSize*.65,1-impact/.45,0xff7938)
+      ring(to,targetSize*(.12+impact),.58*(1-impact/.45),0xff9242)
+    }
+    return frame
+  }
   if(cue.secondaryKind==='retaliation' || /galvanic hull grid/i.test(cue.weaponName ?? '')){
-    // Contact defenses flare on the hull; they do not grow a ranged gun mount.
-    if(cue.hit && impact>=0 && impact<.7){ring(from,sourceSize*(.3+impact*.3),(.7-impact)*.6,0xa0baff);glow(to,targetSize*.3,(.7-impact)*.4,0xa0baff)}
+    if (!cue.hit || impact < 0 || impact >= .7) return frame
+    if (cue.reflectedEnergy && impact < .42) {
+      const fade = (1-impact/.42)**2
+      line(from,to,unit*.88,0x7efaff,fade)
+      line(from,to,unit*1.9,0xb79aff,.42*fade)
+      glow(from,sourceSize*.48,fade,0xe8fcff)
+      if (!reduced) {
+        const tip = Math.min(1,impact/.18)
+        line(from.clone().lerp(to,Math.max(0,tip-.26)),from.clone().lerp(to,tip),unit*1.45,0xf3ffff,fade,1)
+      }
+    }
+    if (!cue.reflectedEnergy || cue.shockDamage) {
+      ring(from,sourceSize*(.3+impact*.3),(.7-impact)*.6,0xa0baff)
+      glow(to,targetSize*.3,(.7-impact)*.4,0xa0baff)
+    }
     return frame
   }
   if(cue.parentId){
@@ -69,16 +90,18 @@ export function weaponVisual(cue: CinemaCue, age: number, from: Vector3, to: Vec
     if(!fade)return frame
     const end=missed ? from.clone().lerp(to,3) : to
     const pulse=reduced ? 1 : .78+.22*Math.cos(Math.min(age,travel)*opticalPulse[family])
-    const width=unit*(beam ? 1.2 : .45)*(.65+.35*pulse)
+    // A capital beam can otherwise engulf a small defender in close-up.
+    const radius=Math.min(unit,targetSize*.011)
+    const width=radius*(beam ? 1.2 : .45)*(.65+.35*pulse)
     line(from,end,width,color,pulse*fade)
     glow(from,unit*(beam ? 12 : 6),pulse*fade*.78)
     glow(from,unit*(beam ? 4 : 2.4),fade,0xf4fcff)
-    if(!missed)glow(to,unit*(beam ? 8 : 4),fade*pulse*.55)
+    if(!missed)glow(to,radius*(beam ? 8 : 4),fade*pulse*.55)
     if(beam && !reduced){
       // Two light pulses flow along the unbroken lance.
       for(let i=0;i<2;i++){
         const t=(Math.min(age,travel)*1.6+i*.5)%1
-        glow(from.clone().lerp(end,t),unit*7,.42*fade*Math.sin(t*Math.PI))
+        glow(from.clone().lerp(end,t),radius*7,.42*fade*Math.sin(t*Math.PI))
       }
     }
     return frame

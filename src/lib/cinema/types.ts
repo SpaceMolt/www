@@ -68,13 +68,17 @@ export interface CinemaCue {
   hullDamage?: number
   intensity: number
   secondaryKind?: string
+  reflectedEnergy?: number
+  shockDamage?: number
+  /** Incoming shot whose contact emits the return pulse. */
+  reflectionOf?: string
   /** Associates collateral with a primary cue without inventing another gun. */
   parentId?: string
   weaponName?: string
   weaponFamily?: CinemaWeaponFamily
   ammoName?: string
   critical?: boolean
-  /** Observed recipient-local restoration; a remote source is not public. */
+  /** Older logs only identify the recipient. */
   repairKind?: 'hull' | 'shield'
   /** The resource actually removed from the target. */
   drainKind?: 'hull' | 'shield'

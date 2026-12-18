@@ -1,6 +1,7 @@
 import { minePulse, opticalPulse, type CinemaWeaponFamily } from './weapons'
 
 export type WeaponTone = CinemaWeaponFamily | 'coil' | 'gauss' | 'repeater' | 'arc' | 'collapse' | 'shield' | 'ricochet' | 'ripple'
+  | 'mirror' | 'wave' | 'spark' | 'mend' | 'recharge' | 'siphon'
 const tau = 2 * Math.PI
 const rate = 24000
 
@@ -12,6 +13,7 @@ export function weaponTone(ctx: AudioContext, name: WeaponTone): AudioBuffer {
     coil: .25, smartbomb: .5, autocannon: .086, gauss: .072, repeater: .088,
     missile: .52, torpedo: .94, kinetic: .42, flak: .48, railgun: .71,
     plasma: .64, disruptor: .44, exotic: .93, arc: .36, collapse: .74, shield: .64, ricochet: .105, ripple: .12,
+    mirror: .43, wave: 1.34, spark: .17, mend: .86, recharge: .86, siphon: .86,
   }[name]
   const length = Math.round(seconds * rate)
   const buffer = ctx.createBuffer(1, length, rate)
@@ -87,6 +89,30 @@ export function weaponTone(ctx: AudioContext, name: WeaponTone): AudioBuffer {
           break
         case 'ripple':
           value = (.33*sin(720*a + 3*sin(88*a)) + .32*mid)*exp(-33*t)
+          break
+        case 'mirror':
+          // An upward glissando answers the laser's descending attack.
+          value = .35*snap + .24*sin(1290*a - 230*(1-exp(-29*t)))*exp(-14*t)
+            + (.15*sin(1511*a) + .12*sin(1530*a) + .23*sin(505*a))*exp(-8*t)
+          break
+        case 'spark':
+          value = .94*snap + (.73*mid + .24*sin(930*a + 7*sin(89*a)))*exp(-23*t)*(.75+.25*sin(117*a))
+          break
+        case 'wave':
+          // Sub-bass under the implosion, swelling as the field spreads.
+          value = (.39*sin(43*a + 25*(1-exp(-9*t))) + .23*sin(a*(115-23*t)) + 1.05*low)
+            * sin(.5*cycle)*exp(-.94*t)
+          break
+        case 'mend':
+          value = (.19*sin(196*a + .7*sin(5*a)) + .11*sin(294*a) + .09*sin(392*a) + .26*low)
+            * sin(.5*cycle)*(.8+.2*sin(13*a))
+          break
+        case 'recharge':
+          value = (.13*sin(a*(320+140*t)) + .09*sin(a*(480+210*t)) + .065*sin(812*a)) * sin(.5*cycle)
+          break
+        case 'siphon':
+          value = (.21*sin(a*(270-130*t) + 1.6*sin(21*a)) + .19*sin(74*a) + .48*low)
+            * sin(.5*cycle)*(.69+.31*sin(7*a))
           break
         case 'shield':
           value = .34*snap + .30*sin(508*a+4*sin(23*a))*exp(-12*t) + (.125*sin(812*a) + .11*sin(824*a))*exp(-7*t)

@@ -534,6 +534,10 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
     const secondaryParents = new Map<number, number>()
     for (const group of plan.groups) for (const secondary of group.secondaryIndices) secondaryParents.set(secondary, group.primaryIndex)
     const emittedPrimary = new Map<number, CinemaCue>()
+    const energyHits = new Map<number, CinemaCue>()
+    const areaHits = new Map<string, CinemaCue>()
+    const lifesteal = new Map<string, number>()
+    let collateralCount = 0
     const victims = new Set([...(entry.kills ?? []).map(kill => kill.victim_id),
       ...(entry.burns ?? []).filter(burn => burn.destroyed).map(burn => burn.target_id)])
     const decisiveAttacks = new Set(attacks.flatMap((attack, index) => victims.has(attack.target_id) ? [index] : []))
@@ -547,7 +551,7 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
     const behaviorKeys = new Set<string>()
     const behavior = (cue: Omit<CinemaCue, 'id' | 'tick' | 'time' | 'duration'>, time = impactTime) => {
       const key = `${cue.kind}:${cue.to}:${cue.repairKind ?? cue.drainKind ?? ''}` +
-        (cue.kind === 'drain' ? `:${cue.from}:${cue.drainTransferred === true}` : '')
+        (cue.kind === 'drain' || cue.kind === 'repair' ? `:${cue.from}:${cue.drainTransferred === true}` : '')
       // A local cue represents the observed effect, not every component that
       // contributed to it. Avoid a crowd of overlapping restoration flashes.
       if (span < .16 || behaviorKeys.has(key) || behaviorKeys.size >= 16) return
@@ -572,9 +576,6 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
       if ((attack.shield_drained ?? 0) > 0) behavior({ kind: 'drain', from: from.id, to: to.id, drainKind: 'shield',
         drainTransferred: (attack.shield_transferred ?? 0) > 0,
         intensity: clamp(.2 + fraction(attack.shield_drained!, latestSnapshots.get(to.playerId)?.max_shield ?? 0)) })
-      // defense_components.lifesteal_heal is calculated before the server caps
-      // healing at maximum hull. It does not confirm a realized gain, so do not
-      // turn that field into a restoration or return-flow effect.
       // Even the densest edit retains its recorded causal salvo. Keep the
       // primary of a collateral loss too, so a wave never loses its source.
       if (span <= 0 || span < 0.16 && !decisiveAttacks.has(attackIndex)) return
@@ -582,11 +583,24 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
       const count = budgetByTime.get(bucket) ?? 0
       // Crowd/repetitive exchanges are represented by a bounded sample. Keep a
       // victim's decisive volley even if its quarter-second montage is busy.
-      if (count >= 5 && !decisiveAttacks.has(attackIndex)) return
       const parentIndex = secondaryParents.get(attackIndex)
-      const parent = parentIndex === undefined ? undefined : emittedPrimary.get(parentIndex)
+      // Victims share the primary's pooled effect. Don't spend the five
+      // direct shots on a single wave, or truncate it after four victims.
+      const collateral = parentIndex !== undefined
+      if ((collateral ? collateralCount >= 100 : count >= 5) && !decisiveAttacks.has(attackIndex)) return
+      const parent = parentIndex === undefined ? undefined :
+        areaHits.get(`${parentIndex}:${attack.secondary_kind}`) ?? emittedPrimary.get(parentIndex)
+      const previous = attacks[attackIndex - 1]
+      const returnHit = attack.secondary_kind === 'retaliation' && previous?.attacker_id === attack.target_id &&
+        previous.target_id === attack.attacker_id && previous.hit_success
+      const incoming = returnHit ? energyHits.get(attackIndex - 1) : undefined
+      // Old Repeater logs predate the energy/shock split. Only infer a return
+      // for a confirmed incoming energy hit on a reflective combat hull.
+      const reflected = attack.reflected_energy ?? (incoming && !attack.shock_damage &&
+        ['sliver','pane','spire','monolith'].includes(from.shipClass) ? attack.raw_damage : undefined)
       if (parentIndex !== undefined && !parent) return
-      budgetByTime.set(bucket, count + 1)
+      if (collateral) collateralCount++
+      else budgetByTime.set(bucket, count + 1)
       const weapons = attack.weapons ?? []
       // Distinct recorded weapon families and hit outcomes get representative
       // bolts. Dense batteries share a small salvo instead of thousands of meshes.
@@ -612,19 +626,38 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
         const fire = segment.start + actionSpan * (0.08 + (cinemaHash(`${film.seed}:${entry.tick}:${attackIndex}`) % 23) / 100 + weaponIndex * 0.04)
         // Each shot leaves and lands a little apart, so a volley is not one flash.
         const delay = shotDelay(film.seed, entry.tick, attackIndex, weaponIndex, actionSpan)
-        const cue = addCue({ kind: 'weapon', time: parent?.time ?? fire + delay,
-          duration: parent?.duration ?? Math.max(Number.EPSILON, impactTime - fire), tick: entry.tick, from: from.id, to: to.id,
+        const cue = addCue({ kind: 'weapon', time: parent?.time ?? incoming?.time ?? fire + delay,
+          duration: parent?.duration ?? incoming?.duration ?? Math.max(Number.EPSILON, impactTime - fire), tick: entry.tick, from: from.id, to: to.id,
           damageType: weapon?.damage_type || attack.damage_type || 'kinetic', hit,
           shieldDamage: hit ? Math.max(0, component?.shield_damage ?? attack.shield_damage) : 0,
           hullDamage: hit ? Math.max(0, component?.hull_damage ?? attack.hull_damage) : 0,
           intensity: clamp(0.25 + Math.log10(Math.max(1, attack.final_damage)) / 7),
           secondaryKind: attack.secondary_kind || (attack.splash ? 'ammo_splash' : undefined), parentId: parent?.id,
+          reflectedEnergy: reflected, shockDamage: attack.shock_damage, reflectionOf: reflected ? incoming?.id : undefined,
           weaponName: weapon?.name, weaponFamily: resolveWeaponFamily(weapon?.name, weapon?.damage_type || attack.damage_type),
           ammoName: weapon?.ammo_used, critical: weapon?.crit_fired })
+        if (hit && cue.damageType === 'energy' && !energyHits.has(attackIndex)) energyHits.set(attackIndex, cue)
+        if (hit && cue.weaponName === 'Null Cannon') areaHits.set(`${attackIndex}:aoe`, cue)
+        if (hit && cue.weaponName === 'Storm Lance') areaHits.set(`${attackIndex}:chain`, cue)
         if (parentIndex === undefined && weaponIndex === 0) emittedPrimary.set(attackIndex, cue)
         landed.set(to.id, Math.max(landed.get(to.id) ?? impactTime, cue.time + cue.duration))
       })
     })
+    // Lifesteal resolves after all same-tick shots, including shots later
+    // in the log. Clamp old pre-cap records to the missing hull as well.
+    for (const attack of attacks) {
+      if (!attack.lifesteal_pct && !attack.defense_components?.some(c => c.lifesteal_heal)) continue
+      const from = active.get(attack.attacker_id), to = active.get(attack.target_id)
+      const snap = latestSnapshots.get(attack.attacker_id)
+      if (!from || !to || !snap || !attack.hit_success || victims.has(from.playerId)) continue
+      const heal = attack.defense_components?.reduce((sum, part) => sum + (part.lifesteal_heal ?? 0), 0) ?? 0
+      const taken = lifesteal.get(from.playerId) ?? 0
+      const gain = Math.min(heal, snap.max_hull - snap.hull + (hullDamage.get(from.playerId) ?? 0) - taken)
+      if (gain <= 0) continue
+      lifesteal.set(from.playerId, taken + gain)
+      behavior({ kind: 'drain', from: from.id, to: to.id, drainKind: 'hull', drainTransferred: true,
+        intensity: clamp(.3 + fraction(gain, snap.max_hull)) }, landed.get(to.id) ?? impactTime)
+    }
     for (const burn of entry.burns ?? []) {
       const ship = active.get(burn.target_id)
       if (!ship) continue
@@ -636,19 +669,27 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
       const ship = active.get(snap.player_id)
       if (!ship) continue
       appendHealth(ship, { time: landed.get(ship.id) ?? impactTime,
-        hull: fraction(snap.hull - (hullDamage.get(snap.player_id) ?? 0), snap.max_hull),
+        hull: fraction(snap.hull - (hullDamage.get(snap.player_id) ?? 0) + (lifesteal.get(snap.player_id) ?? 0), snap.max_hull),
         shield: fraction(snap.shield - (shieldDamage.get(snap.player_id) ?? 0), snap.max_shield) })
     }
     for (const regen of entry.regen ?? []) {
       const ship = active.get(regen.player_id)
       const snap = latestSnapshots.get(regen.player_id)
       if (ship && snap) appendHealth(ship, { time: segment.start + actionSpan * 0.82,
-        hull: fraction(regen.hull_after, snap.max_hull), shield: fraction(regen.shield_after, snap.max_shield) })
+        hull: fraction(regen.hull_after, snap.max_hull), shield: regen.remote_repair ? ship.health.at(-1)!.shield : fraction(regen.shield_after, snap.max_shield) })
       if (ship && snap) {
         const hullGain = Math.max(0, regen.hull_after - regen.hull_before)
         const shieldGain = Math.max(0, regen.shield_after - regen.shield_before)
-        if (hullGain > 0 && (fraction(hullGain, snap.max_hull) >= .02 || (regen.remote_repair ?? 0) > 0))
-          behavior({ kind: 'repair', to: ship.id, repairKind: 'hull', intensity: clamp(.2 + fraction(hullGain, snap.max_hull)) }, segment.start + actionSpan * .82)
+        if (hullGain > 0 && (fraction(hullGain, snap.max_hull) >= .02 || (regen.remote_repair ?? 0) > 0)) {
+          const sources = regen.remote_repair_sources?.flatMap(source => {
+            const actor = active.get(source.source_id)
+            return source.amount > 0 && actor && actor !== ship ? [actor.id] : []
+          }) ?? []
+          for (const from of sources.length ? sources : [undefined]) {
+            behavior({ kind: 'repair', from, to: ship.id, repairKind: 'hull',
+              intensity: clamp(.2 + fraction(hullGain, snap.max_hull)) }, segment.start + actionSpan * .82)
+          }
+        }
         if (fraction(shieldGain, snap.max_shield) >= .02)
           behavior({ kind: 'repair', to: ship.id, repairKind: 'shield', intensity: clamp(.15 + fraction(shieldGain, snap.max_shield)) }, segment.start + actionSpan * .82)
       }

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test'
 import { audioCueRange, buildAudioSchedule } from './audioSchedule'
 import type { CinemaCue } from './types'
 import { ESCAPE_SPOOL } from './motion'
-import { cueSound } from './audio'
+import { cueSound, weaponVoice } from './audio'
+import { buildCinemaCascades } from './cascades'
 
 const weapon: CinemaCue = { id: 'gun', time: 10, duration: 2.8, tick: 4, kind: 'weapon', from: 'a', to: 'b', hit: true, hullDamage: 12, shieldDamage: 0, intensity: .7, weaponFamily: 'missile' }
 
@@ -53,6 +54,46 @@ describe('cinema audio choreography', () => {
     const schedule = buildAudioSchedule([{ ...weapon, weaponName: 'Galvanic Hull Grid' }])
     expect(schedule.map(cue => [cue.audioPhase, cue.time])).toEqual([['contact', 12.8]])
     expect(buildAudioSchedule([{ ...weapon, secondaryKind: 'retaliation', hit: false }])).toHaveLength(0)
+  })
+
+  it('plays one restoration per resource for a ship with multiple repair beams', () => {
+    const repair: CinemaCue = { ...weapon, kind: 'repair', repairKind: 'hull', from: 'helper' }
+    const cues = buildAudioSchedule([repair, { ...repair, id: 'two', from: 'second' },
+      { ...repair, id: 'three', from: undefined, repairKind: 'shield' }])
+    expect(cues.map(cue => cue.audioActorId)).toEqual(['helper', 'b'])
+  })
+
+  it('omits the charge and release when the firing ship damages itself', () => {
+    const selfHit: CinemaCue = { ...weapon, to: weapon.from, weaponFamily: 'railgun' }
+    expect(buildAudioSchedule([selfHit]).map(cue => cue.audioPhase)).toEqual(['impact'])
+    expect(buildAudioSchedule([{ ...selfHit, hullDamage: 0 }]).map(cue => cue.audioPhase)).toEqual(['shield-impact'])
+  })
+
+  it('puts reflection at contact and reserves the electrical recording for shock', () => {
+    const reflected = { ...weapon, secondaryKind: 'retaliation', reflectedEnergy: 11 }
+    const [mirror] = buildAudioSchedule([reflected])
+    expect(mirror.time).toBeCloseTo(12.8)
+    expect(weaponVoice(mirror)).toBe('mirror')
+    expect(cueSound(mirror)).toBeNull()
+    expect(cueSound({ ...mirror, shockDamage: 4 })?.[0]).toBe('em')
+  })
+
+  it('follows chain links to each recipient and plays one void wave per area strike', () => {
+    for (const kind of ['chain', 'aoe'] as const) {
+      const primary: CinemaCue = { ...weapon, damageType: kind === 'aoe' ? 'void' : 'em', weaponFamily: kind === 'aoe' ? 'exotic' : 'disruptor' }
+      const cues = [primary, ...['c','d','d'].map((to, i) => ({
+        ...primary, id: String(i), to, secondaryKind: kind, parentId: primary.id,
+      }))]
+      const plans = buildCinemaCascades(cues, id => ({ x: id === 'c' ? 35 : id === 'd' ? 4 : 0, y: 0, z: 0 }))
+      const schedule = buildAudioSchedule(cues, undefined, undefined, plans)
+      expect(schedule.filter(cue => cue.audioPhase === 'release')).toHaveLength(1)
+      const accents = schedule.filter(cue => cue.audioPhase === kind)
+      expect(accents.map(cue => [cue.audioActorId, cue.time])).toEqual(kind === 'chain'
+        ? plans[0].recipients.slice(1).map(hit => [hit.actorId, plans[0].time + hit.delay])
+        : [['b', plans[0].time]])
+      expect(weaponVoice(accents[0])).toBe(kind === 'chain' ? 'spark' : 'wave')
+      expect(cueSound(accents[0])).toBeNull()
+    }
   })
 
   it('lets a nearby death own the final boom and bounds a six-gun volley to one victim impact', () => {

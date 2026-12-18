@@ -1,7 +1,7 @@
 import { createCombatEffects, shockFront } from './combat-effects'
-import { createShieldMaterial } from './shield-effects'
+import { createShieldMaterial, repeaterField } from './shield-effects'
 import { ordnanceGeometry } from './ordnance'
-import { indexSkin, weaponContact, type WeaponSkin } from './weapon-contact'
+import { indexSkin, trackShieldBeam, weaponContact, type WeaponSkin } from './weapon-contact'
 import { createHullContactProfile, type HullContactProfile } from './hull-contact'
 import { cinemaHullWorldSize } from './ship-scale'
 import * as THREE from 'three'
@@ -22,7 +22,7 @@ import { sampleCinemaHealth } from './director'
 import { buildCinemaCascades, sampleCinemaCascade } from './cascades'
 import { buildFleetFormation } from './formation'
 import { sampleShipMotion, fleetMotionSpacing, ESCAPE_SPOOL, jumpsAway, type ShipMotionOptions } from './motion'
-import { archetypeForShip } from '../battle/shipGlyphs'
+import { archetypeForShip, isRepeaterHull } from '../battle/shipGlyphs'
 import { createBoardingMotionSampler } from './boarding-motion'
 import { type CameraBody, type StoryCameraOptions } from './camera'
 import { buildShotPlan, samplePlannedCamera, type ShotPlan } from './shot-planner'
@@ -96,6 +96,7 @@ interface Actor {
   contactHull?: HullContactProfile
   contactBounds?: THREE.Box3
   shieldScale: THREE.Vector3
+  facets?: THREE.BufferGeometry
   position: THREE.Vector3
   rotation: number
   bank: number
@@ -252,6 +253,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const priority = [...film.ships].sort((a, b) => Number(boardingParticipants.has(b.id))-Number(boardingParticipants.has(a.id)) || Number(featured.has(b.id)) - Number(featured.has(a.id)))
   const detailed = new Set(priority.slice(0, 28).map(s => s.id))
   let markingMilliseconds = 0
+  const fields = new Map<string, THREE.BufferGeometry>()
+  cleanups.push(() => { for (const geometry of fields.values()) geometry.dispose() })
   const actors = film.ships.map((ship): Actor => {
     const known = ship.kind==='station' ? resolveStationAppearance(ship.playerId, film.poi, appearances[ship.shipClass]) : appearances[ship.shipClass]
     const appearance = ['station', 'creature', 'drone'].includes(ship.kind) ? { ...(known ?? resolveAppearance(ship.shipClass)), family: ship.kind as ShipAppearance['family'] } : known ?? resolveAppearance(ship.shipClass)
@@ -303,8 +306,13 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       })
       scene.add(model)
     }
-    shieldScale.multiplyScalar(Math.sqrt(fit)*1.04)
-    return { ship, appearance, model, weaponSkin, contactHull, contactBounds, shieldScale, position: new THREE.Vector3(), rotation: 0, bank: 0, thrust: 1, retroThrust: 0, size, angle, lane, seed, engineMaterials }
+    let facets: THREE.BufferGeometry | undefined
+    if (appearance.family === 'repeater' && appearance.body && isRepeaterHull(appearance.body)) {
+      facets = fields.get(appearance.body) ?? repeaterField(appearance.body)
+      fields.set(appearance.body, facets)
+      shieldScale.setScalar(1)
+    } else shieldScale.multiplyScalar(Math.sqrt(fit)*1.04)
+    return { ship, appearance, model, weaponSkin, contactHull, contactBounds, shieldScale, facets, position: new THREE.Vector3(), rotation: 0, bank: 0, thrust: 1, retroThrust: 0, size, angle, lane, seed, engineMaterials }
   })
   const repeaters = actors.filter(a => a.appearance.family === 'repeater')
   for (const actor of repeaters) {
@@ -402,7 +410,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .4, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: .55, roughness: .6 }), 800)
   sparks.frustumCulled = false; sparks.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(sparks)
   const shieldReduced = { value: 0 }
-  const shieldGeometry = new THREE.SphereGeometry(1, 48, 32)
+  const shieldGeometry: THREE.BufferGeometry = new THREE.SphereGeometry(1, 48, 32)
+  cleanups.push(() => shieldGeometry.dispose())
   const shields = Array.from({ length: 32 }, () => {
     const shield = new THREE.Mesh(shieldGeometry, createShieldMaterial(shieldReduced))
     shield.visible = false
@@ -420,9 +429,31 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const cascadeWaves = Array.from({ length: 4 }, () => {
     const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 24), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      uniforms: { opacity: { value: 0 }, color: { value: new THREE.Color() } },
+      uniforms: { opacity: { value: 0 }, color: { value: new THREE.Color() }, voidWave: {value:false}, age:{value:0} },
       vertexShader: 'varying vec3 n;varying vec3 v;varying vec3 p;void main(){vec4 q=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-q.xyz);p=position;gl_Position=projectionMatrix*q;}',
-      fragmentShader: 'varying vec3 n;varying vec3 v;varying vec3 p;uniform float opacity;uniform vec3 color;void main(){float rim=pow(1.-abs(dot(normalize(n),normalize(v))),5.);float bands=.7+.3*sin(p.y*35.+p.x*18.);gl_FragColor=vec4(color,rim*bands*opacity);}',
+      fragmentShader: `
+        varying vec3 n,v,p;
+        uniform float opacity, age;
+        uniform vec3 color;
+        uniform bool voidWave;
+        void main(){
+          float edge = abs(dot(normalize(n),normalize(v)));
+          float rim = pow(1.-edge,5.);
+          float bands = .7+.3*sin(p.y*35.+p.x*18.);
+          if (!voidWave) {
+            gl_FragColor = vec4(color,rim*bands*opacity);
+            return;
+          }
+          // A pair of rippled interference fringes fold into the void front.
+          float bend = .038*sin(18.*p.y+age*5.)+.024*sin(25.*p.x-age*3.);
+          float phase = edge+bend;
+          float width = .024+min(fwidth(phase),.09);
+          float crest = 1.-smoothstep(0.,width,abs(phase-.12));
+          float echo = 1.-smoothstep(0.,width,abs(phase-.32+age*.14));
+          vec3 ion = vec3(.46,.055,1.)*(1.6*rim+bands*echo)
+                   + vec3(1.,.62,1.)*crest + vec3(.22,.035,.56)*exp2(-7.*phase*phase);
+          gl_FragColor = vec4(ion,opacity);
+        }`,
     }))
     shell.visible=false;scene.add(shell);return shell
   })
@@ -467,7 +498,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const cascadePlans = buildCinemaCascades(film.cues,(id,at)=>{
     const actor=byId.get(id)
     return actor ? motionAt(actor,at) : undefined
-  }).filter(plan=>plan.kind==='chain' || plan.recipients.length>=6)
+  }).filter(plan=>plan.kind!=='ammo_splash' || plan.recipients.length>=6)
   const cascadeGroups = new Set(cascadePlans.map(plan=>`${plan.sourceCueId}:${plan.kind==='chain'?'chain':'area'}`))
   const cascadeCollateral = new Set(film.cues.filter(cue=>cue.hit===true && cue.parentId &&
     ['aoe','ammo_splash','chain'].includes(cue.secondaryKind??'') &&
@@ -553,7 +584,45 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     for(const [id,index] of assigned.byCue) cueMount.set(id,index)
     for(const id of assigned.suppressed) suppressedGuns.add(id)
   }
-  const audioCues = buildAudioSchedule(film.cues, new Set(film.ships.filter(ship => ship.kind === 'creature').map(ship => ship.id)), suppressedGuns)
+  function muzzle(cue: CinemaCue, from: Actor) {
+    pointA.set(Math.cos(from.rotation)*.42,.12,-Math.sin(from.rotation)*.42).multiplyScalar(from.size).add(from.position)
+    aimPoint(cue,pointB)
+    const mount = cueMount.get(cue.id), rig = from.model?.userData.weaponRig as WeaponRig | undefined
+    if (cue.secondaryKind === 'retaliation' || /galvanic hull grid/i.test(cue.weaponName ?? '')) pointA.copy(from.position)
+    if (mount === undefined || !rig || !from.model) return false
+    if (weaponMuzzleLocal(rig,mount,pointA)) from.model.localToWorld(pointA)
+    return !canAimWeaponMount(rig,mount,from.model.worldToLocal(pointB.clone()))
+  }
+  function aimHit(cue: CinemaCue, from: Actor, to: Actor, source?: Actor) {
+    const family = cue.weaponFamily ?? resolveWeaponFamily(cue.weaponName,cue.damageType)
+    const penetrated = (cue.hullDamage ?? 0) > 0
+    const shielded = (cue.shieldDamage ?? 0) > 0 || (!penetrated && to.ship.kind !== 'creature')
+    const optical = family === 'beam' || family === 'laser' || !!cue.reflectedEnergy
+    const stopsAtShield = shielded && (optical || !penetrated)
+    let contact = contacts.get(cue)
+    if (cue.hit) {
+      if (!contact) {
+        const at = cue.time + Math.max(.015, cue.duration)
+        const origin = motionAt(source ?? from, at), target = motionAt(to, at)
+        orientation.setFromEuler(new THREE.Euler(target.bank, target.yaw, 0, 'YXZ'))
+        hitAxis.set(origin.x-target.x, origin.y-target.y, origin.z-target.z).applyQuaternion(orientation.invert())
+        contact = weaponContact(hitAxis, to.weaponSkin, to.shieldScale, penetrated, to.facets)
+        contacts.set(cue, contact)
+      }
+      orientation.setFromEuler(dummy.rotation.set(reduced ? 0 : to.bank, to.rotation, 0, 'YXZ'))
+      let shell = contact.shell
+      if (optical && shielded && !source) {
+        hitAxis.copy(pointA).sub(to.position).divideScalar(to.size).applyQuaternion(orientation.invert())
+        shell = trackShieldBeam(contact, hitAxis, to.shieldScale, to.facets)
+        orientation.invert()
+      }
+      hitAxis.copy(contact.axis).applyQuaternion(orientation)
+      shieldPoint.copy(shell).multiplyScalar(to.size).applyQuaternion(orientation).add(to.position)
+      armorPoint.copy(contact.armor).multiplyScalar(to.size).applyQuaternion(orientation).add(to.position)
+    }
+    return {contact,penetrated,shielded,optical,stopsAtShield}
+  }
+  const audioCues = buildAudioSchedule(film.cues, new Set(film.ships.filter(ship => ship.kind === 'creature').map(ship => ship.id)), suppressedGuns, cascadePlans)
   const previousAim=new THREE.Quaternion(), previousTraverse=new THREE.Quaternion(), aimTarget=new THREE.Vector3(), frozenInverse=new THREE.Matrix4(), frozenRotation=new THREE.Quaternion()
   function updateGuns() {
     for(const actor of actors) {
@@ -734,6 +803,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     for (const mesh of projectiles) mesh.count = 0
     for (const shield of shields) {
       if (!shield.visible) break
+      shield.geometry = shieldGeometry
+      shield.material.uniforms.faceted.value = false
       shield.material.uniforms.impact.value.setScalar(0)
       shield.rotation.set(0,0,0)
       shield.visible = false
@@ -817,7 +888,10 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
         const shell=cascadeWaves[cascadeWaveCount++];shell.visible=true
         shell.position.set(cascade.wave.center.x,cascade.wave.center.y,cascade.wave.center.z)
         shell.scale.setScalar(Math.max(1,cascade.wave.radius));shell.material.uniforms.color.value.setHex(color)
-        shell.material.uniforms.opacity.value=cascade.wave.opacity*(reduced?.15:.5)
+        const isVoid = plan.damageType === 'void'
+        shell.material.uniforms.voidWave.value = isVoid
+        shell.material.uniforms.age.value = reduced ? .5 : time-plan.time
+        shell.material.uniforms.opacity.value=cascade.wave.opacity*(reduced?.15:isVoid?.96:.5)
       }
       for(const pulse of cascade.pulses){
         const actor=byId.get(pulse.actorId)
@@ -835,7 +909,24 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       }
       if(!reduced)for(const link of cascade.links){
         const from=byId.get(link.fromActorId),to=byId.get(link.toActorId)
-        if(from&&to)cascadeLine(from.position,to.position,.5,color,link.opacity)
+        if (!from || !to) continue
+        const bolt = random(hash(link.toActorId) + Math.floor(time*28))
+        const span = Math.min(from.position.distanceTo(to.position)*.038, to.size*.26)
+        pointA.copy(from.position)
+        for (let j=1;j<=9;j++) {
+          pointB.copy(from.position).lerp(to.position,j/9)
+          if (j<9) {
+            pointB.y += (bolt()-.5)*span
+            pointB.z += (bolt()-.5)*span
+          }
+          cascadeLine(pointA,pointB,.65,color,link.opacity)
+          if (j%3===1) {
+            const fork = pointB.clone().lerp(to.position,.14)
+            fork.y += (bolt()-.5)*span*2
+            cascadeLine(pointB,fork,.28,0xccddff,link.opacity*.7)
+          }
+          pointA.copy(pointB)
+        }
       }
     }
     cascadeArcs.count=cascadeArcCount;cascadeArcs.instanceMatrix.needsUpdate=true;if(cascadeArcs.instanceColor)cascadeArcs.instanceColor.needsUpdate=true
@@ -872,33 +963,22 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
         drawVisual(visual)
       } else if (cue.kind === 'weapon' && from && to) {
         if(cascadeCollateral.has(cue.id))continue
-        pointA.copy(from.position).add(new THREE.Vector3(Math.cos(from.rotation)*from.size*.42,from.size*.12,-Math.sin(from.rotation)*from.size*.42))
-        aimPoint(cue,pointB)
-        const mount=cueMount.get(cue.id),rig=from.model?.userData.weaponRig as WeaponRig|undefined
-        if(mount!==undefined && rig && from.model && weaponMuzzleLocal(rig,mount,pointA)) from.model.localToWorld(pointA)
-        if(cue.secondaryKind==='retaliation'||/galvanic hull grid/i.test(cue.weaponName??''))pointA.copy(from.position)
-        const parent=cuesById.get(cue.parentId ?? '')
+        const outsideArc = muzzle(cue, from)
+        const parent = cuesById.get(cue.parentId ?? '')
         const source = parent?.to ? byId.get(parent.to) : undefined
-        const outsideArc=mount!==undefined && rig && from.model && !canAimWeaponMount(rig,mount,from.model.worldToLocal(pointB.clone()))
         const impactAge = weaponImpactAge(cue, time)
-        const penetrated = (cue.hullDamage ?? 0) > 0
-        const shielded = (cue.shieldDamage ?? 0) > 0 || (!penetrated && to.ship.kind !== 'creature')
-        let contact = contacts.get(cue)
+        const incoming = cue.reflectionOf && cuesById.get(cue.reflectionOf)
+        if (incoming && impactAge >= 0) {
+          // Recompute the exact entry point even on a seek, or if the
+          // director draws this response before the incoming shot.
+          muzzle(incoming,to)
+          const entry = aimHit(incoming,to,from)
+          pointA.copy(entry.stopsAtShield ? shieldPoint : armorPoint)
+        }
+        const {contact,penetrated,shielded,optical,stopsAtShield} = aimHit(cue,from,to,source)
         if (cue.hit) {
-          if (!contact) {
-            const at = cue.time + Math.max(.015, cue.duration)
-            const origin = motionAt(source ?? from, at), target = motionAt(to, at)
-            orientation.setFromEuler(new THREE.Euler(target.bank, target.yaw, 0, 'YXZ'))
-            hitAxis.set(origin.x-target.x, origin.y-target.y, origin.z-target.z).applyQuaternion(orientation.invert())
-            contact = weaponContact(hitAxis, to.weaponSkin, to.shieldScale, penetrated)
-            contacts.set(cue, contact)
-          }
-          orientation.setFromEuler(dummy.rotation.set(reduced ? 0 : to.bank, to.rotation, 0, 'YXZ'))
-          hitAxis.copy(contact.axis).applyQuaternion(orientation)
-          shieldPoint.copy(contact.shell).multiplyScalar(to.size).applyQuaternion(orientation).add(to.position)
-          armorPoint.copy(contact.armor).multiplyScalar(to.size).applyQuaternion(orientation).add(to.position)
           if (family === 'smartbomb') armorPoint.copy(to.position)
-          else pointB.copy(shielded && !penetrated ? shieldPoint : armorPoint)
+          else pointB.copy(stopsAtShield ? shieldPoint : armorPoint)
         }
         const visual=suppressedGuns.has(cue.id)||outsideArc?{lines:[],glows:[],rings:[],projectiles:[]}:weaponVisual(cue,age,pointA,pointB,from.size,to.size,reduced,source?.position)
         drawVisual(visual)
@@ -912,14 +992,13 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
           pool.setMatrixAt(pool.count++, dummy.matrix)
         }
         if (!cue.hit || !contact || impactAge >= 1.2) continue
-        const optical = family === 'beam' || family === 'laser'
         const size = to.size * (cue.critical ? 1.3 : 1)
         const explosive = ['missile','torpedo','mine','smartbomb','plasma'].includes(family)
         const electric = family === 'disruptor' || family === 'exotic'
         // A beam heats its contact point while firing. Damage, penetration and
         // shield propagation still wait for the recorded strike.
         if (impactAge < 0 && !(optical && visual.lines.length)) continue
-        const at = shielded && !penetrated ? shieldPoint : armorPoint
+        const at = stopsAtShield ? shieldPoint : armorPoint
         if (!reduced && !pulseCue && !pulseLight.intensity) {
           pulseLight.position.copy(at).addScaledVector(hitAxis, size*.16)
           pulseLight.color.setHex(color)
@@ -931,6 +1010,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
           if (shieldCount < shields.length) {
             const shield = shields[shieldCount++]
             shield.visible = true
+            shield.geometry = to.facets ?? shieldGeometry
+            shield.material.uniforms.faceted.value = !!to.facets
             shield.position.copy(to.position)
             shield.quaternion.copy(orientation)
             shield.scale.copy(to.shieldScale).multiplyScalar(to.size)
@@ -1014,6 +1095,19 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
         const progress=age/Math.max(.01,cue.duration), wave=Math.sin(progress*Math.PI), repairColor=cue.repairKind==='shield'?0x70cbe6:0x70e6b4
         const center=destination.position.clone();center.y+=destination.size*(progress-.5)*.45
         addFlash(center,destination.size*.5,repairColor,wave*.22)
+        if (from && to && from !== to) {
+          // A continuous guide ray carries packets toward the repair sweep.
+          const width = Math.max(.18,Math.min(from.size,to.size)*.004)
+          addBeam(from.position,center,width,repairColor,wave*(reduced?.18:.52))
+          addFlash(from.position,from.size*.37,repairColor,wave*.65)
+          if (!reduced) for (let i=0; i<3; i++) {
+            const t = (progress*1.5+i/3)%1
+            pointA.copy(from.position).lerp(center,Math.max(0,t-.09))
+            pointB.copy(from.position).lerp(center,t)
+            addBeam(pointA,pointB,width*1.6,0xbaffdc,wave,1)
+            addFlash(pointB,width*18,repairColor,wave*.8)
+          }
+        }
         if(shockwaveCount<shockwaves.length){const ring=shockwaves[shockwaveCount++];ring.visible=true;ring.position.copy(center);ring.rotation.set(Math.PI/2,0,destination.rotation);ring.scale.setScalar(destination.size*.45);ring.material.color.setHex(repairColor);ring.material.opacity=wave*(reduced?.12:.45)}
       } else if (cue.kind === 'disable' && age < cue.duration) {
         const fade=1-age/Math.max(.01,cue.duration)
@@ -1028,10 +1122,16 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       } else if (cue.kind === 'drain' && from && to && age < cue.duration) {
         const progress=age/Math.max(.01,cue.duration)
         if(cue.drainTransferred){
-          // Only an actual shield transfer or lifesteal heal names a beneficiary.
+          const siphon = cue.drainKind==='hull', tint = siphon ? 0xff376a : 0xbba0ff
+          const wave = Math.sin(progress*Math.PI)
           const head=to.position.clone().lerp(from.position,progress),tail=to.position.clone().lerp(from.position,Math.max(0,progress-.2))
-          addBeam(tail,head,Math.max(.25,from.size*.006),0xbba0ff)
-          addFlash(head,from.size*.18,0xc3a6ff,.5*Math.sin(progress*Math.PI))
+          addBeam(tail,head,Math.max(.25,from.size*.006),tint,wave,1)
+          addFlash(head,from.size*.18,tint,.68*wave)
+          if (siphon) {
+            addBeam(to.position,from.position,Math.max(.18,from.size*.003),tint,wave*.35)
+            addFlash(to.position,to.size*.6,tint,wave*(1-progress))
+            addFlash(from.position,from.size*.72,0x62ffbc,progress*wave)
+          }
         }else if(shockwaveCount<shockwaves.length){
           const ring=shockwaves[shockwaveCount++];ring.visible=true;ring.position.copy(to.position);ring.quaternion.copy(camera.quaternion)
           ring.scale.setScalar(to.size*(.65-progress*.4));ring.material.color.setHex(0x859fcf);ring.material.opacity=Math.sin(progress*Math.PI)*.45
@@ -1095,7 +1195,9 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       const resume = cue.time < previous
       if (resume && cue.time + cue.duration <= current) continue
       const pan = panOf(cue.audioActorId)
-      audio.cue(cue, pan, cue.audioPhase === 'release' ? panOf(cue.to) : pan, reduced, current - cue.time, resume)
+      const endPan = cue.drainKind === 'hull' ? panOf(cue.from) :
+        cue.audioPhase === 'release' || cue.reflectedEnergy || (cue.repairKind && cue.from) ? panOf(cue.to) : pan
+      audio.cue(cue, pan, endPan, reduced, current - cue.time, resume)
     }
     resumeAudio = false
   }

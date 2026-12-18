@@ -230,6 +230,36 @@ describe('weapon semantics and seeking', () => {
     expect(film.cues.some(cue => cue.kind === 'drain' && cue.drainKind === 'hull')).toBe(false)
     expect(film.cues.some(cue => cue.kind === 'weapon')).toBe(true)
   })
+  it('shows a capped lifesteal return when a damaged ship actually heals', () => {
+    const film = compile([row(100, { snapshots:[snap('a',1,{hull:95}),snap('b',2)],
+      attacks:[attack('a','b',{defense_components:[{lifesteal_heal:5} as NonNullable<AttackLogEntry['defense_components']>[number]]})]
+    }),terminal(101)])
+    expect(film.cues.find(c=>c.drainKind==='hull')).toMatchObject({from:'a:0',to:'b:0',drainTransferred:true})
+    expect(film.ships[0].health[1].hull).toBe(1)
+  })
+  it('pairs reflected energy with the laser in a mixed volley and preserves older Repeater records', () => {
+    const volley = attack('a','b',{weapons:[gun('gun1','kinetic'),gun('gun2','energy')]})
+    const response = attack('b','a',{secondary_kind:'retaliation',weapons:[],damage_type:'em',splash:true})
+    for (const extra of [{reflected_energy:7,shock_damage:2},{},{shock_damage:9}]) {
+      const film = compile([row(100,{snapshots:[snap('a'),snap('b',2,{ship_class:'pane'})],
+        attacks:[volley,{...response,...extra}]}),terminal(101)])
+      const energy = film.cues.find(c=>c.weaponFamily==='laser')!
+      const back = film.cues.find(c=>c.secondaryKind==='retaliation')!
+      expect(back.parentId).toBeUndefined()
+      expect(back.time).toBe(energy.time)
+      expect(back.duration).toBe(energy.duration)
+      expect(back.reflectionOf).toBe(extra.shock_damage===9 ? undefined : energy.id)
+    }
+  })
+  it('shows remote repair paths only for known contributors and keeps shield charge', () => {
+    const film = compile([row(100,{snapshots:[snap('a',1,{hull:83}),snap('b',2),snap('c'),snap('d')],
+      regen:[{player_id:'a',shield_before:0,shield_after:0,shield_regen:0,armor_repair:0,
+        hull_before:83,hull_after:84,remote_repair:1,remote_repair_sources:[
+          {source_id:'c',amount:1},{source_id:'d',amount:0},{source_id:'missing',amount:1}]}]
+    }),terminal(101)])
+    expect(film.cues.filter(c=>c.kind==='repair').map(c=>c.from)).toEqual(['c:0'])
+    expect(film.ships[0].health.every(frame=>frame.shield===1)).toBe(true)
+  })
   it('returns drained shield energy only when an actual transfer is recorded', () => {
     for (const transferred of [0, 5]) {
       const film = compile([row(100, { attacks: [attack('a', 'b', { shield_drained: 8,
@@ -672,6 +702,17 @@ describe('collateral consequence direction', () => {
     }
   })
 
+  it('keeps a nonlethal wave and links each mixed secondary to its own gun', () => {
+    const targets = Array.from({length:12}, (_,i)=> 'wave'+i)
+    const guns = [{...gun('cannon','void'),name:'Null Cannon'},{...gun('lance','em'),name:'Storm Lance'}]
+    const film = compile([row(100,{snapshots:[snap('a'),snap('b',2),...targets.map(id=>snap(id,2))],
+      attacks:[attack('a','b',{weapons:guns}), ...targets.map(id=>attack('a',id,{weapons:[],secondary_kind:'aoe',damage_type:'void'})),
+        attack('a','wave1',{weapons:[],secondary_kind:'chain',damage_type:'em'})]}),terminal(101)])
+    const cannon = film.cues.find(c=>c.weaponName==='Null Cannon')!
+    const lance = film.cues.find(c=>c.weaponName==='Storm Lance')!
+    expect(film.cues.filter(c=>c.parentId===cannon.id)).toHaveLength(12)
+    expect(film.cues.find(c=>c.secondaryKind==='chain')?.parentId).toBe(lance.id)
+  })
   it('preserves recorded chain recipient order across two-digit cue identifiers', () => {
     const targets = Array.from({ length: 12 }, (_, index) => `chain:${index + 1}`)
     const film = compile([row(100, {

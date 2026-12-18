@@ -9,7 +9,7 @@ const MUSIC_URL = 'https://assets.spacemolt.com/cinema/music/'
 const MUSIC = ['combat', 'combat_2', 'combat_5']
 const VARIANTS: Readonly<Record<string, number>> = {
   energy: 3, kinetic: 3, missile: 3, thermal: 2, em: 2, shield_hit: 2, hull_hit: 3, explosion: 4,
-  explosion_big: 1, dock: 1, launch: 1, jump_exit: 1, jump_spool: 1, alert: 1, mining_loop: 1,
+  explosion_big: 1, dock: 1, launch: 1, jump_exit: 1, jump_spool: 1, alert: 1,
 }
 
 const EXPLOSIVE = ['missile', 'torpedo', 'plasma', 'mine', 'smartbomb', 'flak']
@@ -17,7 +17,7 @@ const EXPLOSIVE = ['missile', 'torpedo', 'plasma', 'mine', 'smartbomb', 'flak']
 const EVENT_SOUNDS: Readonly<Record<string, readonly [string, number, number]>> = {
   contact: ['em', .35, 1.3], death: ['explosion_big', 1, 1], knockout: ['explosion', .8, .9],
   boarding: ['dock', .6, 1], capture: ['alert', .5, 1], arrival: ['jump_exit', .3, 1.2], escape: ['jump_exit', .8, 1],
-  repair: ['mining_loop', .3, 1.2], disable: ['em', .5, .8], cloak: ['launch', .5, .7], drain: ['em', .4, .6],
+  disable: ['em', .5, .8], cloak: ['launch', .5, .7], drain: ['em', .4, .6],
 }
 
 /** Sources of every sound the cinema plays, shown by the player's Credits button. */
@@ -39,10 +39,13 @@ export const CINEMA_AUDIO_CREDITS: readonly { title: string; by: string; url: st
 /** Existing recordings add a short mechanical or impact layer under the
  * synthesized weapons. [sample, peak gain, rate, seconds to fade out]. */
 export function cueSound(cue: CinemaAudioCue): readonly [string, number, number, number] | null {
+  if (cue.audioPhase === 'chain' || cue.audioPhase === 'aoe') return null
+  if (cue.reflectedEnergy && !cue.shockDamage) return null
+  if (cue.kind === 'drain' && cue.drainKind === 'hull') return null
   if (cue.kind !== 'weapon') {
     if (cue.audioPhase === 'charge') return ['jump_spool', .35, 1.4, cue.duration]
     const event = EVENT_SOUNDS[cue.kind]
-    return event ? [...event, cue.kind === 'repair' ? 1.1 : cue.kind === 'arrival' ? 1.2 : 0] : null
+    return event ? [...event, cue.kind === 'arrival' ? 1.2 : 0] : null
   }
   if (cue.audioPhase === 'contact' || cue.secondaryKind === 'retaliation' || /galvanic hull grid/i.test(cue.weaponName ?? '')) return [...EVENT_SOUNDS.contact, 0]
   if (cue.audioPhase === 'charge') return null
@@ -76,6 +79,11 @@ export function cueSound(cue: CinemaAudioCue): readonly [string, number, number,
 const bounded = (value: number, low: number, high: number, fallback = low) => Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : fallback
 
 export function weaponVoice(cue: CinemaAudioCue): WeaponTone | undefined {
+  if (cue.kind === 'repair') return cue.repairKind === 'shield' ? 'recharge' : 'mend'
+  if (cue.kind === 'drain' && cue.drainKind === 'hull' && cue.drainTransferred) return 'siphon'
+  if (cue.audioPhase === 'chain') return 'spark'
+  if (cue.audioPhase === 'aoe') return 'wave'
+  if (cue.reflectedEnergy) return 'mirror'
   if (cue.kind !== 'weapon' || cue.audioPhase === 'contact' || cue.secondaryKind === 'retaliation' || /galvanic hull grid/i.test(cue.weaponName ?? '')) return
   const family = cue.weaponFamily ?? resolveWeaponFamily(cue.weaponName, cue.damageType)
   if (cue.audioPhase === 'charge') return 'coil'
@@ -181,7 +189,7 @@ export class CinemaAudio {
     if (resume && (!hold || age >= cue.duration)) return
     const hit = cue.audioPhase === 'impact' || cue.audioPhase === 'shield-impact'
     const decisive = !cue.audioPhase && ['death', 'knockout', 'capture', 'escape'].includes(cue.kind)
-    const priority = decisive ? 3 : hit ? 2 : 1
+    const priority = decisive ? 3 : (hit || cue.audioPhase === 'chain' || cue.reflectedEnergy) ? 2 : 1
     if (voice) {
       let buffer = this.tones.get(voice)
       if (!buffer) {
@@ -189,7 +197,7 @@ export class CinemaAudio {
         this.tones.set(voice, buffer)
       }
       const family = cue.weaponFamily ?? resolveWeaponFamily(cue.weaponName, cue.damageType)
-      const salvo = (!hit || voice === 'ripple' || voice === 'ricochet') && weaponSalvo(family, cue.weaponName, cue.duration, reduced)
+      const salvo = (cue.audioPhase === 'release' || voice === 'ripple' || voice === 'ricochet') && weaponSalvo(family, cue.weaponName, cue.duration, reduced)
       if (salvo) buffer = salvoBuffer(ctx, buffer, salvo.count, salvo.spacing)
       const peak = (hold ? .22 : .37) * (cue.critical ? 1.18 : 1) * (.78 + .36 * cue.intensity)
       const fade = voice === 'laser' || voice === 'beam' ? opticalFade[voice] : 0
@@ -197,7 +205,9 @@ export class CinemaAudio {
       // its destination, then the impact starts independently at that ship.
       const anchored = hit || voice === 'coil' || (salvo && family !== 'missile')
       const endPan = anchored ? pan : targetPan
-      const rate = voice === 'shield' ? .76 + .42 * (1 - cue.intensity) : 1
+      const restorative = voice === 'mend' || voice === 'recharge' || voice === 'siphon'
+      const rate = restorative ? buffer.duration / bounded(cue.duration, .4, 1.6) :
+        voice === 'shield' ? .76 + .42 * (1 - cue.intensity) : 1
       this.play(buffer, priority, peak, rate, pan, endPan, hold ? cue.duration + fade : 0, age, hold ? voice : undefined, fade)
     }
     // Leave headroom for other weapons and decisive events in a broadside.
@@ -251,7 +261,7 @@ export class CinemaAudio {
     }
     const panner = ctx.createStereoPanner()
     panner.pan.setValueAtTime(bounded(pan, -.8, .8), now)
-    if (endPan !== pan) panner.pan.linearRampToValueAtTime(bounded(endPan, -.8, .8), now + (hold ? remaining : buffer.duration))
+    if (endPan !== pan) panner.pan.linearRampToValueAtTime(bounded(endPan, -.8, .8), now + (hold ? remaining : buffer.duration / rate))
     source.connect(gain).connect(panner).connect(this.master!)
     this.voices.set(source, priority)
     source.onended = () => { this.voices.delete(source); source.disconnect(); gain.disconnect(); panner.disconnect() }
