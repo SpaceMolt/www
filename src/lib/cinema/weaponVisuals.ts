@@ -1,7 +1,7 @@
 import { Vector3 } from 'three'
 import { MISS_FLIGHT } from './playback'
 import type { CinemaCue } from './types'
-import { resolveWeaponFamily, getWeaponColor } from './weapons'
+import { resolveWeaponFamily, getWeaponColor, minePulse, isRotary, opticalPulse, opticalFade, railRelease, weaponSalvo } from './weapons'
 
 export interface WeaponLine {
   from: Vector3
@@ -65,10 +65,10 @@ export function weaponVisual(cue: CinemaCue, age: number, from: Vector3, to: Vec
   // changes. Reuse the current muzzle and contact through the afterglow.
   if(family==='laser'||family==='beam'){
     const beam=family==='beam'
-    const fade=1-clamp(impact/(beam ? .32 : .16))
+    const fade=1-clamp(impact/opticalFade[family])
     if(!fade)return frame
     const end=missed ? from.clone().lerp(to,3) : to
-    const pulse=reduced ? 1 : .78+.22*Math.cos(Math.min(age,travel)*(beam ? 8 : 17))
+    const pulse=reduced ? 1 : .78+.22*Math.cos(Math.min(age,travel)*opticalPulse[family])
     const width=unit*(beam ? 1.2 : .45)*(.65+.35*pulse)
     line(from,end,width,color,pulse*fade)
     glow(from,unit*(beam ? 12 : 6),pulse*fade*.78)
@@ -84,8 +84,8 @@ export function weaponVisual(cue: CinemaCue, age: number, from: Vector3, to: Vec
     return frame
   }
 
-  const rotary=/rotary|gauss/i.test(cue.weaponName ?? '')
-  const burst=family==='autocannon' || (family==='plasma' && rotary)
+  const salvo=weaponSalvo(family,cue.weaponName,travel,reduced)
+  const burst=family!=='missile' && salvo
   if(impact>=0 && !missed && !burst){
     if(!cue.hit)return frame
     const fade=1-impact/1.2
@@ -134,10 +134,10 @@ export function weaponVisual(cue: CinemaCue, age: number, from: Vector3, to: Vec
     }
   }
   if(family==='missile'||family==='torpedo'){
-    const heavy=family==='torpedo', count=reduced||heavy ? 1 : 3
+    const heavy=family==='torpedo', count=salvo?.count ?? 1
     const size=unit*(heavy ? 3.8 : 2.1)
     for(let i=0;i<count;i++){
-      const delay=i*.065
+      const delay=i*(salvo?.spacing ?? 0)/travel
       if(p<delay)continue
       const progress=(p-delay)/(1-delay)
       // The guided flight peels away into three lanes with zero lateral
@@ -168,14 +168,14 @@ export function weaponVisual(cue: CinemaCue, age: number, from: Vector3, to: Vec
     }
   }else if(family==='railgun'){
     // Audio releases the slug halfway through the cue, after the coil contracts.
-    const charge=clamp(p*2)
-    if(p<.5){
+    const charge=clamp(p/railRelease)
+    if(p<railRelease){
       glow(from,unit*(4+charge*12),charge*.85,0x83bcff)
       glow(from,unit*4,charge,0xecfdff)
       if(!reduced)ring(from,unit*(16-13*charge),charge*.56)
     }else{
-      const flight=(p-.5)*2, head=along(flight)
-      flash(age-travel*.5)
+      const flight=(p-railRelease)/(1-railRelease), head=along(flight)
+      flash(age-travel*railRelease)
       line(along(flight-.48),head,unit*.37,0xe1f5ff,.98,1)
       if(!missed || flight<1)line(from,head,unit*.12,0x94b7e9,.66)
       glow(head,unit*5,.8,0xfffeff)
@@ -185,10 +185,10 @@ export function weaponVisual(cue: CinemaCue, age: number, from: Vector3, to: Vec
     // contributes, so a compressed burst cannot white out the muzzle.
     const gauss=/gauss/i.test(cue.weaponName ?? '')
     const plasma=family==='plasma'
-    const count=reduced ? 2 : rotary ? 10 : 5
+    const { count, spacing }=burst
+    const rotary=isRotary(cue.weaponName)
     // Keep the rate of travel constant. The first round lands at the
     // recorded impact and the others cross the remaining distance in order.
-    const spacing=Math.min(.54*travel,.38)/(count-1)
     let lastFlash=0, lastHit=-Infinity
     for(let i=0;i<count;i++){
       const delay=i*spacing
@@ -241,7 +241,7 @@ export function weaponVisual(cue: CinemaCue, age: number, from: Vector3, to: Vec
   }else if(family==='mine'){
     // The log records one deployed charge, not a persistent minefield.
     const head=along(p), armed=clamp(p)
-    const pulse=.76+.24*Math.cos(phase*12)
+    const pulse=.76+.24*Math.cos(phase*minePulse)
     frame.projectiles.push({position:head,direction:axis,size:unit*2.7})
     glow(head,unit*(3+armed*5),pulse*.73)
     ring(head,unit*(3+armed*5),pulse*.55)

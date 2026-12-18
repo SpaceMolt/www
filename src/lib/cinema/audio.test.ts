@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { CinemaAudio, WEAPON_SOUNDS, cueSound } from './audio'
+import { CinemaAudio, weaponVoice, cueSound } from './audio'
 import type { CinemaAudioCue } from './audioSchedule'
+import { weaponTone } from './weaponAudio'
+
+const families = ['laser','beam','railgun','autocannon','flak','plasma','missile','torpedo','disruptor','exotic','mine','kinetic','smartbomb'] as const
 
 class FakeParam {
+  linearRampToValueAtTime(value: number) { this.value = value }
+  exponentialRampToValueAtTime(value: number) { this.value = value }
   value = 0
   setValueAtTime(value: number) { this.value = value }
   setTargetAtTime(value: number) { this.value = value }
@@ -20,9 +25,12 @@ class FakeSource extends FakeNode {
   onended: (() => void) | null = null
   stopped = false
   started = false
+  loop = false
+  stopAt?: number
   start() { this.started = true }
   stop(time?: number) {
     if (!this.started) throw new Error('stop before start')
+    this.stopAt = time
     if (time === undefined) { this.stopped = true; this.onended?.() }
   }
 }
@@ -37,7 +45,7 @@ class FakeContext {
   createGain() { return Object.assign(new FakeNode(), { gain: new FakeParam() }) }
   sampleRate = 100
   createConvolver() { return Object.assign(new FakeNode(), { buffer: null as unknown }) }
-  createBuffer(channels: number, length: number) { const data = Array.from({ length: channels }, () => new Float32Array(length)); return { getChannelData: (c: number) => data[c] } }
+  createBuffer(channels: number, length: number, sampleRate: number) { const data = Array.from({ length: channels }, () => new Float32Array(length)); return { sampleRate, length, duration: length/sampleRate, getChannelData: (c: number) => data[c] } }
   createStereoPanner() { return Object.assign(new FakeNode(), { pan: new FakeParam() }) }
   createBufferSource() { const s = new FakeSource(); this.sources.push(s); return s }
   decodeAudioData(data: ArrayBuffer) { return Promise.resolve(data) }
@@ -78,14 +86,17 @@ beforeEach(() => {
 afterEach(() => Object.assign(globals, saved))
 
 describe('cinema audio', () => {
-  it('maps every cue to a sound file that ships in public/cinema/sfx', async () => {
+  it('loads only bundled files for recorded layers', async () => {
     const { audio } = await started()
     for (const url of fetched) expect(existsSync(join(process.cwd(), 'public', url))).toBe(true)
     const names = new Set(fetched.map(url => url.replace(/^\/cinema\/sfx\/|(_\d+)?\.mp3$/g, '')))
-    for (const name of Object.values(WEAPON_SOUNDS)) expect(names.has(name)).toBe(true)
+    for (const weaponFamily of families) {
+      const layer = cueSound(weapon({ weaponFamily }))
+      if (layer) expect(names.has(layer[0])).toBe(true)
+    }
     for (const kind of ['death', 'knockout', 'boarding', 'capture', 'arrival', 'escape', 'repair', 'disable', 'cloak', 'drain'] as const)
       expect(names.has(cueSound({ ...weapon(), kind })![0])).toBe(true)
-    for (const audioPhase of ['charge', 'impact', 'shield-impact', 'contact'] as const) expect(names.has(cueSound(weapon({ audioPhase }))![0])).toBe(true)
+    for (const audioPhase of ['impact', 'shield-impact', 'contact'] as const) expect(names.has(cueSound(weapon({ audioPhase }))![0])).toBe(true)
     audio.dispose()
   })
 
@@ -103,21 +114,85 @@ describe('cinema audio', () => {
     audio.dispose()
   })
 
-  it('picks the hit sound by phase and family, and cuts the railgun charge to its cue', () => {
+  it('picks the hit sound by phase and family, and gives charging coils their own tone', () => {
     expect(cueSound(weapon({ audioPhase: 'shield-impact' }))![0]).toBe('shield_hit')
     expect(cueSound(weapon({ audioPhase: 'impact', weaponFamily: 'missile' }))![0]).toBe('explosion')
     expect(cueSound(weapon({ audioPhase: 'impact', weaponFamily: 'railgun' }))![0]).toBe('hull_hit')
-    expect(cueSound(weapon({ audioPhase: 'charge', duration: .8 }))![3]).toBe(.8)
+    expect(weaponVoice(weapon({ audioPhase: 'charge', duration: .8 }))).toBe('coil')
     expect(cueSound(weapon({ secondaryKind: 'retaliation' }))![0]).toBe('em')
     expect(cueSound(weapon({ weaponFamily: 'plasma' }))![0]).toBe('thermal')
     expect(cueSound(weapon({ weaponFamily: 'torpedo' }))![3]).toBe(.6)
   })
 
+  it('gives each mechanism its own waveform and leaves distinct rotary signatures', async () => {
+    const { audio, ctx } = await started()
+    const fingerprints = new Set<string>()
+    for (const weaponFamily of families) {
+      const cue = weapon({ weaponFamily, audioPhase: 'release' })
+      const note = weaponVoice(cue)!
+      const data = weaponTone(ctx as unknown as AudioContext, note).getChannelData(0)
+      expect(data.every(n => Number.isFinite(n) && Math.abs(n) <= 1)).toBe(true)
+      expect(data.some(n => Math.abs(n) > .1)).toBe(true)
+      fingerprints.add(data.slice(0, 256).join(','))
+    }
+    expect(fingerprints.size).toBe(families.length)
+    expect(weaponVoice(weapon({ weaponName: 'Gauss Gatling' }))).toBe('gauss')
+    expect(weaponVoice(weapon({ weaponName: 'Rotary Plasma Repeater' }))).toBe('repeater')
+    expect(weaponVoice(weapon({ weaponFamily: 'exotic', audioPhase: 'impact' }))).toBe('collapse')
+    expect(weaponVoice(weapon({ weaponFamily: 'disruptor', audioPhase: 'impact' }))).toBe('arc')
+    audio.dispose()
+  })
+
+  it('places every round at the visual launch time without spending a voice per tracer', async () => {
+    const { audio, ctx } = await started()
+    for (const [weaponName, rounds, span] of [
+      ['Missile Launcher', 3, .13], ['Autocannon', 5, .38], ['Gauss Gatling', 10, .38], ['Rotary Plasma Repeater', 10, .38],
+    ] as const) {
+      const cue = weapon({ weaponName, audioPhase: 'release', duration: 1 })
+      const start = ctx.sources.length
+      audio.cue(cue)
+      const full = ctx.sources[start].buffer as AudioBuffer
+      const shot = weaponTone(ctx as unknown as AudioContext, weaponVoice(cue)!)
+      expect(full.length - shot.length).toBe(Math.round(span * full.sampleRate / (rounds-1)) * (rounds-1))
+      expect(ctx.sources.length - start).toBeLessThanOrEqual(2)
+      audio.clear()
+      const reducedStart = ctx.sources.length
+      audio.cue(cue, 0, 0, true)
+      expect((ctx.sources[reducedStart].buffer as AudioBuffer).length).toBe(shot.length + (rounds === 3 ? 0 : Math.round(.38 * full.sampleRate)))
+      audio.clear()
+    }
+    audio.dispose()
+  })
+
+  it('ripples through a burst on contact while all three missiles arrive together', () => {
+    for (const weaponName of ['Autocannon', 'Rotary Plasma Repeater']) {
+      expect(weaponVoice(weapon({ weaponName, audioPhase: 'shield-impact' }))).toBe('ripple')
+      expect(weaponVoice(weapon({ weaponName, audioPhase: 'impact' }))).toBe('ricochet')
+    }
+    expect(weaponVoice(weapon({ weaponFamily: 'missile', audioPhase: 'shield-impact' }))).toBe('shield')
+    expect(weaponVoice(weapon({ weaponFamily: 'laser', audioPhase: 'impact', shieldDamage: 1 }))).toBe('shield')
+  })
+
+  it('syncs sustained sounds with the remaining film time and cancels them on mute or seek', async () => {
+    const { audio, ctx } = await started()
+    audio.cue(weapon({ weaponFamily: 'beam', duration: 3 }), -.6, .5, false, 1.1, true)
+    expect(ctx.sources[0].loop).toBe(true)
+    expect(ctx.sources[0].stopAt).toBeCloseTo(ctx.currentTime + 1.9 + .32)
+    audio.clear()
+    expect(ctx.sources[0].stopped).toBe(true)
+    audio.cue(weapon({ weaponFamily: 'kinetic' }), 0, 0, false, .1, true)
+    expect(ctx.sources).toHaveLength(1)
+    audio.cue(weapon({ weaponFamily: 'railgun', audioPhase: 'charge', duration: .28 }))
+    expect(ctx.sources[1].stopAt).toBeCloseTo(ctx.currentTime + .28)
+    expect(ctx.sources[1].playbackRate.value).toBeGreaterThan(1)
+    audio.setMuted(true)
+    expect(ctx.sources[1].stopped).toBe(true)
+    audio.dispose()
+  })
+
   it('caps voices at 24 and lets a loss replace a launch', async () => {
     const { audio, ctx } = await started()
-    audio.cue(weapon({ audioPhase: 'charge' }))
-    audio.cue({ ...weapon(), kind: 'repair' })
-    for (let i = 0; i < 30; i++) audio.cue(weapon())
+    for (let i = 0; i < 30; i++) audio.cue(weapon({weaponFamily: 'beam'}))
     expect(ctx.sources.length).toBe(24)
     audio.cue({ ...weapon(), kind: 'death' })
     expect(ctx.sources.length).toBe(25)
@@ -130,7 +205,7 @@ describe('cinema audio', () => {
 
   it('never drops the escape jump under a full voice cap', async () => {
     const { audio, ctx } = await started()
-    for (let i = 0; i < 24; i++) audio.cue(weapon())
+    for (let i = 0; i < 24; i++) audio.cue(weapon({weaponFamily: 'beam'}))
     audio.cue({ ...weapon(), kind: 'escape' })
     expect(ctx.sources.length).toBe(25)
     audio.dispose()

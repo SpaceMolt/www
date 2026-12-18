@@ -9,6 +9,7 @@ const weapon: CinemaCue = { id: 'gun', time: 10, duration: 2.8, tick: 4, kind: '
 describe('cinema audio choreography', () => {
   it('plays the escape jump when the ship streaks away, not when it starts to spool', () => {
     const [spool, escape] = buildAudioSchedule([{ id: 'run', time: 22.4, duration: 2.2, tick: 9, kind: 'escape', to: 'a', intensity: 1 }])
+    expect(spool.time).toBeCloseTo(22.4)
     expect(escape.time).toBeCloseTo(22.4 + ESCAPE_SPOOL)
     // The drive winds up first and ends as the jump fires.
     expect(cueSound(spool)?.[0]).toBe('jump_spool')
@@ -18,6 +19,12 @@ describe('cinema audio choreography', () => {
 
   it('lets an escaping creature swim off in silence', () => {
     expect(buildAudioSchedule([{ id: 'run', time: 22.4, duration: 2.2, tick: 9, kind: 'escape', to: 'a', intensity: 1 }], new Set(['a']))).toEqual([])
+  })
+
+  it('keeps the recorded impact when a gun cannot fire, without playing its launch or charge', () => {
+    const schedule = buildAudioSchedule([{ ...weapon, weaponFamily: 'railgun' }], new Set(), new Set([weapon.id]))
+    expect(schedule.map(cue => cue.audioPhase)).toEqual(['impact'])
+    expect(buildAudioSchedule([{ ...weapon, hullDamage: 0 }], new Set(['b'])).map(cue => cue.audioPhase)).toEqual(['release'])
   })
 
   it('places a long missile flight release and hull impact at their visible events, panned to each endpoint', () => {

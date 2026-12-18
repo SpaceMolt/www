@@ -437,7 +437,6 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   let requestedQuality: CinemaQuality = options.quality ?? 'auto'
   let actualQuality = requestedQuality === 'auto' ? initialCinemaQuality(canvas.clientWidth || window.innerWidth) : requestedQuality
   let raf = 0, last = performance.now(), reportAt = 0, sampleFrames = 0, sampleElapsed = 0, qualityAge = 0
-  const audioCues = buildAudioSchedule(film.cues, new Set(film.ships.filter(ship => ship.kind === 'creature').map(ship => ship.id)))
   const cuesById = new Map(film.cues.map(cue=>[cue.id,cue]))
   const effectWindow = film.cues.reduce((max, cue) => Math.max(max, cue.duration + MISS_FLIGHT + .1), 7)
   let shotPlan: ShotPlan | undefined
@@ -554,6 +553,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     for(const [id,index] of assigned.byCue) cueMount.set(id,index)
     for(const id of assigned.suppressed) suppressedGuns.add(id)
   }
+  const audioCues = buildAudioSchedule(film.cues, new Set(film.ships.filter(ship => ship.kind === 'creature').map(ship => ship.id)), suppressedGuns)
   const previousAim=new THREE.Quaternion(), previousTraverse=new THREE.Quaternion(), aimTarget=new THREE.Vector3(), frozenInverse=new THREE.Matrix4(), frozenRotation=new THREE.Quaternion()
   function updateGuns() {
     for(const actor of actors) {
@@ -1085,14 +1085,19 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   function safeDraw() {
     try { draw() } catch (error) { playing = false; audio.setPlaying(false); options.onError?.(error instanceof Error ? error.message : 'The renderer stopped.') }
   }
+  const panOf = (id?: string) => {
+    const actor = id && byId.get(id)
+    return actor ? pointA.copy(actor.position).project(camera).x : 0
+  }
+  let resumeAudio = false
   const emitCues = (previous: number, current: number) => {
-    for (const cue of audioCueRange(audioCues, previous, current)) {
-      if (cue.parentId) continue
-      const actor = byId.get(cue.audioActorId ?? cue.from ?? cue.to ?? '')
-      let pan = 0
-      if (actor) { pointA.copy(actor.position).project(camera); pan = pointA.x }
-      audio.cue(cue, pan)
+    for (const cue of audioCueRange(audioCues, resumeAudio ? previous - effectWindow : previous, current)) {
+      const resume = cue.time < previous
+      if (resume && cue.time + cue.duration <= current) continue
+      const pan = panOf(cue.audioActorId)
+      audio.cue(cue, pan, cue.audioPhase === 'release' ? panOf(cue.to) : pan, reduced, current - cue.time, resume)
     }
+    resumeAudio = false
   }
   const loop = (now: number) => {
     if (disposed) return
@@ -1102,8 +1107,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     if (!playing || document.hidden) return
     const previous = time
     time = Math.min(film.duration, time + elapsed)
-    emitCues(previous, time)
     try { draw() } catch (error) { playing = false; audio.setPlaying(false); options.onError?.(error instanceof Error ? error.message : 'The renderer stopped.'); return }
+    emitCues(previous, time)
     if (now - reportAt > 100) { options.onTime?.(time); reportAt = now }
     if (time >= film.duration) { playing = false; audio.setPlaying(false); options.onTime?.(time); options.onEnd?.() }
     sampleFrames++; sampleElapsed += realElapsed; qualityAge += realElapsed
@@ -1132,9 +1137,9 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   renderer.setRenderTarget(null)
   raf = requestAnimationFrame(loop)
   return {
-    seek(seconds) { time = clamp(seconds, 0, film.duration); audio.clear(); safeDraw(); options.onTime?.(time) },
-    setPlaying(value) { playing = value; last = performance.now(); audio.setPlaying(value) },
-    setMuted(value) { audio.setMuted(value) },
+    seek(seconds) { time = clamp(seconds, 0, film.duration); audio.clear(); resumeAudio = true; safeDraw(); options.onTime?.(time) },
+    setPlaying(value) { if (value && !playing) resumeAudio = true; playing = value; last = performance.now(); audio.setPlaying(value) },
+    setMuted(value) { if (!value) resumeAudio = true; audio.setMuted(value) },
     setVolume(value) { audio.setVolume(value) },
     setQuality(value) { requestedQuality = value; actualQuality = value === 'auto' ? initialCinemaQuality(canvas.clientWidth || window.innerWidth) : value; sampleFrames=0;sampleElapsed=0;qualityAge=0;setResolution(); safeDraw() },
     setReducedMotion(value) { reduced = value; contacts = new WeakMap(); safeDraw() },
