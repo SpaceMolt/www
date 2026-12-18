@@ -38,7 +38,7 @@ export function buildLandmark({ poi, arena, ships }: Pick<CinemaFilm, 'poi' | 'a
     const { empire, accent, gateOnline } = appearance
     const plating = {
       neutral: 0x8596a1, solarian: 0xb3c1c8, crimson: 0x934339, nebula: 0xe2bf77,
-      voidborn: 0x785c9a, outerrim: 0xbba378, pirate: 0x874636,
+      voidborn: 0x743fb0, outerrim: 0xbba378, pirate: 0x874636,
     }
     const colors = {
       armor: plating[empire], hull: empire === 'nebula' ? 0x122d31 : empire === 'crimson' ? 0x422e35 : appearance.hull, dark: 0x152130, metal: 0x546578,
@@ -134,8 +134,8 @@ export function buildLandmark({ poi, arena, ships }: Pick<CinemaFilm, 'poi' | 'a
         float panel = hash(floor(cell));
         float fleck = hash(floor(local*275.));
         float metal = (.56+.42*panel+.17*fleck)*(1.-.48*max(max(joint.x,joint.y),joint.z));
-        vec3 lit = coat.rgb * metal * (vec3(.025,.037,.072) + vec3(.74,.62,.47)*key + vec3(.065,.12,.23)*bounce);
-        lit += vec3(.25,.41,.6)*rim*.085 + vec3(.7,.6,.49)*gleam*metal*visibility;
+        vec3 lit = coat.rgb * metal * (vec3(.025,.037,.072) + vec3(.65,.63,.61)*key + vec3(.065,.12,.23)*bounce);
+        lit += vec3(.25,.41,.6)*rim*.085 + vec3(.64,.62,.6)*gleam*metal*visibility;
         lit += vec3(.08,.135,.185)*bounce*metal*(.2+rim);
         #ifdef POWERED
           float r = length(local.xy);

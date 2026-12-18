@@ -165,9 +165,9 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   composer.addPass(grade)
   composer.addPass(new OutputPass())
 
-  // Soft three-point light, with a warm distant sun and icy ship-side bounce.
+  // Near-white sunlight preserves livery colors. Cool rim light separates the silhouettes.
   scene.add(new THREE.HemisphereLight(0xbacbdc, 0x101119, 1.35))
-  const sun = new THREE.DirectionalLight(0xffe2b9, 3.6)
+  const sun = new THREE.DirectionalLight(0xfffaf6, 3.0)
   sun.position.set(-400, 260, 170); scene.add(sun); scene.add(sun.target)
   const sunDirection = sun.position.clone().normalize()
   cleanups.push(()=>sun.shadow.dispose())
@@ -185,12 +185,12 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     fragmentShader:`varying vec3 d;void main(){vec3 n=normalize(d);
       float key=pow(max(0.,dot(n,normalize(vec3(-.7,.6,.35)))),24.);
       float rim=pow(max(0.,dot(n,normalize(vec3(.5,.2,-.7)))),8.);
-      vec3 c=vec3(.014,.023,.034)+vec3(4.,3.4,2.7)*key+vec3(.18,.38,.65)*rim;
+      vec3 c=vec3(.014,.023,.034)+vec3(3.52,3.45,3.38)*key+vec3(.18,.38,.65)*rim;
       // Thin sunward edges and a cool planetary horizon in polished metal.
       float horizon = n.y + .23*n.x;
       c += vec3(.17,.32,.56)*exp(-abs(horizon+.11)*8.);
       c += vec3(1.,1.52,1.94)*exp(-abs(horizon+.07)*90.)*smoothstep(-.62,.3,n.z);
-      c += vec3(5.,3.7,2.5)*pow(max(0.,dot(n,normalize(vec3(-.7,.6,.35)))),260.);
+      c += vec3(4.,3.9,3.8)*pow(max(0.,dot(n,normalize(vec3(-.7,.6,.35)))),260.);
       gl_FragColor=vec4(c,1.);}`})
   const reflectionShell = new THREE.Mesh(new THREE.SphereGeometry(10,24,16),reflectionMaterial)
   reflectionScene.add(reflectionShell)
