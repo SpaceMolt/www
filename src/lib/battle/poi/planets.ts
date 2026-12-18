@@ -257,7 +257,7 @@ const coast: Pt[][] = [
   ],
 ]
 let mask: Uint8ClampedArray | undefined
-function landMask() {
+export function earthLandMask() {
   if (mask) return mask
   const m = surface(760, 540)
   m.translate(380, 270)
@@ -391,7 +391,7 @@ export function globe(c: Ctx, cx: number, cy: number, r: number) {
     height = Math.min(540, cy + r) - y0
   const w = Math.ceil(width * 0.8),
     h = Math.ceil(height * 0.8)
-  const m = landMask(),
+  const m = earthLandMask(),
     tile = surface(w, h),
     img = tile.createImageData(w, h),
     d = img.data

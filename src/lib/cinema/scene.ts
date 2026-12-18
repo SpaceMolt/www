@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { buildBackdrop } from './backdrop'
 import { CinemaAudio } from './audio'
 import { buildAudioSchedule, audioCueRange } from './audioSchedule'
 import { prioritizeCinemaEffects, selectCinemaPulseCue } from './effectPriority'
@@ -189,19 +190,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   cleanups.push(() => glow.dispose())
   const rng = random(film.seed)
 
-  // A volumetric-looking nebula projected on the celestial sphere: no downloaded skybox.
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(8500, 32, 20), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false,
-    uniforms: { seed: { value: (film.seed % 991) / 30 } },
-    vertexShader: 'varying vec3 vWorld; void main(){vWorld=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 vWorld; uniform float seed;
-      float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-      float n(vec3 p){vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-      float fb(vec3 p){float v=0.;float a=.5;for(int i=0;i<5;i++){v+=n(p)*a;p=p*2.03+1.7;a*=.5;}return v;}
-      void main(){vec3 d=normalize(vWorld);vec3 p=d*3.+seed;float f=fb(p);float band=exp(-pow((d.y+.12+d.x*.28)*3.8,2.));float cloud=pow(f,3.)*band;
-      vec3 color=vec3(.002,.005,.012)+cloud*mix(vec3(.035,.095,.13),vec3(.22,.075,.027),smoothstep(-.3,.8,d.x));
-      color*=.6+fb(p*3.)*.8;gl_FragColor=vec4(color,1.);}`,
-  }))
+  const sky = buildBackdrop(film, rng, cleanups)
+  let skyOriented = false
   scene.add(sky)
   const starPositions = new Float32Array(6000 * 3)
   const starColors = new Float32Array(6000 * 3)
@@ -214,23 +204,13 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const starsGeometry = new THREE.BufferGeometry()
   starsGeometry.setAttribute('position', new THREE.BufferAttribute(starPositions, 3))
   starsGeometry.setAttribute('color', new THREE.BufferAttribute(starColors, 3))
-  const stars = new THREE.Points(starsGeometry, new THREE.PointsMaterial({ size: 3.2, vertexColors: true, transparent: true, opacity: 0.85, sizeAttenuation: true, depthWrite: false })); scene.add(stars)
-
-  // Planetary limb anchors scale without inventing any combat participants.
-  const planet = new THREE.Mesh(new THREE.SphereGeometry(1100, 72, 48), new THREE.ShaderMaterial({
-    uniforms: { light: { value: new THREE.Vector3(-0.5, 0.3, 0.8).normalize() } },
-    vertexShader: 'varying vec3 vN; varying vec3 vP; void main(){vN=normal;vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 vN;varying vec3 vP;uniform vec3 light;void main(){float l=max(0.,dot(normalize(vN),light));float bands=sin(vP.y*.016+sin(vP.x*.008)*1.3)*.5+.5;vec3 c=mix(vec3(.022,.039,.055),vec3(.085,.14,.17),bands);gl_FragColor=vec4(c*(.08+l),1.);}`,
-  }))
-  planet.position.set(-2300, -1250, -3400); scene.add(planet)
-  const atmosphere = new THREE.Mesh(new THREE.SphereGeometry(1110, 64, 32), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: 'varying vec3 vN;varying vec3 vV;void main(){vec4 p=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
-    fragmentShader: 'varying vec3 vN;varying vec3 vV;void main(){float f=pow(1.-max(0.,dot(vN,vV)),4.);gl_FragColor=vec4(.12,.5,.8,f*.5);}',
-  }))
-  atmosphere.position.copy(planet.position); scene.add(atmosphere)
-  const solar = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xffd6a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))
-  solar.position.set(-2600, 950, -2100); solar.scale.set(1800, 1800, 1); scene.add(solar)
+  const stars = new THREE.Points(starsGeometry, new THREE.PointsMaterial({ size: 3.2, vertexColors: true, transparent: true, opacity: 0.85, sizeAttenuation: true, depthWrite: false }))
+  stars.renderOrder = -2
+  sky.add(stars)
+  if (!film.arena && film.poi?.type !== 'sun') {
+    const solar = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: 0xffd6a0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))
+    solar.position.set(-2600, 950, -2100); solar.scale.set(1800, 1800, 1); sky.add(solar)
+  }
 
   const sides = [...new Set(film.ships.map(s => s.sideIndex))]
   const shipRanks = new Map<string, number>()
@@ -636,9 +616,18 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     }
     const frame=samplePlannedCamera(shotPlan,shot,cameraOptions,cameraBodiesAt(time))
     cameraPosition.copy(frame.position);cameraTarget.copy(frame.target)
-    camera.position.copy(frame.position);sky.position.copy(camera.position);stars.position.copy(camera.position);camera.fov=frame.fov;camera.far=Math.max(14000,...battlefield.map(body=>camera.position.distanceTo(body.position)+body.size*2+500))
+    camera.position.copy(frame.position);camera.fov=frame.fov
+    // Even in a wide fleet shot the nearest belt fragments (at least 1,100
+    // units away) must stay behind the ships. Preserve their angular size.
+    const extent = Math.max(0,...battlefield.map(body=>camera.position.distanceTo(body.position)+body.size*2+500))
+    sky.position.copy(camera.position)
+    sky.scale.setScalar(Math.max(1,extent/1100))
+    stars.material.size = 3.2*sky.scale.x
+    camera.far = Math.max(14000,8600*sky.scale.x)
     // Depth precision scales with the near plane. A fixed 0.5 made thin station caps z-fight in wide shots.
     camera.near=THREE.MathUtils.clamp(Math.min(...battlefield.map(body=>camera.position.distanceTo(body.position)-body.size))*.5,.5,40);camera.lookAt(frame.target);camera.updateProjectionMatrix()
+    // Establish geography in the opening shot, then keep it fixed through all cuts.
+    if (!skyOriented) { sky.quaternion.copy(camera.quaternion); skyOriented = true }
     const shadowRadius=Math.max(90,subject.size*1.1)
     sun.position.copy(subject.position).addScaledVector(sunDirection,1400);sun.target.position.copy(subject.position)
     Object.assign(sun.shadow.camera,{left:-shadowRadius,right:shadowRadius,top:shadowRadius,bottom:-shadowRadius})

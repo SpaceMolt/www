@@ -44,17 +44,18 @@ export function createShipSurfaceAtlas(seed = 0, pirate = false): THREE.DataText
   }
   divide(0, 0, SIZE, SIZE, 0)
   for (const [x, y, width, height, ...edges] of panels) {
-    const tone = 215 + random() * 34, roughness = 77 + random() * 100, relief = 183 + random() * 12
+    const tone = 191 + random() * 61, roughness = 77 + random() * 100, relief = 183 + random() * 12
     for (let py = y; py < y + height; py++) for (let px = x; px < x + width; px++) {
-      const distances = [px - x, x + width - 1 - px, py - y, y + height - 1 - py]
-      const edge = Math.min(...distances)
-      const depth = Math.min(...edges.filter((_value, index) => distances[index] === edge))
+      const left = px - x, right = x + width - 1 - px, top = py - y, bottom = y + height - 1 - py
+      const edge = Math.min(left, right, top, bottom)
+      const depth = Math.min(left === edge ? edges[0] : 7, right === edge ? edges[1] : 7,
+        top === edge ? edges[2] : 7, bottom === edge ? edges[3] : 7)
       // Preserve large construction cuts across child panels. Later service
       // subdivisions are lighter and shallower, not an equally weighted grid.
-      const strength = depth <= 2 ? 1 : depth === 3 ? .55 : .25
-      const grain = (random() - .5) * 5, dirt = (pirate ? 11 : 4) * Math.exp(-edge / 2.5) * strength
+      const strength = depth <= 2 ? 1 : depth === 3 ? .68 : .35
+      const grain = (random() - .5) * (pirate ? 23 : 10), dirt = (pirate ? 36 : 12) * Math.exp(-edge / 2.5) * strength
       const seam = edge === 0, shoulder = edge === 1
-      pixel(px, py, seam ? tone - (tone - 148) * strength + grain : tone - dirt - (shoulder ? 7 * strength : 0) + grain * .3,
+      pixel(px, py, seam ? tone - (tone - 88) * strength + grain : tone - dirt - (shoulder ? 7 * strength : 0) + grain * .3,
         seam ? relief - (relief - 68) * strength : shoulder ? relief - (relief - 151) * strength : relief,
         roughness + grain + (seam ? 47 * strength : dirt), 0)
     }
@@ -65,7 +66,15 @@ export function createShipSurfaceAtlas(seed = 0, pirate = false): THREE.DataText
         const edge = Math.min(px - hx, hx + hw - 1 - px, py - hy, hy + hh - 1 - py)
         pixel(px, py, tone - (edge === 0 ? 58 : 5), edge === 0 ? 92 : relief - 17, roughness + (edge === 0 ? 28 : 10))
       }
-      // One inset latch, not a repeating decorative stripe on every plate.
+      // Recessed louvres share the packed height and wear channels.
+      if (hw > 12 && hh > 10 && random() < .42) {
+        for (let row = hy + 3; row < hy + hh - 3; row += 3) {
+          for (let col = hx + 3; col < hx + hw - 4; col++) {
+            pixel(col, row, 72, 67, 192)
+            pixel(col, row + 1, 180, 183, 101, 85)
+          }
+        }
+      }
       for (let py = hy + Math.floor(hh / 2) - 1; py <= hy + Math.floor(hh / 2); py++) pixel(hx + hw - 4, py, 166, 113, 156)
     }
     if (width > 22 && height > 22 && random() > .25) {
@@ -109,6 +118,10 @@ uniform vec2 cinemaSurfaceOffset;
 uniform float cinemaSurfaceRelief;
 vec4 cinemaReadSurface(vec3 p, vec3 weights, vec3 dx, vec3 dy) {
   p *= cinemaSurfaceDensity; dx *= cinemaSurfaceDensity; dy *= cinemaSurfaceDensity;
+  // On flat decks the other two projections have no visible contribution.
+  if (weights.y > .999) return textureGrad(cinemaSurfaceAtlas, p.xz + cinemaSurfaceOffset, dx.xz, dy.xz);
+  if (weights.z > .999) return textureGrad(cinemaSurfaceAtlas, p.xy + cinemaSurfaceOffset, dx.xy, dy.xy);
+  if (weights.x > .999) return textureGrad(cinemaSurfaceAtlas, p.zy + cinemaSurfaceOffset, dx.zy, dy.zy);
   return textureGrad(cinemaSurfaceAtlas, p.zy + cinemaSurfaceOffset, dx.zy, dy.zy) * weights.x
     + textureGrad(cinemaSurfaceAtlas, p.xz + cinemaSurfaceOffset, dx.xz, dy.xz) * weights.y
     + textureGrad(cinemaSurfaceAtlas, p.xy + cinemaSurfaceOffset, dx.xy, dy.xy) * weights.z;
@@ -163,7 +176,7 @@ vec3 cinemaLocalDx = dFdx(vCinemaSurfacePosition), cinemaLocalDy = dFdy(vCinemaS
 vec4 cinemaPacked = cinemaReadSurface(vCinemaSurfacePosition, cinemaWeights, cinemaLocalDx, cinemaLocalDy);
 vec4 cinemaMicro = cinemaReadSurface(vCinemaSurfacePosition * cinemaMicroScale + vec3(0.173), cinemaWeights, cinemaLocalDx * cinemaMicroScale, cinemaLocalDy * cinemaMicroScale);
 diffuseColor.rgb *= mix(0.16, 1.08, cinemaPacked.r);
-diffuseColor.rgb *= mix(1.0, mix(0.87, 1.04, cinemaMicro.r), cinemaMicroStrength);
+diffuseColor.rgb *= mix(1.0, mix(0.64, 1.08, cinemaMicro.r), cinemaMicroStrength);
 // Exposed chips reveal neutral substrate without recoloring broad painted areas.
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22), cinemaPacked.a * 0.32);`)
     shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>

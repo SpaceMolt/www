@@ -11,6 +11,7 @@ import { writeClipboardText } from '@/lib/battle/clipboardFeedback'
 import { buildTimeline } from '@/lib/battle/timeline'
 import { arenaVenueName } from '@/lib/battle/format'
 import { fetchMobileBaseClasses } from '@/lib/mobileBases'
+import { fetchBattlePoi } from '@/lib/battle/fetchBattlePoi'
 import type { Poi } from '@/components/play/panels/systemMapBodies'
 import { getCinemaEligibility } from '@/lib/cinema/director'
 import {
@@ -71,21 +72,13 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
   const hiddenPoiName = summary?.origin_poi_name
   useEffect(() => {
     setPoi(undefined)
-    // A hidden POI has no id or map entry: draw the generic scene for its type.
-    if (hiddenPoiType) {
-      setPoi({ id: battleId, name: hiddenPoiName ?? '', type: hiddenPoiType })
-      return
-    }
-    if (!systemId || !poiId) return
     const controller = new AbortController()
-    // On failure the battle keeps its plain starfield.
-    fetch(`${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/map/system/${encodeURIComponent(systemId)}`, { signal: controller.signal })
-      .then(res => (res.ok ? res.json() : null))
-      .then((map: { pois?: Poi[]; is_stronghold?: boolean } | null) => {
-        const found = map?.pois?.find(p => p.id === poiId)
-        // Same rule as the /play map: a station in a stronghold system is the pirates' fortress.
-        setPoi(found && { ...found, stronghold: map?.is_stronghold && found.type === 'station' })
-      }, () => {})
+    fetchBattlePoi({
+      battle_id: battleId, system_id: systemId ?? '', origin_poi: poiId,
+      origin_poi_type: hiddenPoiType, origin_poi_name: hiddenPoiName,
+    }, controller.signal).then(found => {
+      if (!controller.signal.aborted) setPoi(found)
+    }, () => {})
     return () => controller.abort()
   }, [systemId, poiId, hiddenPoiType, hiddenPoiName, battleId])
   // The viewer's choice to hide POI backdrops holds across every battle page.

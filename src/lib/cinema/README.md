@@ -123,12 +123,26 @@ image requests are added.
 ## Rendering and audio
 
 `appearance.ts` projects the public catalog server-side into visual metadata.
-`ships.ts` constructs ten hull families with empire variations, merged surface
+`ships.ts` constructs hull families with empire variations, merged surface
 geometry, shader-generated plating, and engine assemblies. Each empire has a
 distinct construction style and broad livery; pirate hulls retain their own
 scavenged identity instead of resolving to a neutral palette. Scale follows the
 canonical ladder in gameserver `data/ships/CLAUDE.md`; tier does not affect size.
 Representative 16/48/150/450/1200-meter hulls receive modest cinematic compression.
+
+The five shipyards share the same material batches at both detail levels.
+Solarian hulls have split pressure decks, Crimson hulls carry sloped jaws,
+and Nebula vessels use gold pressure pods and a green dorsal inlay. Voidborn
+ribs grow around open spaces. Outer Rim salvage sheets wrap individual drums.
+The catalog supplies the construction family and named exceptions. Fitted
+hardware still comes from the battle record.
+
+The tactical and cinematic viewers share the public system map lookup.
+Cinema uses the recorded location when the map is slow or unavailable.
+Hidden locations use only their recorded type. The opening camera fixes
+the orientation of the sky for the entire film. Planets and belts use 3D
+geometry, while distant landmarks reuse tactical artwork. Arenas use ring
+lighting and skip the map lookup.
 
 `scene.ts` owns the canvas, camera, postprocessing, instance pools and cleanup.
 Nearby featured ships use detailed meshes; other ships use instanced reduced

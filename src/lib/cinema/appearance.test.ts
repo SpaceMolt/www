@@ -16,7 +16,7 @@ test('pirate conversions retain the donor silhouette and colors at their own rec
 })
 
 test('named hull recipes and inherited Prayer construction survive the compact projection', () => {
-  const ships = ['prayer', 'worship', 'congregation', 'comet', 'concordia', 'liquidity_event', 'midas'].map(id => ({ id, class: 'Freighter', faction: 'outerrim', scale: 2 }))
+  const ships = ['prayer', 'worship', 'congregation', 'comet', 'concordia', 'liquidity_event', 'midas', 'last_drop', 'apotheosis'].map(id => ({ id, class: 'Freighter', faction: 'outerrim', scale: 2 }))
   const result = buildShipAppearances([...ships, { id: 'start_praying', class: 'Freighter', faction: 'pirate', scale: 1, based_on: 'prayer' }])
   for (const ship of ships) expect(result[ship.id].recipe).toBe(ship.id)
   expect(result.start_praying.recipe).toBe('prayer')

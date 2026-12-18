@@ -2,7 +2,7 @@
 import { isRepeaterHull, REPEATER_HULLS, type GlyphArchetype } from '../battle/shipGlyphs'
 export type ShipFamily = 'fighter' | 'warship' | 'capital' | 'carrier' | 'industrial' | 'scout' | 'support' | 'drone' | 'station' | 'creature' | 'repeater'
 export type ShipEmpire = 'solarian' | 'voidborn' | 'crimson' | 'nebula' | 'outerrim' | 'pirate' | 'neutral'
-export type ShipRecipe = 'shard' | 'prayer' | 'worship' | 'congregation' | 'comet' | 'concordia' | 'liquidity_event' | 'midas'
+export type ShipRecipe = 'shard' | 'prayer' | 'worship' | 'congregation' | 'comet' | 'concordia' | 'liquidity_event' | 'midas' | 'last_drop' | 'apotheosis'
 export interface ShipAppearance {
   family: ShipFamily
   empire: ShipEmpire
@@ -92,7 +92,7 @@ export interface ShipAppearanceSource {
 }
 
 const recipeDimensions = new Map<ShipRecipe, [number, number]>([
-  ['shard', [.72, .40]],
+  ['shard', [.72, .40]], ['last_drop', [.44, .44]], ['apotheosis', [.39, .235]],
   ['prayer', [.50, .36]], ['worship', [.65, .36]], ['congregation', [.32, .28]],
   ['comet', [.27, .20]], ['concordia', [.20, .12]], ['liquidity_event', [.48, .30]], ['midas', [.42, .25]],
 ])

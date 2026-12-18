@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-const donorPaint = [0x9c9d91, 0x79775c, 0x8a6250, 0x526b68, 0xa38c60, 0x545a61].map(color => new THREE.Color(color))
+const donorPaint = [0xaaa69b, 0x72664d, 0x964732, 0x41616a, 0xb68445, 0x454a55].map(color => new THREE.Color(color))
 
 /** Component colors survive material batching; one color per manufactured part,
  * never per triangle, and no extra materials or textures for replacement paint. */

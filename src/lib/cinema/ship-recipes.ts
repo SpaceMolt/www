@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import type { ShipRecipe } from './appearance'
+import { roundLoft, type Ring } from './ship-plates'
 
 export type SpecialHullMaterial = 'hull' | 'armor' | 'dark' | 'metal' | 'accent' | 'glass' | 'windows'
 export interface SpecialHullContext {
@@ -13,7 +14,6 @@ export interface SpecialHullContext {
   w: number
 }
 
-type Ring = readonly [x: number, width: number, height: number, y?: number]
 type Point = readonly [number, number, number]
 
 /** Named exceptions follow the catalog and supplied chromakeys. +X is the bow.
@@ -22,39 +22,8 @@ type Point = readonly [number, number, number]
 export function buildSpecialHull(recipe: ShipRecipe | undefined, c: SpecialHullContext): boolean {
   if (!recipe) return false
   const { add, slab, rounded, rod, engine, hero, h, w } = c
-  const segments = hero ? 24 : 12
-  const shell = (rings: readonly Ring[], material: SpecialHullMaterial, z = 0) => {
-    const positions: number[] = [], indices: number[] = []
-    for (const [x, width, height, y = 0] of rings) {
-      for (let j = 0; j < segments; j++) {
-        const a = j / segments * Math.PI * 2
-        positions.push(x, y + Math.sin(a) * height, Math.cos(a) * width)
-      }
-    }
-    for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < segments; j++) {
-      const a = i * segments + j, b = i * segments + (j + 1) % segments
-      indices.push(a, a + segments, b, b, a + segments, b + segments)
-    }
-    // Separate cap vertices keep rounded sides smooth and end plates flat.
-    for (const end of [0, rings.length - 1]) {
-      const ring = rings[end], base = positions.length / 3
-      positions.push(ring[0], ring[3] ?? 0, 0)
-      for (let j = 0; j < segments; j++) {
-        const a = j / segments * Math.PI * 2
-        positions.push(ring[0], (ring[3] ?? 0) + Math.sin(a) * ring[2], Math.cos(a) * ring[1])
-      }
-      for (let j = 0; j < segments; j++) {
-        const a = base + 1 + j, b = base + 1 + (j + 1) % segments
-        if (end === 0) indices.push(base, a, b)
-        else indices.push(base, b, a)
-      }
-    }
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-    geometry.setIndex(indices)
-    geometry.computeVertexNormals()
-    add(geometry, material, 0, 0, z)
-  }
+  const shell = (rings: readonly Ring[], material: SpecialHullMaterial, z = 0) =>
+    add(roundLoft(rings, hero ? 24 : 12), material, 0, 0, z)
   const bar = (from: Point, to: Point, radius = .004, material: SpecialHullMaterial = 'metal') => {
     const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to), d = b.clone().sub(a)
     const geometry = new THREE.CylinderGeometry(radius, radius, d.length(), hero ? 8 : 5)

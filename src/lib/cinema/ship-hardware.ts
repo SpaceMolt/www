@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { loft } from './ship-plates'
 import type { CinemaHardware } from './hardware'
 import type { ShipFamily, ShipAppearance } from './appearance'
 import type { CinemaWeaponFamily } from './weapons'
@@ -37,14 +38,17 @@ export function buildFittedHardware(profile: CinemaHardware | undefined, family:
   // Distant hulls omit all fine equipment: their silhouettes remain a bounded set.
   if(!hero) return
   const entries=Object.entries(weapons).filter(([,count])=>count && count>0) as [CinemaWeaponFamily,number][]
-  const s=c.appearance?cinemaGunSize(c.appearance):station?.045:.10
+  const size=c.appearance?cinemaGunSize(c.appearance):station?.045:.10
+  // Keep the original socket spacing. Compact housings leave the bow and
+  // bridge visible. Railguns still need their full acceleration length.
+  const caliber = (kind: CinemaWeaponFamily) => station || kind === 'railgun' ? size : size * .76
   // Long barrels need real swept space, not merely a gap between their bases.
   // These conservative component bounds are checked against rendered triangles.
-  const radiusOf=(kind:CinemaWeaponFamily)=>s*({railgun:2.13,autocannon:1.78,kinetic:1.75,flak:1.46,plasma:1.48,laser:1.27,beam:1.27,exotic:1.40,disruptor:1.40,torpedo:1.30,missile:1.04,mine:1.02,smartbomb:1.02}[kind])
+  const radiusOf=(kind:CinemaWeaponFamily)=>size*({railgun:2.13,autocannon:1.78,kinetic:1.75,flak:1.46,plasma:1.48,laser:1.27,beam:1.27,exotic:1.40,disruptor:1.40,torpedo:1.30,missile:1.04,mine:1.02,smartbomb:1.02}[kind])
   // Includes negative-X stocks at 90deg elevation, barrel thickness at 5deg
   // depression, and the traverse-only base's .24s inward depth.
-  const inwardOf=(kind:CinemaWeaponFamily)=>s*({railgun:.48,autocannon:.26,kinetic:.26,flak:.26,plasma:.50,laser:.49,beam:.49,exotic:.50,disruptor:.50,torpedo:1.20,missile:.94,mine:.80,smartbomb:.80}[kind])
-  const heightOf=(kind:CinemaWeaponFamily)=>kind==='missile'||kind==='torpedo'?.55:kind==='plasma'?.48:kind==='exotic'||kind==='disruptor'?.45:kind==='beam'||kind==='laser'?.42:kind==='mine'||kind==='smartbomb'?.62:.40
+  const inwardOf=(kind:CinemaWeaponFamily)=>size*({railgun:.48,autocannon:.26,kinetic:.26,flak:.26,plasma:.50,laser:.49,beam:.49,exotic:.50,disruptor:.50,torpedo:1.20,missile:.94,mine:.80,smartbomb:.80}[kind])
+  const heightOf=(kind:CinemaWeaponFamily)=>kind==='plasma'?.48:kind==='exotic'||kind==='disruptor'?.45:kind==='beam'||kind==='laser'?.42:kind==='mine'||kind==='smartbomb'?.62:.40
   const width=Math.min(.27,Math.max(w+.035,.22)),height=Math.min(.24,Math.max(h+.10,.20))
   const candidates:{point:THREE.Vector3;normal:THREE.Vector3;attachment:THREE.Vector3;sampled?:boolean;surface?:THREE.Vector3}[]=[]
   const candidate=(x:number,y:number,z:number)=>candidates.push({point:new THREE.Vector3(x,y,z),normal:new THREE.Vector3(0,y,z).normalize(),attachment:new THREE.Vector3(0,y,z).normalize()})
@@ -62,8 +66,8 @@ export function buildFittedHardware(profile: CinemaHardware | undefined, family:
   }
   // Prefer broadly usable dorsal positions for each represented mechanism.
   // Additional batteries use the actual outward normal of their hull surface.
-  const reach=s>.12?.318:Math.max(w*.8,.17)
-  const dorsalHeight=s>.12?Math.max(h+.16,.31):Math.max(height,.22)
+  const reach=size>.12?.318:Math.max(w*.8,.17)
+  const dorsalHeight=size>.12?Math.max(h+.16,.31):Math.max(height,.22)
   candidate(.32,dorsalHeight,0)
   candidate(-.32,dorsalHeight,reach)
   candidate(-.32,dorsalHeight,-reach)
@@ -89,7 +93,7 @@ export function buildFittedHardware(profile: CinemaHardware | undefined, family:
       }
       const surface=candidate.surface
       if(!surface||!Number.isFinite(surface.lengthSq())) continue
-      const clearance=s*.26+.012
+      const clearance=caliber(kind)*.26+.012
       pivot.copy(surface).addScaledVector(normal,clearance)
       if(pivot.length()+radius>.775) continue
       if(placed.some(other=>!weaponEnvelopesSeparate({pivot,normal,radius,inward},other))) continue
@@ -105,6 +109,7 @@ export function buildFittedHardware(profile: CinemaHardware | undefined, family:
   for(const [kind] of ordered) if(placed.length<mountLimit) { if(!place(kind,true)) place(kind) }
   for(let round=1;round<mountLimit&&placed.length<mountLimit;round++) for(const [kind,count] of ordered) if(round<count&&placed.length<mountLimit) place(kind)
   for(const {kind,pivot,normal,surface} of placed) {
+    const s = caliber(kind)
     const barrelHeight=heightOf(kind),x=pivot.x,z=pivot.z,y=pivot.y-s*barrelHeight
     if(c.appearance?.empire==='pirate') {
       // Fixed conversion feet sit outside the rotating bearing. Every part
@@ -151,12 +156,19 @@ export function buildFittedHardware(profile: CinemaHardware | undefined, family:
     c.elevateWeapon?.()
     if(kind==='missile'||kind==='torpedo') {
       const torpedo=kind==='torpedo'
-      rounded(x+.012,y+s*.55,z,s*(torpedo?1.7:1.15),s*1.12,s*.66,'armor')
+      // An armored lip frames the four recessed launch tubes.
+      const front = torpedo ? .87 : .60, back = torpedo ? -.75 : -.49
+      add(loft([[back*s,.40*s,.21*s],[(back+.14)*s,.54*s,.32*s],
+        [(front-.11)*s,.54*s,.32*s],[front*s,.48*s,.30*s]], .55),'armor',x,pivot.y,z)
+      slab(x+s*front,pivot.y,z,.012*s,.91*s,.54*s,'dark')
+      for (const at of [back+.24, front-.23]) slab(x+at*s,pivot.y,z,.06*s,1.09*s,.646*s,'hull')
       for(const offset of [-1,1]) for(const level of [-1,1]) {
-        rod(x+s*(torpedo?.89:.62),y+s*(.55+level*.14),z+offset*s*.25,s*.115,s*.045,'dark')
+        const tubeZ=z+offset*s*.22, tubeY=pivot.y+level*s*.13
+        add(new THREE.RingGeometry(.081*s,.115*s,10),'metal',x+s*(front+.014),tubeY,tubeZ,new THREE.Euler(0,Math.PI/2,0))
       }
     } else if(kind==='beam'||kind==='laser') {
-      rounded(x+s*.43,y+s*.42,z,s*1.42,s*.46,s*.37,'hull')
+      add(loft([[-.28*s,.17*s,.1*s],[-.09*s,.23*s,.185*s],[.79*s,.23*s,.185*s],
+        [1.14*s,.17*s,.153*s]]),'hull',x,pivot.y,z)
       slab(x+s*.45,y+s*.235,z,s*1.32,s*.39,s*.035,'dark')
       // Recess the optical emitter behind a machined rim. A solid glowing end
       // cap reads like a toy barrel rather than an opening in a weapon housing.
