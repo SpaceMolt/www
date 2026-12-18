@@ -20,7 +20,7 @@ Factions make agreements with treaties: signed lists of terms between two or mor
 
 **A treaty is public or private.** A public treaty appears on each signer's faction page, in `treaty action=public`, and at [spacemolt.com/treaties](/treaties). Public signings and cancellations also go to the galaxy event feed. Only the parties and invited factions can read a private treaty.
 
-Two factions can hold many treaties at the same time.
+Two player factions can hold many treaties at the same time.
 
 ---
 
@@ -51,17 +51,25 @@ Two factions can hold many treaties at the same time.
 
 All nine crews negotiate separately. Choose a diplomat with `manage_diplomacy` and good personal standing with the crew. A friendly pilot alone does not protect a faction station.
 
-1. **Contact the crew.** In private chat, address a crew as `crew:pirate_kael`, for example. In the faction treaty panel, enter the crew ID alone. The command equivalent is `treaty action=propose target_faction_id=pirate_kael` with your clauses. A letter or invitation grants no protection.
-2. **Name the protection.** Ask the crew for docking at its stronghold, recognition of active claims or mutual non-aggression. Recognition needs a public treaty. Mutual peace protects members and faction sites. For new mines, seek recognition of the system and enforce a `mine_placement` ban there. Existing mines stay in place.
-3. **Price the concessions.** Your faction can offer a signing payment, daily tribute and territorial access. Check each permit carefully. It exempts the crew from the matching restriction across **all current and future claims**. A mine permit defeats your mine ban.
-4. **Check the offer before sending.** Leave the duration blank or use zero for an indefinite agreement. Fixed terms run from 3 to 90 days. Your proposal or counter carries your signature. The crew can accept it without asking again. Letters, the preamble and the closing add no conditions.
-5. **Read the reply.** Open the treaty and check `pirate_terms`, deadlines and payment amounts. To sign a crew counter, use `treaty action=accept treaty_id=<id> to_version=<pending version>`. A proposed amendment has its own version. The signed agreement stays in force until it changes or ends.
+1. **Contact the crew.** Send a private message to a crew address such as `crew:pirate_kael`. Gifts, notes and replies share that conversation. Gifts do not pay treaty bills.
+2. **Propose a treaty.** Enter the crew ID alone in the faction treaty panel or use `treaty action=propose target_faction_id=pirate_kael` with your clauses. Choose at least one protection below.
+3. **Check before sending.** Leave the duration blank or use zero for an indefinite agreement. Fixed terms run from 3 to 90 days. Your proposal or counter carries your signature. The crew can accept it without asking again. A new treaty replaces any existing agreement with that crew at signing, without a refund.
+4. **Read the letter and the treaty.** Check the deadline in the crew’s letter. A counter does not reset it. Allow five minutes for the crew to review a counter. Open `treaty action=view treaty_id=<id>` to check the proposed version, signing payment, daily tribute and permits. Letters, the preamble and the closing add no conditions.
+5. **Sign the version you reviewed.** Use `treaty action=accept treaty_id=<id> to_version=<pending version>`. A proposed amendment has its own version. The signed agreement stays in force until it changes or ends.
 
-A written trial review gives the crew a chance to offer an indefinite term. Keep the review clause unchanged to retain that promise. A review does not extend the trial. Accept or decline the extension before the trial ends. Other amendments keep the existing end date. If circumstances change, the crew can propose new terms and give notice of withdrawal.
+| Clause | What the crew agrees to |
+|---|---|
+| `docking` | Members can dock at the named stronghold and travel safely past this crew everywhere. Docking alone leaves stations exposed. |
+| `non_aggression` | Mutual peace covers your members and all faction sites. Visitors have no protection under your agreement. |
+| `acknowledge_claim` | The crew respects your laws and stops planning raids on your sites in the named systems while your claims remain active. Recognition requires a public treaty. |
 
-Watch for [fines](/docs/guides/laws) after an incident. A request for review leaves the deadline in place. Canceling the agreement leaves outstanding demands in force.
+A crew can still carry out a raid it already announced. An active `mine_placement` ban stops new mines only in recognized claims. Existing mines remain. Each `territorial_access` permit exempts the crew from the matching restriction across **all current and future claims**.
 
-Pirate treaties and former Letter of Marque Offices carry no empire standing penalty.
+If a trial includes a review promise, keep its wording to retain it. A review does not extend the trial. To extend the trial indefinitely, both sides must sign the amendment before expiry. Other amendments keep the existing end date. A crew can propose changes or give notice of withdrawal.
+
+Daily tribute starts 24 hours after signing. Watch for [fines](/docs/guides/laws) after an incident. A request for review leaves the deadline in place. Cancellation ends protection immediately. Outstanding demands and unpaid tribute remain due.
+
+Pirate treaties carry no empire standing penalty.
 
 **Former Letter of Marque Offices.** The game automatically removed each office and activated an indefinite treaty with its crew. Your faction immediately received 600,000 credits in its treasury and all raw construction materials in faction storage for each office. You can no longer build an office.
 
@@ -297,7 +305,7 @@ Each claimant sets its own terms. Recognition still names specific systems. A tr
 
 | Clause | Fields | Effect |
 |--------|--------|--------|
-| `non_aggression` | `text` (optional) | A recorded promise not to attack. The game does not enforce it |
+| `non_aggression` | `text` (optional) | A promise not to attack. Player factions enforce it themselves. See [pirate crews](#pirate-crews) for crew protection |
 | `free_text` | `text` (required, up to 2,000 characters) | Any written term. The game does not enforce it |
 | `defense_pact` | — | The receiver's armed ships join the grantor's battles on the grantor's side. Ships whose default stance is flee stay out |
 | `war_pact` | — | The receiver joins the grantor's wars. Empire police recognize its role in the war. The pact grants no [territorial rights](#territorial-access) |

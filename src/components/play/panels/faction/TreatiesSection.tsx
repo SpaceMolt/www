@@ -21,8 +21,6 @@ import {
 /** Declaring war costs this much from the declaring player's wallet (gameserver WarDeclarationCost). */
 const WAR_COST = 50_000
 
-type PlayTreaty = TreatyInfo & { pirate_terms?: string }
-
 interface TreatiesProps {
   info: FactionInfoResponse
   /** treaty_list; null until loaded. */
@@ -139,7 +137,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
     ...(reason.trim() && (declaration_type === 'war' ? { reason: reason.trim() } : { preamble: reason.trim() })),
   }), () => { setReason(''); setWarName('') })
 
-  const row = (t: PlayTreaty, buttons: ReactNode, hostile = false) => (
+  const row = (t: TreatyInfo, buttons: ReactNode, hostile = false) => (
     <div key={t.id} className={`${styles.row} ${hostile ? styles.rowHostile : ''}`}>
       <button className={styles.rowHead} onClick={() => toggle(t)} aria-expanded={openId === t.id} type="button">
         {openId === t.id ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
@@ -153,7 +151,6 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
         {t.amendment && ` · amendment v${t.amendment.version} from ${t.amendment.proposed_by === info.id ? 'us' : 'them'}`}
         {t.ends_at ? ` · ends ${formatDateTime(t.ends_at)}` : t.status === 'active' && t.kind === 'treaty' ? ' · indefinite' : ''}
       </span>
-      {canDiplomacy && t.pirate_terms && <span className={styles.meta}>{t.pirate_terms}</span>}
       {canDiplomacy && buttons && <div className={styles.actions}>{buttons}</div>}
       {warsToJoin?.id === t.id && (
         <div className={styles.group} role="alert">
@@ -177,7 +174,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       <ActionButton label={label} icon={icon} onClick={() => setConfirming(key)} loading={busy === key} variant="danger" size="sm" />
     )
 
-  const list = (title: string, items: TreatyInfo[], render: (t: PlayTreaty) => ReactNode) => items.length > 0 && (
+  const list = (title: string, items: TreatyInfo[], render: (t: TreatyInfo) => ReactNode) => items.length > 0 && (
     <div className={styles.group}>
       <div className={styles.groupTitle}>{title} ({items.length})</div>
       {items.map(render)}
