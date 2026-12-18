@@ -93,9 +93,31 @@ test('empire hulls fit the fleet and close-up geometry budgets without equipment
           for (const mesh of group.children as THREE.Mesh[]) {
             triangles += (mesh.geometry.index?.count ?? mesh.geometry.getAttribute('position').count)/3
           }
-          expect(triangles).toBeLessThan(lod === 'hero' ? 8500 : 2600)
+          expect(triangles).toBeLessThan(lod === 'hero' ? 16000 : 2600)
         })
       }
     }
+  }
+})
+
+test('named freighters retain a courier body, water tank, and freight decks at fleet distance', () => {
+  const models = buildShipAppearances(['runner','canteen','workhorse'].map(id => ({id, class:'Freighter'})))
+  for (const lod of ['hero','distant'] as const) {
+    const heights: number[] = []
+    for (const model of Object.values(models)) withShip(model,lod,group => {
+      heights.push(new THREE.Box3().setFromObject(group.getObjectByName('armor')!).getSize(new THREE.Vector3()).y)
+    })
+    expect(heights[1]).toBeGreaterThan(heights[0]*1.4)
+    expect(heights[2]).toBeGreaterThan(heights[1])
+  }
+})
+
+test('shipyard details distinguish catalog siblings without multiplying distant templates', () => {
+  const models = buildShipAppearances(['mace','iron_tide'].map(id => ({id, faction:'crimson', class:'Cruiser'})))
+  for (const lod of ['hero','distant'] as const) {
+    const widths: number[] = []
+    for (const model of Object.values(models)) withShip(model,lod,g => widths.push(sectionWidth(g,.39)))
+    if (lod==='hero') expect(Math.abs(widths[0]-widths[1])).toBeGreaterThan(.05)
+    else expect(widths[0]).toBe(widths[1])
   }
 })

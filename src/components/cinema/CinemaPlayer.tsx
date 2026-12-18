@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ArrowUpRight, Check, Film, Maximize, Minimize, Music, Pause, Play, RotateCcw, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react'
 import { useTranslation } from '@/i18n'
+import { fetchMobileBaseClasses } from '@/lib/mobileBases'
 import { fetchBattlePoi } from '@/lib/battle/fetchBattlePoi'
 import type { BattleSummary } from '@/lib/battle/types'
 import type { CinemaFilm } from '@/lib/cinema/types'
@@ -73,12 +74,19 @@ export default function CinemaPlayer({ film, summary, appearances }: { film: Cin
     const type = summary.origin_poi_type
     const recorded = type ? { id: summary.origin_poi || summary.battle_id, name: summary.origin_poi_name ?? '', type } : undefined
     const lookup = !film.arena && summary.origin_poi && !['moon', 'asteroid', 'asteroid_belt', 'ice_field'].includes(type ?? '')
-    const timeout = lookup ? setTimeout(() => controller.abort(), 300) : undefined
+    const needsClass = (ship: CinemaFilm['ships'][number]) => ship.kind === 'station' && !appearances[ship.shipClass]?.mobileHull
+    const checkBases = !film.arena && film.ships.some(needsClass)
+    const timeout = lookup || checkBases ? setTimeout(() => controller.abort(), 300) : undefined
     const location = lookup ? fetchBattlePoi(summary, controller.signal).catch(() => undefined) : undefined
-    Promise.all([import('@/lib/cinema/scene'), location]).then(([{ mountCinema }, poi]) => {
+    const bases = checkBases ? fetchMobileBaseClasses(controller.signal).catch(() => undefined) : undefined
+    Promise.all([import('@/lib/cinema/scene'), location, bases]).then(([{ mountCinema }, poi, mobile]) => {
       clearTimeout(timeout)
       if (disposed || !canvas.current) return
-      player.current = mountCinema(canvas.current, { ...film, poi: poi ?? recorded }, appearances, {
+      const ships = mobile?.size ? film.ships.map(ship => {
+        const shipClass = needsClass(ship) && mobile.get(ship.playerId)
+        return shipClass ? { ...ship, shipClass } : ship
+      }) : film.ships
+      player.current = mountCinema(canvas.current, { ...film, ships, poi: poi ?? recorded }, appearances, {
         quality: mountQuality.current, muted: true, volume: 0.65,
         reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         onTime: value => { if (!disposed) setTime(value) },

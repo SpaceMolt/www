@@ -134,8 +134,13 @@ The five shipyards share the same material batches at both detail levels.
 Solarian hulls have split pressure decks, Crimson hulls carry sloped jaws,
 and Nebula vessels use gold pressure pods and a green dorsal inlay. Voidborn
 ribs grow around open spaces. Outer Rim salvage sheets wrap individual drums.
-The catalog supplies the construction family and named exceptions. Fitted
-hardware still comes from the battle record.
+The catalog supplies the original design ID through pirate conversions.
+Named close-up models can vary within a family. Distant empire fleets share
+a family template, while independent builders keep their own silhouettes.
+Mobile bases use shipyard hulls with idle drives and station batteries.
+A recorded class takes priority over the public mobile base list. If neither
+identifies the hull, the station keeps its location-based appearance.
+Fitted hardware still comes from the battle record.
 
 The tactical and cinematic viewers share the public system map lookup.
 Cinema uses the recorded location when the map is slow or unavailable.

@@ -60,7 +60,7 @@ export function buildFittedHardware(profile: CinemaHardware | undefined, family:
       const normal = new THREE.Vector3(0, 0, side)
       candidates.push({ point, normal, attachment: normal })
     }
-  } else if(station) {
+  } else if(station && !c.appearance?.mobileHull) {
     // Ring decks provide broad firing hemispheres without borrowing the
     // ship's diagonal sponson normals. Only an actual surface can host a gun.
     for(const radius of [.33,.32,.34]) for(let i=0;i<24;i++) for(const side of [1,-1]) {

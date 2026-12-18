@@ -18,7 +18,8 @@ const capitals = new Map<string, ShipEmpire>([
   ['grand_exchange', 'nebula'], ['mobile_capital', 'outerrim'],
 ])
 
-export function resolveStationAppearance(baseId: string, poi?: Poi): ShipAppearance {
+export function resolveStationAppearance(baseId: string, poi?: Poi, catalog?: ShipAppearance): ShipAppearance {
+  if (catalog?.mobileHull) return catalog
   // Rebuilds can put a new base at the same location as a historical battle.
   if (poi?.base_id && poi.base_id !== baseId) poi = undefined
   const gate = !!poi?.gate_to_system

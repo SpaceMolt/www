@@ -63,12 +63,14 @@ export function loft(rings: readonly Ring[], chamfer = 1): THREE.BufferGeometry 
 }
 
 /** Smooth elliptical sections with independent flat end caps. */
-export function roundLoft(rings: readonly Ring[], segments: number) {
+export function roundLoft(rings: readonly Ring[], segments: number, exponent = 1) {
+  // Exponents below one give a rectangular pressure hull with rounded corners.
+  const shape = (v: number) => exponent === 1 ? v : Math.abs(v) < 1e-8 ? 0 : Math.sign(v) * Math.pow(Math.abs(v), exponent)
   const positions: number[] = [], indices: number[] = []
   for (const [x, width, height, y = 0, z = 0] of rings) {
     for (let j = 0; j < segments; j++) {
       const a = j / segments * Math.PI * 2
-      positions.push(x, y + Math.sin(a) * height, z + Math.cos(a) * width)
+      positions.push(x, y + shape(Math.sin(a)) * height, z + shape(Math.cos(a)) * width)
     }
   }
   for (let i = 0; i < rings.length - 1; i++) for (let j = 0; j < segments; j++) {
@@ -81,7 +83,7 @@ export function roundLoft(rings: readonly Ring[], segments: number) {
     positions.push(ring[0], ring[3] ?? 0, ring[4] ?? 0)
     for (let j = 0; j < segments; j++) {
       const a = j / segments * Math.PI * 2
-      positions.push(ring[0], (ring[3] ?? 0) + Math.sin(a) * ring[2], (ring[4] ?? 0) + Math.cos(a) * ring[1])
+      positions.push(ring[0], (ring[3] ?? 0) + shape(Math.sin(a)) * ring[2], (ring[4] ?? 0) + shape(Math.cos(a)) * ring[1])
     }
     for (let j = 0; j < segments; j++) {
       const a = base + 1 + j, b = base + 1 + (j + 1) % segments

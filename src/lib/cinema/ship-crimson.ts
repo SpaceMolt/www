@@ -5,13 +5,23 @@ import type { SpecialHullContext, SpecialHullMaterial } from './ship-recipes'
 
 /** Crimson ships carry their mass aft. The forward ram, cargo truss or split
  * prow is structural. All weapons still come from the recorded fit. */
-export function buildCrimsonHull({ family }: ShipAppearance, c: SpecialHullContext): void {
+export function buildCrimsonHull({ family, design }: ShipAppearance, c: SpecialHullContext): void {
   const { add, engine, hero, rod, w, h } = c
   const light = family === 'fighter' || family === 'drone'
   const carrier = family === 'carrier'
   const cargo = family === 'industrial' || family === 'support'
   const box = (x: number, y: number, z: number, length: number, width: number, height: number, material: SpecialHullMaterial) =>
     add(new THREE.BoxGeometry(length, height, width), material, x, y, z)
+
+  const split = hero && (design === 'mace' || design === 'annihilator' || design === 'armageddon')
+  const broad = hero && design === 'broadaxe'
+  const narrow = hero && (design === 'crimson_devastator' || design === 'warmaul')
+  const rail = (start: THREE.Vector3, end: THREE.Vector3, radius: number, paint: SpecialHullMaterial = 'metal') => {
+    const delta = end.clone().sub(start), center = start.clone().lerp(end, .5)
+    const tube = new THREE.CylinderGeometry(radius,radius,delta.length(),6)
+    tube.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize()))
+    add(tube,paint,center.x,center.y,center.z)
+  }
 
   // The Pennon has a long, low forebody, tucked intakes and a raised canopy.
   if (family === 'scout') {
@@ -29,6 +39,21 @@ export function buildCrimsonHull({ family }: ShipAppearance, c: SpecialHullConte
       add(loft([[-.43, w*.24, h*.50], [-.26, w*.39, h*.58], [-.07, w*.32, h*.38], [.02, w*.17, h*.24]]), 'hull', 0, 0, z)
       box(.02, 0, z, .005, w*.27, h*.33, 'dark')
       if (hero) {
+        // Stepped intake trunk and the low cheek that continues toward the tip.
+        add(loft([[-.42,w*.15,h*.21,h*.26,side*w*.6],[-.29,w*.25,h*.23,h*.43,side*w*.77],
+          [-.105,w*.13,h*.12,h*.44,side*w*.76],[.015,w*.11,h*.06,h*.23,z]]),'armor')
+        add(loft([[-.05,w*.16,h*.21,0,side*w*.48],[.13,w*.12,h*.20,0,side*w*.39],
+          [.347,w*.061,h*.11,-h*.14,side*w*.29],[.47,w*.035,h*.063,-h*.226,side*w*.12]]),'hull')
+        for (const y of [-1,1]) {
+          const line = new THREE.Vector3(.137,y*h*.16,side*w*.44)
+          rail(new THREE.Vector3(-.031,y*h*.19,side*w*.52),line,.003)
+          rail(line,new THREE.Vector3(.343,-h*.14+y*h*.084,side*w*.31),.002)
+        }
+        for(let i=0;i<4;i++){
+          const plate=new THREE.BoxGeometry(.009,h*.42,.011)
+          plate.rotateZ(.45)
+          add(plate,'metal',-.31+i*.024,0,side*w*1.003)
+        }
         for (let i = -1; i <= 1; i++) box(.024, i*h*.093, z, .004, w*.25, .002, 'metal')
         add(armorPlateGeometry(.12, w*.23, .005), 'hull', -.28, h*.817, side*w*.53)
         for (let i = 0; i < 3; i++) box(-.311+i*.026, h*.86, side*w*.53, .012, w*.19, .004, 'metal')
@@ -50,6 +75,23 @@ export function buildCrimsonHull({ family }: ShipAppearance, c: SpecialHullConte
   box(-.114, roof*1.11, 0, .006, w*.39, h*.095, 'glass')
   if (hero) {
     add(armorPlateGeometry(.15, w*.64, .009), 'hull', -.26, roof*1.20+h*.16)
+    // The command visor sits between a stepped armored brow and a recessed
+    // sensor trench. Separate side cheeks slope down to the engine housings.
+    add(loft([[-.336,w*.37,.011,roof*1.32],[-.221,w*.41,.012,roof*1.34],
+      [-.136,w*.32,.008,roof*1.24],[-.093,w*.21,.005,roof*1.19]]),'hull')
+    for(let i=-2;i<=2;i++)box(-.11,roof*1.115,i*w*.078,.005,.003,h*.126,'metal')
+    for(const side of [-1,1]){
+      add(loft([[-.39,w*.085,h*.14,roof*.91,side*w*.44],[-.337,w*.143,h*.21,roof,side*w*.47],
+        [-.216,w*.153,h*.23,roof*.97,side*w*.49],[-.11,w*.093,h*.14,roof*.82,side*w*.35]]),'hull')
+      for(let i=0;i<4;i++){
+        const x=-.319+i*.024
+        box(x,roof*1.205,side*w*.465,.019,w*.153,h*.076,i%2?'metal':'armor')
+        box(x,roof*1.24,side*w*.463,.009,w*.112,.004,'dark')
+      }
+      // Bands follow the aft rake of the pressure bulkhead.
+      rail(new THREE.Vector3(-.47,h*.4,side*w*.34),new THREE.Vector3(-.401,h*.92,side*w*.31),.007,'hull')
+      for(let i=0;i<3;i++)box(-.481,h*(.07+i*.1),side*w*.346,.007,w*.089,.005,'glass')
+    }
     // Central exhaust grille between the two engine bells.
     box(-.479, 0, 0, .012, w*.60, h*.73, 'dark')
     for (let i = -2; i <= 2; i++) box(-.486, i*h*.124, 0, .006, w*.52, h*.058, 'metal')
@@ -59,15 +101,42 @@ export function buildCrimsonHull({ family }: ShipAppearance, c: SpecialHullConte
     }
   }
   for (const side of [-1, 1]) {
-    const z = side*w*(light ? .67 : .82)
-    const front = carrier ? -.256 : light ? .042 : -.127
-    const extent = w*(light ? .33 : .36)
+    const z = side*w*(broad ? .58 : light ? .67 : .82)
+    const front = carrier ? -.256 : broad ? .112 : light ? .042 : -.127
+    const extent = w*(broad ? .24 : light ? .33 : .36)
     const height = h*(light ? .74 : .82)
     add(loft([[-.465, extent*.72, height*.71], [-.38, extent, height],
       [front-.044, extent, height], [front, extent*.87, height*.86]]), 'hull', 0, 0, z)
     add(loft([[-.395, extent, height], [-.36, extent*1.04, height*1.05],
       [front-.083, extent*1.04, height*1.05], [front-.065, extent, height]]), 'armor', 0, 0, z)
     engine(-.485, 0, z, light ? .036 : .044)
+    if(hero){
+      const length=front+.351
+      // Splayed plated drive yokes with a dark groove between the overlapping
+      // shoes. Short cruciform collars continue the brows around the belly.
+      for(const x of [-.371,front-.073]){
+        add(loft([[x-.016,extent*1.05,height*1.06],[x-.01,extent*1.09,height*1.09],
+          [x+.008,extent*1.09,height*1.09],[x+.016,extent*1.05,height*1.06]]),'hull',0,0,z)
+        add(loft([[x-.003,extent*1.102,height*1.099],[x+.003,extent*1.102,height*1.099]]),'metal',0,0,z)
+      }
+      for(const up of [-1,1]){
+        const slope = new THREE.Euler(side*up*Math.atan2(height*.5,extent*.34),0,0)
+        add(armorPlateGeometry(length*.72,Math.hypot(height*.5,extent*.34),.009),'armor',
+          -.364+length*.39,up*height*.79,z+side*extent*.859,slope)
+        for(let i=0;i<3;i++){
+          add(new THREE.BoxGeometry(.007,.006,height*.34),'metal',-.353+length*(.32+i*.085),
+            up*height*.828,z+side*extent*.885,slope)
+        }
+      }
+      if(broad){
+        // Broadaxe carries outboard pods on a thick swept wing. The
+        // toothed feed strip crosses the entire wing root.
+        add(loft([[-.285,w*.11,h*.18,0,z],[-.151,w*.31,h*.39,0,side*w*.87],
+          [.013,w*.27,h*.23,0,side*w*.916],[.114,w*.06,h*.093,0,side*w*.96]]),'armor')
+        add(loft([[-.259,w*.067,h*.29],[-.207,w*.113,h*.48],[.058,w*.115,h*.45],[.117,w*.085,h*.32]]),'hull',0,0,side*w*1.13)
+        for(let i=0;i<11;i++)box(-.13,h*(1.12-.066*i),side*w*(.44+i*.066),.052,w*.072,.016,i%4?'metal':'dark')
+      }
+    }
     if (carrier) continue // The first hangar bulkhead closes the intake.
     // Double intake, with a metal divider and heat visible between the vanes.
     box(front, 0, z, .008, extent*1.19, height*1.29, 'dark')
@@ -89,7 +158,21 @@ export function buildCrimsonHull({ family }: ShipAppearance, c: SpecialHullConte
     }
   }
 
-  if (family === 'capital') {
+  if ((family === 'capital' && !narrow) || split) {
+    // Armageddon has a thick armored center. Annihilator has an open
+    // axial cradle with a dark recessed throat between independent rails.
+    if(design==='armageddon' && hero){
+      add(loft([[-.23,w*.41,h*.62],[.047,w*.48,h*.66],[.32,w*.33,h*.54],[.438,w*.22,h*.37]]),'hull')
+      for(const x of [.18,.248,.316])add(armorPlateGeometry(.058,w*.62,h*.12),'armor',x,h*(.75-x*.52))
+    }else if(design==='annihilator' && hero){
+      rod(.255,0,0,w*.167,.327,'dark')
+      for(const [x,r,len] of [[.213,.213,.089],[.282,.196,.036],[.378,.164,.027]]){
+        rod(x,0,0,w*r,len,'metal')
+        rod(x,0,0,w*(r+.006),len*.61,'armor')
+      }
+      rod(.419,0,0,w*.124,.004,'metal')
+      rod(.422,0,0,w*.107,.003,'dark')
+    }
     // Annihilator's deep central trench runs between two tiered jaw plates.
     add(loft([[-.19, w*.76, h*.59], [.04, w*.79, h*.62], [.15, w*.69, h*.49],
       [.23, w*.37, h*.33]]), 'armor')
@@ -109,6 +192,22 @@ export function buildCrimsonHull({ family }: ShipAppearance, c: SpecialHullConte
       add(loft([[.13, w*.095, h*.035, h*.68], [.33, w*.083, h*.032, h*.626],
         [.47, w*.05, h*.025, h*.51]]), 'armor', 0, 0, z*.775)
       if (hero) {
+        // Paired shoulder platforms, flanking the central slot.
+        for(const x of [-.021,.123]){
+          const perch=side*w*.823
+          add(armorPlateGeometry(.139,w*.37,h*.72),'hull',x,0,perch)
+          add(armorPlateGeometry(.135,w*.382,h*.19),'armor',x,h*.407,perch)
+          add(armorPlateGeometry(.109,w*.29,h*.086),'metal',x,h*.515,perch)
+          for(let j=0;j<4;j++)box(x-.04+j*.027,0,side*w*1.01,.016,.005,h*.27,'dark')
+        }
+        for(const up of [-1,1]){
+          rail(new THREE.Vector3(.144,up*h*.214,side*w*.238),
+            new THREE.Vector3(.45,up*h*.207,side*w*.352),.006)
+          for(let i=0;i<5;i++){
+            const x=.179+i*.054
+            box(x,up*h*.20,side*w*(.212+.34*(x-.15)),.015,.014,h*.22,'armor')
+          }
+        }
         for (const x of [.013, .038, .063]) box(x, h*.69+.005, z, .011, w*.29, .005, 'metal')
         for (let i = 0; i < 4; i++) {
           const x = .166+i*.045
@@ -135,9 +234,22 @@ export function buildCrimsonHull({ family }: ShipAppearance, c: SpecialHullConte
         box(x, -h*.57, z, .164, w*.54, h*.25, 'hull')
         box(x, h*.78, z, .104, w*.35, h*.09, 'armor')
         if (hero) {
+          // Fold-down launch apron, guides and a lighted overhead crane.
+          add(armorPlateGeometry(.121,w*.36,h*.071),'hull',x,-h*.599,side*w*1.155)
+          for(const flank of [-1,1]){
+            box(x+flank*.049,-h*.556,w*side*1.155,.006,w*.32,.004,'metal')
+            box(x+flank*.061,0,w*side*.954,.011,.012,h*.9,'metal')
+            for(let j=-1;j<=1;j++)box(x+flank*.057,j*h*.16,w*side*.966,.008,.016,.008,'glass')
+          }
+          for(let j=0;j<4;j++)box(x-.036+j*.024,h*.825,z,.014,w*.22,.005,'metal')
           box(x, -h*.10, side*w*.60, .108, .012, h*.56, 'metal')
           box(x, h*.34, side*w*1.042, .061, .007, h*.034, 'windows')
           box(x, -.10*h, side*w*.622, .089, .006, h*.39, 'glass')
+          for (let slot=0;slot<5;slot++) box(x-.038+slot*.019, -.10*h, side*w*.64, .009,.005,h*.37,'dark')
+          for (const flank of [-1,1]) {
+            box(x+flank*.052, -.06*h, side*w*.705, .006,w*.189,h*.53,'hull')
+            box(x+flank*.048, .12*h, side*w*.705, .003,w*.18,.005,'glass')
+          }
           box(x, -h*.442, side*w*.99, .099, w*.014, h*.024, 'glass')
           for (const edge of [-1, 1]) box(x+edge*.056, -h*.44, z, .006, w*.50, .005, 'metal')
         }
@@ -148,7 +260,7 @@ export function buildCrimsonHull({ family }: ShipAppearance, c: SpecialHullConte
   }
 
   // A narrow waist exposes the diagonal truss between the armored collars.
-  const beam = light ? w*.32 : cargo ? w*.65 : w*.54
+  const beam = light ? w*.32 : cargo ? w*.65 : narrow ? w*.46 : w*.54
   const depth = cargo ? h*.69 : h*.80
   const waist = cargo ? .19 : .12
   add(loft([[-.18, beam, depth*.84], [.26, beam, depth*.84], [.47, beam*.72, depth*.66]]), 'dark')
@@ -161,7 +273,7 @@ export function buildCrimsonHull({ family }: ShipAppearance, c: SpecialHullConte
     box(waist/2-.06, 0, z, waist+.12, .008, depth*.14, 'glass')
     for (const up of [-1, 1]) box(waist/2-.06, up*depth*.46, z, waist+.15, .012, .010, 'hull')
     // A flanking armored cheek on cruisers protects the forward collar.
-    if (family === 'warship') {
+    if (family === 'warship' && !narrow) {
       add(loft([[.047, w*.14, h*.36], [.093, w*.24, h*.50], [.176, w*.24, h*.50],
         [.202, w*.17, h*.36]]), 'hull', 0, 0, side*w*.65)
       add(armorPlateGeometry(.135, w*.47, h*.16), 'armor', .124, h*.51, side*w*.65)
@@ -171,6 +283,25 @@ export function buildCrimsonHull({ family }: ShipAppearance, c: SpecialHullConte
       }
     }
     if (hero) {
+      // Proud rails and ribbed bulkheads retain their edges from below.
+      if (side === 1 && (narrow || design === 'partisan')){
+        for(let i=0;i<4;i++){
+          const x=-.063+i*.044
+          add(loft([[x-.009,beam*1.064,depth*.905],[x+.009,beam*1.064,depth*.905]]),'metal')
+        }
+      }
+      for(const x of [-.118,waist]){
+        box(x,0,side*beam*1.137,.063,.009,depth*.531,'dark')
+        for(let i=0;i<3;i++)box(x-.019+i*.019,0,side*beam*1.18,.009,.006,depth*.395,'metal')
+      }
+      for(const up of [-1,1]){
+        add(armorPlateGeometry(.11,beam*.395,.009),'hull',.007,up*depth*.848,side*beam*.31)
+        for(let j=0;j<3;j++)box(-.028+j*.026,up*(depth*.848+.006),side*beam*.31,.011,beam*.268,.006,'metal')
+        for(let j=0;j<4;j++){
+          const x=.255+j*.051
+          box(x,up*depth*(.91-.85*(x-.25)),side*beam*.415,.046,beam*.283,.015,j===2?'armor':'hull')
+        }
+      }
       const count = cargo ? 5 : 3
       const pitch = (waist+.064)/count
       for (let i = 0; i < count; i++) {

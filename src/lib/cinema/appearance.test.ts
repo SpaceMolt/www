@@ -29,6 +29,7 @@ test('lineage follows multiple public conversions without depending on input ord
     { id: 'middle', class: 'Cruiser', faction: 'pirate', based_on: base.id }, base]
   const result = buildShipAppearances(ships)
   expect(result.last.hullEmpire).toBe('crimson')
+  expect(result.last.design).toBe(base.id)
   expect(result.last.family).toBe('carrier')
   expect(result).toEqual(buildShipAppearances([...ships].reverse()))
 })
@@ -61,7 +62,7 @@ test('construction identity is explicit on ordinary hulls without leaking catalo
   const source = { ...base, description: 'public description', lore: 'public lore', price: 100000, base_hull: 900 }
   const appearance = buildShipAppearances([source]).empire_carrier
   expect(appearance.hullEmpire).toBe('crimson')
-  expect(Object.keys(appearance).sort()).toEqual(['accent', 'beam', 'empire', 'family', 'height', 'hull', 'hullEmpire', 'length', 'tier'].sort())
+  expect(Object.keys(appearance).sort()).toEqual(['accent', 'beam', 'design', 'empire', 'family', 'height', 'hull', 'hullEmpire', 'length', 'tier'].sort())
 })
 
 test('Solarian slate and Nebula gold are large-surface identities', () => {

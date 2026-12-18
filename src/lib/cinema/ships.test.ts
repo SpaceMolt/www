@@ -251,7 +251,7 @@ describe('public appearance projection', () => {
     const result = buildShipAppearances(catalog)
     expect(result.test.family).toBe('warship')
     expect(result.test.empire).toBe('crimson')
-    expect(Object.keys(result.test).sort()).toEqual(['accent', 'beam', 'empire', 'family', 'height', 'hull', 'hullEmpire', 'length', 'tier'])
+    expect(Object.keys(result.test).sort()).toEqual(['accent', 'beam', 'design', 'empire', 'family', 'height', 'hull', 'hullEmpire', 'length', 'tier'])
     expect(catalog[0].lore).toBe('A long narrative')
   })
 

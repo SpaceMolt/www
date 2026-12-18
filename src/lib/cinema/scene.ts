@@ -247,7 +247,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const detailed = new Set(priority.slice(0, 28).map(s => s.id))
   let markingMilliseconds = 0
   const actors = film.ships.map((ship): Actor => {
-    const known = ship.kind==='station' ? resolveStationAppearance(ship.playerId, film.poi) : appearances[ship.shipClass]
+    const known = ship.kind==='station' ? resolveStationAppearance(ship.playerId, film.poi, appearances[ship.shipClass]) : appearances[ship.shipClass]
     const appearance = ['station', 'creature', 'drone'].includes(ship.kind) ? { ...(known ?? resolveAppearance(ship.shipClass)), family: ship.kind as ShipAppearance['family'] } : known ?? resolveAppearance(ship.shipClass)
     if (ship.kind === 'creature') {
       appearance.body = archetypeForShip('creature', undefined, undefined, 1, ship.name)
@@ -264,16 +264,19 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     let contactBounds: THREE.Box3 | undefined
     if (model) {
       const points: THREE.Vector3[] = []
+      const bounds = new THREE.Box3(), vertex = new THREE.Vector3()
       model.traverse(object => {
         if (!(object instanceof THREE.Mesh) || !['hull', 'armor', 'dark', 'metal'].includes(object.name)) return
         const vertices = object.geometry.getAttribute('position'), mounts = object.geometry.getAttribute('cinemaMount')
         for (let i = 0; i < vertices.count; i++) {
           if (mounts && mounts.getX(i) >= 0) continue
-          points.push(new THREE.Vector3().fromBufferAttribute(vertices, i).multiplyScalar(size))
+          vertex.fromBufferAttribute(vertices, i).multiplyScalar(size)
+          bounds.expandByPoint(vertex)
+          if (boardingParticipants.size) points.push(vertex.clone())
         }
       })
-      if (points.length) {
-        contactBounds = new THREE.Box3().setFromPoints(points)
+      if (!bounds.isEmpty()) {
+        contactBounds = bounds
         if (boardingParticipants.size) contactHull = createHullContactProfile(points, boardingParticipants.has(ship.id))
       }
     }
@@ -326,7 +329,10 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const cueMount = new Map<string, number>(), suppressedGuns = new Set<string>()
   // Distant actors remain real participants, rendered with a bounded number of draw calls.
   const distantGroups = new Map<string,{mesh:THREE.InstancedMesh;count:number}>()
-  const distantKey = (actor: Actor) => `${actor.appearance.empire}:${actor.appearance.hullEmpire}:${actor.appearance.family}:${actor.appearance.gateOnline ?? actor.appearance.recipe ?? actor.appearance.body ?? 'standard'}`
+  const distantKey = ({ appearance: a }: Actor) => {
+    const shape = a.gateOnline ?? a.recipe ?? a.body ?? a.mobileHull ?? (a.hullEmpire === 'neutral' ? a.design : undefined)
+    return `${a.empire}:${a.hullEmpire}:${a.family}:${shape ?? 'standard'}`
+  }
   for (const key of new Set(actors.filter(actor=>!actor.model).map(distantKey))) {
     const members = actors.filter(actor=>!actor.model && distantKey(actor)===key)
     const example = members[0]

@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { ShipAppearance } from './appearance'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { loft } from './ship-plates'
+import { buildIndependentHull, independentHulls } from './ship-independent'
 import { buildEmpireHull } from './ship-empires'
 import { buildJumpGate } from './jump-gate'
 import { buildStationHull } from './ship-stations'
@@ -86,6 +87,7 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
   const pirate = appearance.empire === 'pirate'
   let rng = seed | 0
   const random = () => { rng = (Math.imul(rng, 1664525) + 1013904223) | 0; return (rng >>> 0) / 4294967296 }
+  const independent = empire === 'neutral' && family !== 'drone' && appearance.design ? independentHulls.get(appearance.design) : undefined
   const hullColor = new THREE.Color(appearance.hull)
   const materialIdentity = {
     solarian: { structure: 0x465769, armor: 0x63768a, metal: 0x91a0aa, livery: 0xbda779, roughness: .42 },
@@ -96,6 +98,11 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     pirate: { structure: 0x25282b, armor: 0x633c31, metal: 0xb06a35, livery: 0xa12620, roughness: .78 },
     neutral: { structure: appearance.hull, armor: hullColor.clone().multiplyScalar(1.24).getHex(), metal: 0x98a1ab, livery: accent, roughness: .43 },
   }[empire]
+  if (independent) {
+    materialIdentity.structure = independent[2]
+    materialIdentity.armor = independent[3]
+    materialIdentity.livery = independent[4]
+  }
   if (appearance.gateOnline !== undefined) materialIdentity.livery = 0xc88751
   if (appearance.recipe === 'apotheosis') {
     materialIdentity.structure = 0x432734
@@ -103,6 +110,21 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     materialIdentity.metal = 0xb87f51
   }
   if (appearance.recipe === 'comet') { materialIdentity.structure=0xc6c8b8; materialIdentity.armor=0xe0ddc7; materialIdentity.metal=0xbca363 }
+  if (hero && appearance.design === 'tariff') {
+    materialIdentity.armor = 0xe5daba
+    materialIdentity.structure = 0x3c614f
+    materialIdentity.livery = 0x17514a
+  }
+  if (appearance.recipe === 'liquidity_event') {
+    materialIdentity.structure=0x13524d
+    materialIdentity.armor=0x217971
+    materialIdentity.metal=0xd1c5a6
+  }
+  if (appearance.recipe === 'shard') {
+    materialIdentity.structure=0x57282a
+    materialIdentity.armor=0x9b2925
+    materialIdentity.livery=0xbf4030
+  }
   if (appearance.recipe === 'midas') { materialIdentity.structure=0x7b6539; materialIdentity.armor=0xc5ac70; materialIdentity.metal=0xd0b77b }
   const materials: Record<MaterialName, THREE.MeshStandardMaterial> = {
     hull: new THREE.MeshStandardMaterial({ color: materialIdentity.structure, metalness: .62, roughness: materialIdentity.roughness }),
@@ -113,7 +135,36 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     glass: new THREE.MeshStandardMaterial({ color: 0x071f31, metalness: .88, roughness: .12, emissive: accent, emissiveIntensity: .4 }),
     windows: new THREE.MeshStandardMaterial({ color: 0xd8f2ff, emissive: accent, emissiveIntensity: 3.2, toneMapped: false }),
   }
+  if (hero && appearance.design === 'tariff') {
+    materials.windows.emissive.setHex(0x14caff)
+    materials.windows.emissiveIntensity = 1.7
+  }
+  if (independent && appearance.design !== 'magnate') materials.windows.emissive.setHex(0xffac54)
   if (appearance.gateOnline) materials.glass.color.setHex(accent)
+  // The canopy has a cold sky reflection and a narrow line of sunlight.
+  // Keep the body paint, cabin lights and engine exhaust independent.
+  if (hero && empire !== 'voidborn' && family !== 'station' && family !== 'creature' && family !== 'repeater') {
+    const glass = materials.glass
+    glass.color.setHex(0x17334b)
+    glass.emissive.setHex(empire === 'crimson' && family === 'carrier' ? 0xff7b1a : 0x66acd4)
+    glass.emissiveIntensity = empire === 'crimson' && family === 'carrier' ? .72 : .08
+    glass.customProgramCacheKey = () => 'cinema-canopy'
+    glass.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        vec3 V = normalize(vViewPosition);
+        vec3 skyRay = inverseTransformDirection(reflect(-V,normal), viewMatrix);
+        float altitude = skyRay.y + .18*skyRay.z;
+        float edge = 1.-abs(dot(normal,V));
+        vec3 reflection = vec3(.08,.21,.34)*smoothstep(-.08,.14,altitude)
+          + vec3(.5,.78,1.)*exp(-abs(altitude)*31.);
+        outgoingLight += reflection*(.46+edge) + vec3(.14,.34,.47)*edge*edge;
+        #include <opaque_fragment>`)
+    }
+  }
+  if (appearance.recipe === 'liquidity_event' || appearance.recipe === 'midas' || appearance.recipe === 'comet' || appearance.recipe === 'concordia') {
+    materials.windows.emissive.setHex(0xffb967)
+    materials.windows.emissiveIntensity = 1.75
+  }
   if (pirate) {
     for (const key of ['hull','armor'] as const) {
       materials[key].color.lerp(new THREE.Color(0x53483e), .22)
@@ -242,7 +293,7 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     } else rod(x - .02, y, z, radius, .025, 'dark')
     if (hero && empire !== 'voidborn' && !salvagePaint && radius >= .014) {
       // Segmented cooling vanes and a rolled lip catch side light during turns.
-      const lip = new THREE.LatheGeometry([[.81,-.11],[.94,-.13],[1.08,-.02],[1.11,.18]]
+      const lip = new THREE.LatheGeometry([[.81,-.11],[.94,-.13],[1.08,-.02],[1.15,.18],[1.05,.49]]
         .map(([r,d]) => new THREE.Vector2(radius*r,radius*d)), 20)
       add(lip.rotateZ(-Math.PI/2), 'metal', x-.034, y, z)
       for (let i=0; i<10; i++) {
@@ -294,15 +345,20 @@ diffuseColor.a *= engineTail * engineFilament;`)
     group.add(plume)
   }
 
-  const h = height / 2, w = width / 2
+  const h = independent?.[1] ?? height / 2, w = independent?.[0] ?? width / 2
   const context = { add, slab, rounded, rod, engine, hero, h, w }
   const fitHardware = () => {
     const detailSurfaces = [...batches.entries()].filter(([key])=>key==='hull'||key==='armor'||key==='metal').flatMap(([,pieces])=>pieces)
     // Seat mounts on the actual hull surface, including named exceptions and grown hulls.
     const surfaces = [...batches.entries()].filter(([key])=>['hull','armor','dark','metal'].includes(key)).flatMap(([,pieces])=>pieces)
+    // The same rigid parts get queried for every mount and accessory. Skip
+    // complete parts before intersecting their triangles, including bevels.
+    for (const geometry of surfaces) if (!geometry.boundingBox) geometry.computeBoundingBox()
     const deckAt = (x:number,z:number) => {
       let top = -Infinity
       for(const geometry of surfaces) {
+        const box = geometry.boundingBox!
+        if (x < box.min.x-1e-5 || x > box.max.x+1e-5 || z < box.min.z-1e-5 || z > box.max.z+1e-5 || top >= box.max.y) continue
         const p=geometry.getAttribute('position')
         for(let i=0;i<p.count;i+=3) {
           const ax=p.getX(i),az=p.getZ(i),bx=p.getX(i+1),bz=p.getZ(i+1),cx=p.getX(i+2),cz=p.getZ(i+2)
@@ -321,6 +377,7 @@ diffuseColor.a *= engineTail * engineFilament;`)
       surfaceRay.direction.copy(outward).negate()
       let nearest=Infinity, result:THREE.Vector3|undefined
       for(const geometry of surfaces) {
+        if (!surfaceRay.intersectsBox(geometry.boundingBox!)) continue
         const position=geometry.getAttribute('position')
         for(let i=0;i<position.count;i+=3) {
           a.fromBufferAttribute(position,i);b.fromBufferAttribute(position,i+1);c.fromBufferAttribute(position,i+2)
@@ -347,7 +404,16 @@ diffuseColor.a *= engineTail * engineFilament;`)
 
   if (family === 'station') {
     if (appearance.gateOnline !== undefined) buildJumpGate(appearance.gateOnline, context)
-    else buildStationHull(appearance, context)
+    else if (appearance.mobileHull) {
+      // Parked drives have real nozzles, but no animated exhaust.
+      buildEmpireHull({ ...appearance, family: appearance.mobileHull }, {
+        ...context,
+        engine(x,y,z,r) {
+          rod(x+.024,y,z,r*1.45,.095,'metal')
+          rod(x-.023,y,z,r*1.11,.012,'dark')
+        },
+      })
+    } else buildStationHull(appearance, context)
     fitHardware()
   } else if (family === 'creature') {
     group.userData.swim = { value: 0 }
@@ -356,8 +422,8 @@ diffuseColor.a *= engineTail * engineFilament;`)
     buildRepeaterBody(appearance.body, seed, context, materials)
   } else {
     const small = family === 'fighter' || family === 'scout' || family === 'drone'
-    const bespoke = buildSpecialHull(appearance.recipe, context) || buildEmpireHull(appearance, context)
-    if (!bespoke) {
+    if (independent && appearance.design) buildIndependentHull(appearance.design, context)
+    else if (!buildSpecialHull(appearance.recipe, context) && !buildEmpireHull(appearance, context)) {
     const nose = small ? .51 : .49
     add(loft([
       [-.49, w * .57, h * .55], [-.38, w * .9, h * .82],
