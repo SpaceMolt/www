@@ -1,8 +1,21 @@
-import { expect, test } from 'bun:test'
-import { BoxGeometry, Group, Mesh, Raycaster, Vector3 } from 'three'
+import { afterEach, expect, test } from 'bun:test'
+import { BoxGeometry, Group, type Material, Mesh, Raycaster, Vector3 } from 'three'
 import { resolveAppearance } from './appearance'
 import { createShip } from './ships'
 import { indexSkin, weaponContact } from './weapon-contact'
+
+const fixtures: Group[] = []
+afterEach(() => {
+  const materials = new Set<Material>()
+  for (const group of fixtures.splice(0)) group.traverse(mesh => {
+    if (!(mesh instanceof Mesh)) return
+    mesh.geometry.dispose()
+    if (mesh.customDepthMaterial) materials.add(mesh.customDepthMaterial)
+    if (mesh.customDistanceMaterial) materials.add(mesh.customDistanceMaterial)
+    for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) materials.add(material)
+  })
+  for (const material of materials) material.dispose()
+})
 
 const scale = new Vector3(.63,.32,.46)
 test('shield contact is on the incoming side of a nonuniform field', () => {
@@ -36,6 +49,7 @@ test('penetration stops at the nearest skin and ignores markings and gun mounts'
 
 test('a horizontal broadside finds the Sliver even above its thin deck', () => {
   const model = createShip(resolveAppearance('sliver'), 5)
+  fixtures.push(model)
   const { armor, shell, axis } = weaponContact(new Vector3(0,0,1), indexSkin(model), scale, true)
   expect(Math.abs(armor.y)).toBeLessThanOrEqual(.045001)
   expect(Math.abs(armor.z)).toBeLessThanOrEqual(.100001)
@@ -59,6 +73,7 @@ test('a shot aimed through an opening lands on solid structure', () => {
 
 test('indexed station hits match a full raycast across multiple hull sections', () => {
   const station = createShip(resolveAppearance('station','solarian',5,'',5,'station'), 17, 'hero')
+  fixtures.push(station)
   const skin = indexSkin(station)
   const surfaces = station.children.filter(child => ['hull','armor','metal','dark'].includes(child.name))
   const start = new Vector3(0,.06,0)
