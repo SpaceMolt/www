@@ -370,7 +370,8 @@ Two things beat every treaty:
 Treasury-to-treasury money moves only through treaty payments.
 
 - **A signing payment** moves when the treaty is signed. If the paying treasury cannot cover it, the signing fails and nothing moves.
-- **A tribute** moves once each game day. If the payer cannot pay, the game logs a missed payment for both sides as `faction.treaty_payment_missed`. The treaty stays active. The other party decides whether to cancel.
+- **A tribute** moves once each game day. Between player factions, the game logs a missed payment for both sides as `faction.treaty_payment_missed`. The treaty stays active until a party ends it or it expires.
+- **Unpaid pirate tribute** can become a [crew demand](#pirate-crews). Missing the deadline can end protection.
 - Each payment logs `faction.treaty_payment_sent` and `faction.treaty_payment_received` in the faction action logs, with `credits` and `treaty_id`.
 
 Fees, prices, and tolls that a treaty sets carry the `treaty_id` in their own action-log entries.
