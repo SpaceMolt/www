@@ -60,3 +60,18 @@ export function getWeaponColor(family: CinemaWeaponFamily, damageType = ''): num
     default: return colors[family]
   }
 }
+
+export const minePulse = 12
+export const railRelease = .5
+export const opticalPulse = { laser: 17, beam: 8 }
+export const opticalFade = { laser: .16, beam: .32 }
+export const isRotary = (name?: string) => /rotary|gauss/i.test(name ?? '')
+
+/** Muzzle timing, in film seconds. The rounds in a missile fan converge at one impact. */
+export function weaponSalvo(family: CinemaWeaponFamily, name: string | undefined, travel: number, reduced: boolean) {
+  if (family === 'missile') return { count: reduced ? 1 : 3, spacing: .065 * travel }
+  const rotary = isRotary(name)
+  if (family !== 'autocannon' && !(family === 'plasma' && rotary)) return undefined
+  const count = reduced ? 2 : rotary ? 10 : 5
+  return { count, spacing: Math.min(.54 * travel, .38) / (count - 1) }
+}

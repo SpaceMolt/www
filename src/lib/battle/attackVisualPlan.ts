@@ -16,7 +16,7 @@ function cascadingAttackKind(attack: AttackLogEntry): string {
   if (attack.secondary_kind === 'aoe' || attack.secondary_kind === 'chain' || attack.secondary_kind === 'ammo_splash') {
     return attack.secondary_kind
   }
-  return attack.splash ? 'ammo_splash' : ''
+  return attack.splash && attack.secondary_kind !== 'retaliation' ? 'ammo_splash' : ''
 }
 
 /**

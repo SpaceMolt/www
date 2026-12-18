@@ -28,13 +28,22 @@ function crystalDetail(material: THREE.MeshStandardMaterial, beam: number, heigh
   // Three folds emissiveIntensity into the emissive uniform. Normalize against
   // this material's active value so scene cloak/capture/KO changes affect veins.
   const activeEmission = Math.max(new THREE.Vector3(material.emissive.r, material.emissive.g, material.emissive.b).length() * material.emissiveIntensity, 1e-8).toFixed(8)
-  material.customProgramCacheKey = () => `cinema-grown-crystal-v6-${activeEmission}-${beam}-${height}`
+  material.customProgramCacheKey = () => `cinema-grown-crystal-v7-${activeEmission}-${beam}-${height}`
   material.onBeforeCompile = shader => {
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCinemaCrystal;')
-    shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCinemaCrystal=position;')
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCinemaCrystal, vInnerCrystal;')
+    // Project one shallow layer inside the crystal. It shifts behind the
+    // surface as the camera moves, without sampling a second scene render.
+    shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+vCinemaCrystal = position;
+vec3 incident = normalize(mvPosition.xyz * mat3(modelViewMatrix));
+vInnerCrystal = position + refract(incident, normalize(normal), .68) * ${(height * .13).toFixed(6)};`)
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vCinemaCrystal;
-float mineralHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+varying vec3 vCinemaCrystal, vInnerCrystal;
+float mineralHash(vec3 p) {
+  p = fract(p * vec3(.1031, .1030, .0973));
+  p += dot(p, p.yzx + 33.33);
+  return fract((p.x + p.y) * p.z);
+}
 float mineralNoise(vec3 p) {
   vec3 cell = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
@@ -61,13 +70,22 @@ float mineralAA = max(fwidth(mineralField), 0.003);
 // Compensate the widening filter footprint and fade unresolved veins rather
 // than making the fine network increasingly luminous in distant views.
 float mineralCoverage = 0.009 / (0.006 + mineralAA) * (1.0 - smoothstep(0.02, 0.08, mineralAA));
-float crystalVein = (1.0 - smoothstep(0.006, 0.006 + mineralAA, mineralSeam)) * (0.68 + mineralGrain * 0.32) * mineralCoverage;
-diffuseColor.rgb *= mix(vec3(.25,.47,.67), vec3(1.75,1.24,1.48), smoothstep(.25,.78,mineralGrain));
+float crystalVein = (1.0 - smoothstep(0., .009 + mineralAA, mineralSeam)) * (.26 + mineralGrain) * mineralCoverage;
+diffuseColor.rgb *= mix(vec3(.06,.08,.115), vec3(1.04,.60,.77), smoothstep(.25,.78,mineralGrain));
 float glancing = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
-diffuseColor.rgb += vec3(.015,.17,.21) * glancing * glancing;
-diffuseColor.rgb += vec3(0.014, 0.048, 0.065) * crystalVein;`)
+float rim = glancing * glancing;
+// The embedded filaments show through clear bands between darker inclusions.
+float inner = mineralNoise(vInnerCrystal * vec3(18., 82., 76.) + 3.1 + mineralGrain * 1.5);
+float band = abs(inner - .54);
+float spread = fwidth(inner);
+float filament = .035 / (.035 + spread) * exp(-band * 30.);
+float clearBand = smoothstep(.3,.8,mineralGrain);
+diffuseColor.a *= .87 + .13 * rim - .25 * clearBand;
+vec3 innerLight = vec3(.36,.09,.78) * (filament + .055 * clearBand) * (.32 + .8 * clearBand)
+                + vec3(.105,.19,.50) * rim * (.14 + clearBand)
+                + vec3(.01,.18,.32) * exp(-mineralSeam * 34.) * mineralCoverage;`)
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance += vec3(0.045, 0.44, 0.72) * crystalVein * min(1.0, length(emissive) / ${activeEmission});`)
+totalEmissiveRadiance += (vec3(.065, 1.58, 2.72) * crystalVein + innerLight) * min(1.0, length(emissive) / ${activeEmission});`)
   }
 }
 
@@ -85,13 +103,14 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
   const { family, beam: width, height, accent } = appearance
   const empire = appearance.hullEmpire ?? appearance.empire
   const pirate = appearance.empire === 'pirate'
+  const pirateCrystal = pirate && empire === 'voidborn'
   let rng = seed | 0
   const random = () => { rng = (Math.imul(rng, 1664525) + 1013904223) | 0; return (rng >>> 0) / 4294967296 }
   const independent = empire === 'neutral' && family !== 'drone' && appearance.design ? independentHulls.get(appearance.design) : undefined
   const hullColor = new THREE.Color(appearance.hull)
   const materialIdentity = {
     solarian: { structure: 0x465769, armor: 0x63768a, metal: 0x91a0aa, livery: 0xbda779, roughness: .42 },
-    voidborn: { structure: 0x211937, armor: 0x705593, metal: 0x655d7c, livery: 0x514360, roughness: .43 },
+    voidborn: { structure: appearance.hull, armor: 0x743fb0, metal: 0x6e7bc4, livery: 0xb45cff, roughness: .43 },
     crimson: { structure: 0x343236, armor: 0x69383a, metal: 0x646268, livery: 0x401f24, roughness: .62 },
     nebula: { structure: 0x655635, armor: 0xc2ab70, metal: 0x9c844f, livery: 0x294c3a, roughness: .31 },
     outerrim: { structure: 0x586264, armor: 0xa69170, metal: 0x835a3e, livery: 0x526d69, roughness: .75 },
@@ -104,11 +123,6 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     materialIdentity.livery = independent[4]
   }
   if (appearance.gateOnline !== undefined) materialIdentity.livery = 0xc88751
-  if (appearance.recipe === 'apotheosis') {
-    materialIdentity.structure = 0x432734
-    materialIdentity.armor = 0x9b5339
-    materialIdentity.metal = 0xb87f51
-  }
   if (appearance.recipe === 'comet') { materialIdentity.structure=0xc6c8b8; materialIdentity.armor=0xe0ddc7; materialIdentity.metal=0xbca363 }
   if (hero && appearance.design === 'tariff') {
     materialIdentity.armor = 0xe5daba
@@ -165,19 +179,24 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     materials.windows.emissive.setHex(0xffb967)
     materials.windows.emissiveIntensity = 1.75
   }
-  if (pirate) {
+  if (pirateCrystal) {
+    // Pirate repairs sit on top of the original crystal in one opaque batch.
+    materials.accent.setValues({ color: 0xffffff, roughness: .7, metalness: .5, vertexColors: true })
+    if (hero) applyShipSurface(materials.accent, { kind: 'accent', empire: 'pirate', pirate, seed, density: 1.5, worldSize })
+  } else if (pirate) {
     for (const key of ['hull','armor'] as const) {
       materials[key].color.lerp(new THREE.Color(0x53483e), .22)
       materials[key].roughness = .76
     }
     materials.metal.color.setHex(0x87664b)
   }
-  if (pirate || empire === 'outerrim') {
+  const salvage = !pirateCrystal && (pirate || empire === 'outerrim')
+  if (salvage) {
     materials.glass.color.setHex(0x192a2b)
     materials.glass.emissiveIntensity = .035
     materials.glass.roughness = .32
   }
-  const salvagePaint = pirate || empire === 'outerrim'
+  const salvagePaint = salvage
     ? { hull: materials.hull.color.clone(), armor: materials.armor.color.clone() } : undefined
   if(salvagePaint) for(const key of ['hull','armor'] as const) {
     materials[key].color.setHex(0xffffff)
@@ -185,12 +204,15 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
   }
   if (empire === 'voidborn' && family !== 'creature') {
     for (const key of ['hull', 'armor'] as const) {
-      materials[key].metalness = .36
-      materials[key].emissive.setHex(0x244452)
-      materials[key].emissiveIntensity = .012
+      materials[key].metalness = .18
+      materials[key].roughness = .34
+      // Keep depth writes so the overlapping ribs still hide distant effects.
+      materials[key].transparent = true
+      materials[key].emissive.setHex(0xb45cff)
+      materials[key].emissiveIntensity = key === 'hull' ? .009 : .023
     }
     materials.glass.color.setHex(0x2c566f)
-    materials.glass.emissive.setHex(0x207388)
+    materials.glass.emissive.setHex(0x279abb)
     materials.glass.emissiveIntensity = .32
     materials.glass.roughness = .23
     materials.glass.metalness = .3
@@ -212,6 +234,11 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
   group.userData.wreckSurface={empire,pirate,seed,worldSize,density:family==='station'?3:family==='fighter'||family==='scout'||family==='drone'?.75:1.5}
   const batches = new Map<MaterialName, THREE.BufferGeometry[]>()
   const add = (geometry: THREE.BufferGeometry, material: MaterialName, x = 0, y = 0, z = 0, rotation?: THREE.Euler) => {
+    // Keep moving gun mounts solid when the surrounding crystal transmits light.
+    if (weaponIndex >= 0 && empire === 'voidborn') {
+      if (material === 'armor') material = 'metal'
+      else if (material === 'hull') material = 'dark'
+    }
     if (material === 'windows' && hero && family !== 'station' && family !== 'carrier' && empire !== 'voidborn' && family !== 'creature') geometry = calibrateCrewWindows(geometry, worldSize)
     if (rotation) geometry.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(rotation))
     geometry.translate(x, y, z)
@@ -227,6 +254,7 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     let flat = geometry
     if (geometry.index) { flat = geometry.toNonIndexed(); geometry.dispose() }
     for (const key of Object.keys(flat.attributes)) if (key !== 'position' && key !== 'normal') flat.deleteAttribute(key)
+    if (pirateCrystal && material === 'accent') colorSalvagePart(flat, new THREE.Color(geometry.userData.scrapTint ?? 0x964732), seed, false)
     if(salvagePaint&&(material==='hull'||material==='armor')) colorSalvagePart(flat,salvagePaint[material],seed,weaponIndex<0)
     tagWeaponGeometry(flat,weaponIndex,weaponIndex>=0?rig.mounts[weaponIndex].pivot:undefined,weaponElevates)
     // Preserve actual construction boundaries through material batching. Wrecks
@@ -568,7 +596,7 @@ diffuseColor.a *= engineTail * engineFilament;`)
     }
     } // default empire / role assembly
     const { deckAt, detailSurfaces } = fitHardware()
-    if (pirate || empire === 'outerrim') {
+    if (salvage) {
       // Donor panels sit on supported deck areas, with a dark gasket and a
       // contrasting retaining strip. Fewer, larger repairs tell a clearer
       // construction story than scattered blocks on arbitrary hull slopes.
@@ -595,10 +623,13 @@ diffuseColor.a *= engineTail * engineFilament;`)
         geometry.computeBoundingBox();return geometry.boundingBox!.clone()
       })
     group.userData.scaleDetails = addShipScaleDetails({surfaces:detailSurfaces,worldSize,family,empire,seed,hero,
-      exclusions:detailExclusions,add:(geometry,material)=>add(geometry,material)})
+      exclusions:detailExclusions,add:(geometry,material)=>add(geometry,empire === 'voidborn' && material === 'hull' ? 'metal' : material)})
   }
 
-  if (pirate || empire === 'outerrim') applyEngineHeat(['hull', 'armor', 'dark', 'metal'].map(key => materials[key as MaterialName]), engineHeatCenters)
+  if (pirate || empire === 'outerrim') {
+    const heated: MaterialName[] = pirateCrystal ? ['dark', 'metal'] : ['hull', 'armor', 'dark', 'metal']
+    applyEngineHeat(heated.map(key => materials[key]), engineHeatCenters)
+  }
   const shadows=rig.mounts.length?createWeaponShadowMaterials(rig):undefined
   if(hero&&rig.mounts.length) bindWeaponHullClearance(rig,[...batches.entries()].filter(([key])=>['hull','armor','dark','metal'].includes(key)).flatMap(([,geometries])=>geometries))
   for (const [key, geometries] of batches) {
@@ -608,6 +639,8 @@ diffuseColor.a *= engineTail * engineFilament;`)
       if(rig.mounts.length) applyWeaponRig(materials[key],rig)
       const mesh = new THREE.Mesh(merged, materials[key])
       if(shadows) { mesh.customDepthMaterial=shadows.depth;mesh.customDistanceMaterial=shadows.distance;mesh.frustumCulled=false }
+      // Keep the inner crystal behind the armor as their mesh centers cross in camera space.
+      if (key === 'hull' && materials[key].transparent) mesh.renderOrder = -1
       mesh.name = key
       mesh.castShadow = true
       mesh.receiveShadow = true

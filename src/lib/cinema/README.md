@@ -207,9 +207,14 @@ prove an effect occurred. Unknown remote repair sources never acquire invented
 beams. These are short cinematic accents, not representations of mechanical
 status durations or exact hardpoint positions.
 
-`audio.ts` plays sound effects from SpaceMolt: Adventures. The MP3 files are in
-`public/cinema/sfx/`. Each weapon family, hit and event maps to one game sound in
-`cueSound()`. Each screening also plays one random combat track from the game.
+`weaponAudio.ts` synthesizes a distinct sound for each weapon family. The
+player caches short mono buffers and mixes a salvo into one voice using
+the same launch intervals as the animation. Laser and beam loops follow
+the light pulses and fade with the visible ray. Coil pitch rises until
+the railgun releases. A seek resumes held tones without replaying attacks.
+
+`audio.ts` layers recordings from SpaceMolt: Adventures over these sounds.
+The MP3 files are in `public/cinema/sfx/`. Each screening also plays one random combat track from the game.
 The tracks are on `assets.spacemolt.com/cinema/music/`. The asset host sends no
 CORS headers, so the music plays through an `<audio>` element, not Web Audio.
 The player creates or resumes its context from the Play gesture. It limits the

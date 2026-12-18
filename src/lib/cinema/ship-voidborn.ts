@@ -7,7 +7,7 @@ import type { SpecialHullContext, SpecialHullMaterial } from './ship-recipes'
 // and half-beam. A second, thinner growth can follow either lip of the branch.
 type Branch = [x:number, y:number, z:number, radius:number][]
 
-export function buildVoidbornHull({ family, recipe, design }: ShipAppearance, c: SpecialHullContext) {
+export function buildVoidbornHull({ family, recipe, design, empire }: ShipAppearance, c: SpecialHullContext) {
   const { add, engine, hero, w, h } = c
   const apotheosis = recipe === 'apotheosis'
   const shrouded = hero && design === 'silent_tide'
@@ -176,4 +176,79 @@ export function buildVoidbornHull({ family, recipe, design }: ShipAppearance, c:
   }
   add(roundLoft([[-.31,h*.1,h*.06,h],[-.12,h*.58,h*.40,h*1.13],
     [.02,h*.38,h*.28,h*.98],[.18,.006,.008,h*.64]],hero ? 12 : 8),'glass')
+  if (empire === 'pirate') addPirateRig(c, design === 'voidborn_singularity')
+}
+
+// A pirate yard can clamp steel onto a living hull, but can't regrow it.
+// Lay out the scrap in the plane of the outboard bracket on each flank.
+function addPirateRig({ add, w, hero }: SpecialHullContext, emitters: boolean) {
+  const iron = 0x676462, rust = 0x934931, copper = 0xaf562d, red = 0x9d3027, soot = 0x29292c, bone = 0xe1d4af
+  for (const side of [-1, 1]) {
+    const z = w * (emitters && hero ? 1.54 : .95)
+    const mount = (geometry: THREE.BufferGeometry, tint: number, x: number, y: number, depth: number) => {
+      geometry.userData.scrapTint = tint
+      geometry.translate(x,y,depth).rotateX(-.59)
+      if (side < 0) geometry.rotateY(Math.PI)
+      add(geometry, 'accent', -.02, emitters ? .056 : .033, side*z)
+    }
+    // Two embedded feet and a steel backing plate. Keep the central gap open.
+    const length = emitters ? .26 : .16
+    for (const end of [-1,1]) mount(new THREE.BoxGeometry(.033,.085,.16), soot, end*length*.38,0,-.054)
+    mount(new THREE.BoxGeometry(length,.107,.033), iron,0,0,.025)
+    if (emitters) {
+      mount(new THREE.BoxGeometry(.186,.089,.012),red,.032,-.009,.049)
+      if (!hero) continue
+      // Salvaged emitters have different diameters and share a copper bus.
+      for (let i=0;i<3;i++) {
+        const x = -.099 + i*.079, r = i===1 ? .026 : .021
+        mount(new THREE.CylinderGeometry(r,r,.074,10).rotateZ(Math.PI/2),soot,x,.07,.038)
+        for (let row=-2;row<=2;row++) {
+          mount(new THREE.CylinderGeometry(r+.003,r+.003,.008,10).rotateZ(Math.PI/2),i===2 ? iron : copper,x+row*.013,.07,.038)
+        }
+      }
+      const dish = new THREE.LatheGeometry([[.054,.019],[.03,.004],[0,0],[0,-.006],[.03,0],[.054,.014],[.054,.019]]
+        .map(([r,y])=>new THREE.Vector2(r,y)),16)
+      mount(new THREE.CylinderGeometry(.011,.019,.078,8),soot,-.093,.066,.059)
+      mount(dish.rotateX(.88).rotateY(side*.4),iron,-.093,.102,.059)
+      mount(new THREE.CylinderGeometry(.004,.005,.055,6).rotateX(.88).rotateY(side*.4),rust,-.085,.117,.076)
+      for (const x of [-.05,.114]) for (const y of [-.043,.025]) {
+        mount(new THREE.CylinderGeometry(.004,.004,.006,6).rotateX(Math.PI/2),bone,x,y,.056)
+      }
+      for (let i=0;i<3;i++) mount(new THREE.BoxGeometry(.056,.007,.012),soot,.071,i*.018-.03,.057)
+      // Stencilled salvage mark.
+      mount(new THREE.CircleGeometry(.022,10),bone,-.011,-.004,.056)
+      mount(new THREE.BoxGeometry(.024,.014,.002),bone,-.011,-.025,.056)
+      for (const dx of [-.009,.009]) mount(new THREE.CircleGeometry(.006,6),soot,dx-.011,-.008,.057)
+    } else {
+      // No Take-Backs keeps Palinode's clamp galleries around a barred hatch.
+      mount(new THREE.CylinderGeometry(.089,.094,.044,hero?20:8).rotateX(Math.PI/2),rust,0,0,.05)
+      mount(new THREE.CylinderGeometry(.069,.071,.012,hero?16:8).rotateX(Math.PI/2),soot,0,0,.073)
+      if (!hero) continue
+      mount(new THREE.TorusGeometry(.064,.006,5,20),iron,0,0,.081)
+      for(let i=-2;i<=2;i++) mount(new THREE.BoxGeometry(.009,.124-.011*i*i,.008),iron,i*.021,0,.083)
+      for(let i=0;i<6;i++) {
+        const a=i*Math.PI/3
+        mount(new THREE.BoxGeometry(.044,.024,.022).rotateZ(a),i%2?iron:red,.082*Math.cos(a),.082*Math.sin(a),.078)
+        mount(new THREE.CylinderGeometry(.006,.006,.007,6).rotateX(Math.PI/2),bone,.081*Math.cos(a),.081*Math.sin(a),.092)
+      }
+    }
+    for (const end of [-1,1]) {
+      // Coordinates in the bracket plane for the forward and aft rib sockets.
+      const forward = side*end > 0
+      const socket = emitters
+        ? new THREE.Vector3(end*.265, forward ? -.030 : .061, forward ? -.078 : -.108)
+        : new THREE.Vector3(end*.265, forward ? .044 : .071, forward ? -.058 : -.05)
+      const hose = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(end*.079,.038,.041), new THREE.Vector3(end*.137,.046,.084),
+        new THREE.Vector3(end*.162,.085,.038), new THREE.Vector3(end*.218,.066,-.032), socket,
+      ])
+      mount(new THREE.TubeGeometry(hose,18,.0075,6,false),copper,0,0,0)
+      for(const t of [.18,.5,.78]) {
+        const p=hose.getPointAt(t)
+        const clamp=new THREE.CylinderGeometry(.011,.011,.013,8)
+        clamp.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),hose.getTangentAt(t)))
+        mount(clamp,soot,p.x,p.y,p.z)
+      }
+    }
+  }
 }
