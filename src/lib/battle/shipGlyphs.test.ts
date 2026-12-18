@@ -25,6 +25,12 @@ const ARCHETYPES: GlyphArchetype[] = [
   'ray',
   'eel',
   'station',
+  'sliver',
+  'pane',
+  'spire',
+  'spool',
+  'monolith',
+  'slab',
 ]
 
 describe('CLASS_ARCHETYPES', () => {

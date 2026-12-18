@@ -278,7 +278,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     }
     const engineMaterials: { material: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial; intensity: number }[] = []
     if (model) {
-      if (!['creature','drone'].includes(ship.kind)) {
+      if (!['creature','drone'].includes(ship.kind) && appearance.family !== 'repeater') {
         const started=performance.now()
         addHullMarkings(model, {name:ship.name,worldSize:size,empire:appearance.empire,seed})
         markingMilliseconds+=performance.now()-started

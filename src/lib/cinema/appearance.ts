@@ -1,6 +1,6 @@
 /** Compact public catalog projection. This module never imports the catalog bundle. */
-import type { GlyphArchetype } from '../battle/shipGlyphs'
-export type ShipFamily = 'fighter' | 'warship' | 'capital' | 'carrier' | 'industrial' | 'scout' | 'support' | 'drone' | 'station' | 'creature'
+import { isRepeaterHull, REPEATER_HULLS, type GlyphArchetype } from '../battle/shipGlyphs'
+export type ShipFamily = 'fighter' | 'warship' | 'capital' | 'carrier' | 'industrial' | 'scout' | 'support' | 'drone' | 'station' | 'creature' | 'repeater'
 export type ShipEmpire = 'solarian' | 'voidborn' | 'crimson' | 'nebula' | 'outerrim' | 'pirate' | 'neutral'
 export type ShipRecipe = 'shard' | 'prayer' | 'worship' | 'congregation' | 'comet' | 'concordia' | 'liquidity_event' | 'midas'
 export interface ShipAppearance {
@@ -10,7 +10,7 @@ export interface ShipAppearance {
   hullEmpire: ShipEmpire
   /** Named exceptions whose public lore calls for a distinct construction. */
   recipe?: ShipRecipe
-  /** Creature body plan picked from the species name. */
+  /** Creature body plan picked from the species name, or a Repeater's hull. */
   body?: GlyphArchetype
   /** Suggested cinematic world length; geometry itself is normalized to one. */
   length: number
@@ -39,12 +39,16 @@ const proportions: Record<ShipFamily, [number, number]> = {
   fighter: [.56, .16], warship: [.34, .20], capital: [.42, .24],
   carrier: [.52, .21], industrial: [.44, .28], scout: [.38, .12],
   support: [.40, .24], drone: [.70, .24], station: [.90, .70], creature: [.55, .32],
+  repeater: [.40, .40],
 }
 
 export function resolveAppearance(shipClass: string, empire?: string, scale = 2, category = '', tier = 1, kind: 'ship' | 'drone' | 'station' | 'creature' = 'ship'): ShipAppearance {
   const name = shipClass.toLowerCase()
+  const repeater = isRepeaterHull(name) ? name : undefined
+  if (repeater) scale = REPEATER_HULLS[repeater]
   let family: ShipFamily = 'warship'
-  if (/creature|leviathan|whale|kraken|serpent|organism/.test(name)) family = 'creature'
+  if (repeater) family = 'repeater'
+  else if (/creature|leviathan|whale|kraken|serpent|organism/.test(name)) family = 'creature'
   else if (/station|base|platform/.test(name)) family = 'station'
   else if (/carrier/.test(name)) family = 'carrier'
   else if (/drone/.test(name)) family = 'drone'
@@ -74,7 +78,7 @@ export function resolveAppearance(shipClass: string, empire?: string, scale = 2,
   const lower = Math.floor(safeScale) - 1
   const upper = Math.min(lower + 1, lengths.length - 1)
   const meters = lengths[lower] * Math.pow(lengths[upper] / lengths[lower], safeScale - Math.floor(safeScale))
-  return { family, empire: resolvedEmpire, hullEmpire: resolvedEmpire, length: 1.8 * Math.pow(meters / 16, .72), beam, height, hull, accent, tier: Math.max(0, Math.min(5, tier || 0)) }
+  return { family, empire: resolvedEmpire, hullEmpire: resolvedEmpire, length: 1.8 * Math.pow(meters / 16, .72), beam, height, hull, accent, tier: Math.max(0, Math.min(5, tier || 0)), ...(repeater ? { body: repeater } : {}) }
 }
 
 export interface ShipAppearanceSource {

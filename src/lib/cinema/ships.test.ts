@@ -195,6 +195,39 @@ describe('creature bodies', () => {
   })
 })
 
+describe('Repeater hulls', () => {
+  const hulls = ['sliver', 'pane', 'spire', 'spool', 'monolith', 'slab'] as const
+  test('every Repeater class is a distinct, finite mirror machine with no drive', () => {
+    const signatures = hulls.map(id => {
+      const appearance = resolveAppearance(id)
+      expect(appearance.family).toBe('repeater')
+      expect(appearance.body).toBe(id)
+      const group = createShip(appearance, 5)
+      const size = new THREE.Box3().setFromObject(group).getSize(new THREE.Vector3())
+      expect(size.length()).toBeGreaterThan(.4)
+      expect(size.length()).toBeLessThan(2)
+      expect(group.children.some(child => child.userData.engine || child.userData.retrothruster)).toBe(false)
+      expect(group.getObjectByName('windows')).toBeUndefined()
+      for (const object of group.children) {
+        const geometry = (object as THREE.Mesh).geometry
+        expect(Array.from(geometry.getAttribute('position').array).every(Number.isFinite)).toBe(true)
+        expect(Array.from(geometry.getAttribute('normal').array).every(Number.isFinite)).toBe(true)
+      }
+      const mirror = (group.getObjectByName('hull') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material
+      expect(mirror.metalness).toBeGreaterThan(.8)
+      const signature = size.toArray().map(value => value.toFixed(3)).join(',')
+      dispose(group)
+      return signature
+    })
+    expect(new Set(signatures).size).toBe(hulls.length)
+  })
+
+  test('Repeater size follows its hull scale, not the generic default', () => {
+    expect(resolveAppearance('monolith').length).toBeGreaterThan(resolveAppearance('pane').length)
+    expect(resolveAppearance('pane').length).toBeGreaterThan(resolveAppearance('sliver').length)
+  })
+})
+
 describe('public appearance projection', () => {
   test('public catalog faction IDs preserve five empire palettes and pirate salvage identity', () => {
     const empires = ['solarian', 'voidborn', 'crimson', 'nebula', 'outerrim', 'pirate'] as const

@@ -5,7 +5,7 @@
  */
 
 import { getShip, type RawShip } from '@/data/catalog'
-import { archetypeForShip, isBlanket, type GlyphArchetype } from './shipGlyphs'
+import { archetypeForShip, isBlanket, isRepeaterHull, REPEATER_HULLS, type GlyphArchetype } from './shipGlyphs'
 import { secondaryAttackKind, shieldDrained } from './combatTelemetry'
 import { humanizeID } from './format'
 import {
@@ -340,6 +340,7 @@ export function buildTimeline(
         const shipClassId = snap.ship_class || (actorKind === 'station' ? mobileBaseClasses.get(snap.player_id) ?? '' : '')
         const ship = shipClassId ? getShip(shipClassId) : undefined
         const kind = ship && actorKind === 'station' ? 'ship' : detectKind(snap, actorKind)
+        const repeater = isRepeaterHull(shipClassId) ? shipClassId : undefined
         const sideIndex = sideIndexById.get(snap.side_id) ?? 0
         const slot = sideSlotCounter.get(snap.side_id) ?? 0
         sideSlotCounter.set(snap.side_id, slot + 1)
@@ -355,12 +356,12 @@ export function buildTimeline(
           isNPC: snap.is_npc ?? terminal?.is_npc ?? (actorKind !== 'player' && actorKind !== 'unknown'),
           isBoss: snap.is_boss ?? terminal?.is_boss ?? false,
           shipClassId,
-          shipClassName: ship?.name || (kind === 'ship' ? snap.ship_class : kind === 'station' ? 'Station' : kind),
+          shipClassName: ship?.name || (repeater && repeater[0].toUpperCase() + repeater.slice(1)) || (kind === 'ship' ? snap.ship_class : kind === 'station' ? 'Station' : kind),
           shipClass: ship?.class ?? '',
-          archetype: archetypeForShip(kind, ship?.class, ship?.category, ship?.scale ?? 1, snap.username),
+          archetype: repeater ?? archetypeForShip(kind, ship?.class, ship?.category, ship?.scale ?? 1, snap.username),
           // A mobile base mounts station weapons, not the hull's weapon slots.
           armed: actorKind === 'station' || resolveArmed(kind, ship),
-          scale: ship?.scale ?? (kind === 'drone' ? 0 : 1),
+          scale: ship?.scale ?? (repeater && REPEATER_HULLS[repeater]) ?? (kind === 'drone' ? 0 : 1),
           maxHull: snap.max_hull,
           category: (ship?.category || kind).toLowerCase(),
           factionId: snap.faction_id,
