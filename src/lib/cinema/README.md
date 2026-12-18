@@ -18,6 +18,9 @@ cinema URLs. Completed does not automatically mean worth filming:
 - Wildlife encounters are filmed. Creatures get procedural body plans picked from
   the species name (`archetypeForShip`), swim instead of burning engines, and
   flee by swimming off rather than jumping.
+- Frontier Repeaters fight as NPC ships with hidden hull classes. Each class id
+  (`REPEATER_HULLS`) draws as a faceted mirror machine after the content-gen
+  concept art, with no drive plume, retro-thrusters, windows or markings.
 - Records without damage, connected offensive force, a loss, a capture, or observed boarding contact are
   excluded. A logged latch, assault or plunder can qualify without hull damage.
   Rejected boarding orders, miss-only disengagements and empty/idle records get no film.

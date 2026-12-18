@@ -76,7 +76,27 @@ describe('participant kind', () => {
     }
   })
 
-  it('still falls back to the old heuristic for logs written before the tag existed', () => {
+  it('draws Repeaters as their own hulls, sized and named, though the catalog hides them', () => {
+    const t = buildTimeline(
+      [
+        entry([
+          snap({ player_id: 'm1', username: 'Repeater', kind: 'npc', ship_class: 'monolith' }),
+          snap({ player_id: 's1', username: 'Repeater', kind: 'npc', ship_class: 'sliver' }),
+        ]),
+      ],
+      null,
+    )
+    const monolith = t.participants.get('m1')
+    expect(monolith?.kind).toBe('ship')
+    expect(monolith?.archetype).toBe('monolith')
+    expect(monolith?.shipClassName).toBe('Monolith')
+    expect(monolith?.scale).toBe(4)
+    expect(monolith?.armed).toBe(true)
+    expect(t.participants.get('s1')?.archetype).toBe('sliver')
+    expect(t.participants.get('s1')?.scale).toBe(1)
+  })
+
+    it('still falls back to the old heuristic for logs written before the tag existed', () => {
     const t = buildTimeline(
       [
         entry([

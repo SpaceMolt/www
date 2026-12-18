@@ -29,6 +29,23 @@ export type GlyphArchetype =
   | 'ray'
   | 'eel'
   | 'station'
+  | RepeaterHull
+
+/**
+ * Frontier Repeater hulls, by ship class id. They are hidden from the public
+ * catalog, so the battle log's class id is all a replay has. Each one draws as
+ * its own shape, after the content-gen concept art (repeater-ships-2026-12-15).
+ */
+export const REPEATER_HULLS = {
+  sliver: { name: 'Sliver', scale: 1 },
+  pane: { name: 'Pane', scale: 2 },
+  spire: { name: 'Spire', scale: 3 },
+  spool: { name: 'Spool', scale: 3 },
+  monolith: { name: 'Monolith', scale: 4 },
+  slab: { name: 'Slab', scale: 5 },
+} as const
+export type RepeaterHull = keyof typeof REPEATER_HULLS
+export const isRepeaterHull = (classId: string): classId is RepeaterHull => Object.prototype.hasOwnProperty.call(REPEATER_HULLS, classId)
 
 /**
  * Nose extent of each archetype (units of size), for attaching the muzzle cue.
@@ -53,6 +70,12 @@ export const GLYPH_NOSE_X: Record<GlyphArchetype, number> = {
   ray: 0.95,
   eel: 0.95,
   station: 1.0,
+  sliver: 1.25,
+  pane: 1.0,
+  spire: 1.3,
+  spool: 1.1,
+  monolith: 1.0,
+  slab: 1.2,
 }
 
 /**
@@ -378,6 +401,66 @@ export function traceGlyphPath(
       ctx.lineTo(-size * 0.75, -size * 0.6)
       ctx.lineTo(size * 0.4, -size * 0.6)
       break
+    case 'sliver':
+      // A long mirror bar, pointed at both ends.
+      ctx.moveTo(size * 1.25, 0)
+      ctx.lineTo(size * 0.8, size * 0.3)
+      ctx.lineTo(-size * 0.8, size * 0.3)
+      ctx.lineTo(-size * 1.25, 0)
+      ctx.lineTo(-size * 0.8, -size * 0.3)
+      ctx.lineTo(size * 0.8, -size * 0.3)
+      break
+    case 'pane':
+      // A square plate turned on its corner, with clipped tips.
+      ctx.moveTo(size * 1.0, size * 0.12)
+      ctx.lineTo(size * 0.12, size * 1.0)
+      ctx.lineTo(-size * 0.12, size * 1.0)
+      ctx.lineTo(-size * 1.0, size * 0.12)
+      ctx.lineTo(-size * 1.0, -size * 0.12)
+      ctx.lineTo(-size * 0.12, -size * 1.0)
+      ctx.lineTo(size * 0.12, -size * 1.0)
+      ctx.lineTo(size * 1.0, -size * 0.12)
+      break
+    case 'spire':
+      // A tall faceted column, laid along its axis.
+      ctx.moveTo(size * 1.3, 0)
+      ctx.lineTo(size * 1.1, size * 0.34)
+      ctx.lineTo(-size * 1.1, size * 0.34)
+      ctx.lineTo(-size * 1.3, 0)
+      ctx.lineTo(-size * 1.1, -size * 0.34)
+      ctx.lineTo(size * 1.1, -size * 0.34)
+      break
+    case 'monolith':
+      // A plain mirrored block.
+      ctx.moveTo(size, size * 0.75)
+      ctx.lineTo(-size, size * 0.75)
+      ctx.lineTo(-size, -size * 0.75)
+      ctx.lineTo(size, -size * 0.75)
+      break
+    case 'slab':
+      // Three long plates, broadside on, with gaps for the ore between them.
+      for (const y of [-0.42, 0, 0.42]) {
+        ctx.moveTo(size * 1.2, size * y)
+        ctx.lineTo(size * 1.08, size * (y + 0.11))
+        ctx.lineTo(-size * 1.08, size * (y + 0.11))
+        ctx.lineTo(-size * 1.2, size * y)
+        ctx.lineTo(-size * 1.08, size * (y - 0.11))
+        ctx.lineTo(size * 1.08, size * (y - 0.11))
+        ctx.lineTo(size * 1.2, size * y)
+      }
+      break
+    case 'spool':
+      // Two drums on one axis, narrowing toward each other.
+      for (const end of [1, -1]) {
+        ctx.moveTo(size * end * 1.1, size * 0.45)
+        ctx.lineTo(size * end * 1.1, -size * 0.45)
+        ctx.lineTo(size * end * 0.85, -size * 0.75)
+        ctx.lineTo(size * end * 0.35, -size * 0.3)
+        ctx.lineTo(size * end * 0.35, size * 0.3)
+        ctx.lineTo(size * end * 0.85, size * 0.75)
+        ctx.lineTo(size * end * 1.1, size * 0.45)
+      }
+      break
     case 'station': {
       // Regular hexagonal keep. Unlike every other glyph this one is symmetric
       // about both axes and is drawn unrotated: a station has no bow, no engines
@@ -506,6 +589,76 @@ export function strokeGlyphDetail(
       ctx.beginPath()
       ctx.moveTo(-size * 0.65, 0)
       ctx.lineTo(-size * 1.5, 0)
+      ctx.stroke()
+      break
+    case 'sliver':
+      // Bevel seams.
+      ctx.beginPath()
+      ctx.moveTo(size * 1.25, 0)
+      ctx.lineTo(-size * 1.25, 0)
+      ctx.moveTo(size * 0.8, size * 0.3)
+      ctx.lineTo(size * 0.8, -size * 0.3)
+      ctx.moveTo(-size * 0.8, size * 0.3)
+      ctx.lineTo(-size * 0.8, -size * 0.3)
+      ctx.stroke()
+      break
+    case 'pane':
+      // Four facets.
+      ctx.beginPath()
+      ctx.moveTo(size * 0.56, size * 0.56)
+      ctx.lineTo(-size * 0.56, -size * 0.56)
+      ctx.moveTo(size * 0.56, -size * 0.56)
+      ctx.lineTo(-size * 0.56, size * 0.56)
+      ctx.stroke()
+      break
+    case 'spire':
+      // Twisted facet bands.
+      ctx.beginPath()
+      for (let x = -0.85; x <= 0.9; x += 0.35) {
+        ctx.moveTo(size * (x - 0.12), size * 0.34)
+        ctx.lineTo(size * (x + 0.12), -size * 0.34)
+      }
+      ctx.stroke()
+      break
+    case 'monolith':
+      // Tessellated triangle facets (skipped when too small to read).
+      if (size >= 10) {
+        ctx.beginPath()
+        for (let x = -0.5; x <= 0.5; x += 0.5) {
+          ctx.moveTo(size * x, -size * 0.75)
+          ctx.lineTo(size * x, size * 0.75)
+        }
+        for (const y of [-0.25, 0.25]) {
+          ctx.moveTo(-size, size * y)
+          ctx.lineTo(size, size * y)
+        }
+        for (let x = -1; x < 1; x += 0.5) {
+          for (const y of [-0.75, -0.25, 0.25]) {
+            ctx.moveTo(size * x, size * y)
+            ctx.lineTo(size * (x + 0.5), size * (y + 0.5))
+          }
+        }
+        ctx.stroke()
+      } else {
+        ctx.beginPath()
+        ctx.moveTo(-size, -size * 0.75)
+        ctx.lineTo(size, size * 0.75)
+        ctx.stroke()
+      }
+      break
+    case 'slab':
+      // Red-black ore packed between the plates.
+      ctx.fillStyle = 'rgba(120,48,32,0.85)'
+      ctx.fillRect(-size * 0.95, -size * 0.31, size * 1.9, size * 0.2)
+      ctx.fillRect(-size * 0.95, size * 0.11, size * 1.9, size * 0.2)
+      break
+    case 'spool':
+      // Threads running between the drums.
+      ctx.beginPath()
+      for (const y of [-0.24, -0.08, 0.08, 0.24]) {
+        ctx.moveTo(size * 0.35, size * y)
+        ctx.lineTo(-size * 0.35, -size * y)
+      }
       ctx.stroke()
       break
     case 'station': {

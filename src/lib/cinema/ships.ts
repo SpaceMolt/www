@@ -6,6 +6,8 @@ import { buildEmpireHull } from './ship-empires'
 import { buildStationHull } from './ship-stations'
 import { buildSpecialHull } from './ship-recipes'
 import { buildCreatureBody } from './ship-creatures'
+import { buildRepeaterBody } from './ship-repeaters'
+import { isRepeaterHull } from '../battle/shipGlyphs'
 import { buildFittedHardware } from './ship-hardware'
 import type { CinemaHardware } from './hardware'
 import { createWeaponRig, tagWeaponGeometry, applyWeaponRig, createWeaponShadowMaterials } from './ship-weapons'
@@ -165,7 +167,7 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
       materials.glass.emissiveIntensity=.18
     }
     for (const key of ['hull', 'armor', 'glass'] as const) crystalDetail(materials[key], width, height)
-  } else if (hero && family !== 'creature') {
+  } else if (hero && family !== 'creature' && family !== 'repeater') {
     const density = family === 'station' ? 3 : family === 'fighter' || family === 'scout' || family === 'drone' ? .75 : 1.5
     for (const key of ['hull', 'armor', 'dark', 'metal', 'accent'] as const) applyShipSurface(materials[key], { kind: key, empire, pirate, seed, density, worldSize })
   }
@@ -339,6 +341,8 @@ diffuseColor.a *= engineTail * engineFilament * 0.65;`)
   } else if (family === 'creature') {
     group.userData.swim = { value: 0 }
     buildCreatureBody(appearance.body, seed, context, materials, group.userData.swim)
+  } else if (family === 'repeater' && appearance.body && isRepeaterHull(appearance.body)) {
+    buildRepeaterBody(appearance.body, seed, context, materials)
   } else {
     const small = family === 'fighter' || family === 'scout' || family === 'drone'
     const alien = empire === 'voidborn'
@@ -653,6 +657,6 @@ diffuseColor.a *= engineTail * engineFilament * 0.65;`)
   }
   // Families may not use every palette entry; dispose those immediately.
   for (const key of Object.keys(materials) as MaterialName[]) if (!batches.has(key)) materials[key].dispose()
-  if(family!=='station' && family!=='creature') addRetrothrusters(group,appearance,seed,hero)
+  if(family!=='station' && family!=='creature' && family!=='repeater') addRetrothrusters(group,appearance,seed,hero)
   return group
 }
