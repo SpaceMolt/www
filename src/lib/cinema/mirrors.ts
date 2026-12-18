@@ -38,6 +38,11 @@ export function mirrorProbe(renderer: THREE.WebGLRenderer, sky: THREE.Group, lan
   } catch (error) {
     target.dispose()
     throw error
+  } finally {
+    // Clones own their instance buffers but share geometry and materials with the scene.
+    capture.traverse(object => {
+      if (object instanceof THREE.InstancedMesh) object.dispose()
+    })
   }
   return target
 }

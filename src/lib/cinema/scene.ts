@@ -1,7 +1,7 @@
 import { createCombatEffects, shockFront } from './combat-effects'
 import { createShieldMaterial } from './shield-effects'
 import { ordnanceGeometry } from './ordnance'
-import { weaponContact } from './weapon-contact'
+import { indexSkin, weaponContact, type WeaponSkin } from './weapon-contact'
 import { createHullContactProfile, type HullContactProfile } from './hull-contact'
 import { cinemaHullWorldSize } from './ship-scale'
 import * as THREE from 'three'
@@ -92,6 +92,7 @@ interface Actor {
   ship: CinemaShip
   appearance: ShipAppearance
   model: THREE.Group | null
+  weaponSkin?: WeaponSkin
   contactHull?: HullContactProfile
   contactBounds?: THREE.Box3
   shieldScale: THREE.Vector3
@@ -269,21 +270,17 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     const shieldScale = new THREE.Vector3(.63,.32,.45)
     let fit = 1
     const scaled = new THREE.Vector3()
+    let weaponSkin: WeaponSkin | undefined
     let contactHull: HullContactProfile | undefined
     let contactBounds: THREE.Box3 | undefined
     if (model) {
       const points: THREE.Vector3[] = []
-      const bounds = new THREE.Box3(), vertex = new THREE.Vector3()
-      model.traverse(object => {
-        if (!(object instanceof THREE.Mesh) || !['hull', 'armor', 'dark', 'metal'].includes(object.name)) return
-        const vertices = object.geometry.getAttribute('position'), mounts = object.geometry.getAttribute('cinemaMount')
-        for (let i = 0; i < vertices.count; i++) {
-          if (mounts && mounts.getX(i) >= 0) continue
-          vertex.fromBufferAttribute(vertices, i)
-          fit = Math.max(fit, scaled.copy(vertex).divide(shieldScale).lengthSq())
-          bounds.expandByPoint(vertex.multiplyScalar(size))
-          if (boardingParticipants.size) points.push(vertex.clone())
-        }
+      const bounds = new THREE.Box3()
+      weaponSkin = indexSkin(model, vertex => {
+        fit = Math.max(fit, scaled.copy(vertex).divide(shieldScale).lengthSq())
+        scaled.copy(vertex).multiplyScalar(size)
+        bounds.expandByPoint(scaled)
+        if (boardingParticipants.size) points.push(scaled.clone())
       })
       if (!bounds.isEmpty()) {
         contactBounds = bounds
@@ -307,7 +304,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       scene.add(model)
     }
     shieldScale.multiplyScalar(Math.sqrt(fit)*1.04)
-    return { ship, appearance, model, contactHull, contactBounds, shieldScale, position: new THREE.Vector3(), rotation: 0, bank: 0, thrust: 1, retroThrust: 0, size, angle, lane, seed, engineMaterials }
+    return { ship, appearance, model, weaponSkin, contactHull, contactBounds, shieldScale, position: new THREE.Vector3(), rotation: 0, bank: 0, thrust: 1, retroThrust: 0, size, angle, lane, seed, engineMaterials }
   })
   const repeaters = actors.filter(a => a.appearance.family === 'repeater')
   for (const actor of repeaters) {
@@ -404,9 +401,10 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   })
   const sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .4, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: .55, roughness: .6 }), 800)
   sparks.frustumCulled = false; sparks.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(sparks)
+  const shieldReduced = { value: 0 }
   const shieldGeometry = new THREE.SphereGeometry(1, 48, 32)
   const shields = Array.from({ length: 32 }, () => {
-    const shield = new THREE.Mesh(shieldGeometry, createShieldMaterial())
+    const shield = new THREE.Mesh(shieldGeometry, createShieldMaterial(shieldReduced))
     shield.visible = false
     scene.add(shield)
     return shield
@@ -600,6 +598,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
 
   function draw() {
     fieldTime.value = reduced ? 0 : time
+    shieldReduced.value = Number(reduced)
     let engineCount = 0, trailCount = 0
     const activeCues = [...cueRange(film.cues, time - effectWindow, time + .00001)]
     const cloakById = new Map<string,number>()
@@ -736,7 +735,6 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     for (const shield of shields) {
       if (!shield.visible) break
       shield.material.uniforms.impact.value.setScalar(0)
-      shield.material.uniforms.reduced.value = Number(reduced)
       shield.rotation.set(0,0,0)
       shield.visible = false
     }
@@ -892,7 +890,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
             const origin = motionAt(source ?? from, at), target = motionAt(to, at)
             orientation.setFromEuler(new THREE.Euler(target.bank, target.yaw, 0, 'YXZ'))
             hitAxis.set(origin.x-target.x, origin.y-target.y, origin.z-target.z).applyQuaternion(orientation.invert())
-            contact = weaponContact(hitAxis, to.model, to.shieldScale, penetrated)
+            contact = weaponContact(hitAxis, to.weaponSkin, to.shieldScale, penetrated)
             contacts.set(cue, contact)
           }
           orientation.setFromEuler(dummy.rotation.set(reduced ? 0 : to.bank, to.rotation, 0, 'YXZ'))
@@ -939,7 +937,6 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
             const u = shield.material.uniforms
             u.opacity.value = (impactAge < 0 ? .38 : 1 - impactAge/1.2) * (reduced ? .25 : penetrated ? .68 : .92)
             u.time.value = Math.max(0,impactAge)
-            u.reduced.value = Number(reduced)
             u.impact.value.copy(contact.field)
             u.color.value.setHex(0x35bbff).lerp(tint.setHex(color), .28)
           }
@@ -1127,7 +1124,13 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   document.addEventListener('visibilitychange', visibility)
   canvas.addEventListener('webglcontextlost', contextLost)
   cleanups.push(() => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', visibility); canvas.removeEventListener('webglcontextlost', contextLost) })
-  draw(); raf = requestAnimationFrame(loop)
+  draw()
+  // The opening shot leaves most effect pools hidden. Compile them for
+  // the same HDR target now so the first volley or seek can draw at once.
+  renderer.setRenderTarget(sceneTarget)
+  renderer.compile(scene, camera)
+  renderer.setRenderTarget(null)
+  raf = requestAnimationFrame(loop)
   return {
     seek(seconds) { time = clamp(seconds, 0, film.duration); audio.clear(); safeDraw(); options.onTime?.(time) },
     setPlaying(value) { playing = value; last = performance.now(); audio.setPlaying(value) },

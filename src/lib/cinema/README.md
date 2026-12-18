@@ -189,9 +189,10 @@ Ammo names and critical flags remain attached to their representative cues.
 and impact phases. Optical beams connect the muzzle and target immediately.
 Projectiles travel at replay speed. A miss produces no impact.
 The renderer batches luminous trails, flashes and fireballs. Shield waves
-start at the contact on the fitted ellipsoid. Penetrations use a cached
-raycast against the detailed hull, or an estimate for distant ships. Chain and splash rows propagate from the recorded primary victim rather
-than inventing another firing weapon. Smartbomb blasts are target-centered;
+start at the contact on the fitted ellipsoid. Detailed hulls index groups of
+triangles at load time. A penetration checks only groups along the shot and
+retries through a solid plate if the first ray crosses an opening. Distant
+ships use an estimate. Chain and splash rows spread from the first victim. Smartbomb blasts are target-centered;
 contact defenses do not become ranged guns. Current mine records describe
 packets and attributed burns, so no persistent minefield is fabricated.
 

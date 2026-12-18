@@ -2,7 +2,7 @@ import * as THREE from 'three'
 
 /** Unit sphere before the ship's ellipsoid scale. A zero impact energizes the
  * whole field, as on capture or knockout. The scene owns the envelope. */
-export function createShieldMaterial(): THREE.ShaderMaterial {
+export function createShieldMaterial(reduced: THREE.IUniform<number>): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
     blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true,
@@ -11,7 +11,7 @@ export function createShieldMaterial(): THREE.ShaderMaterial {
       time: { value: 0 },
       color: { value: new THREE.Color(0x66dcff) },
       impact: { value: new THREE.Vector3() },
-      reduced: { value: 0 },
+      reduced,
     },
     vertexShader: `
       varying vec3 localPoint, viewNormal, toEye;
