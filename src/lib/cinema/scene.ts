@@ -29,7 +29,7 @@ import { buildShotPlan, samplePlannedCamera, type ShotPlan } from './shot-planne
 import { addHullMarkings } from './hull-markings'
 import { buildCameraTakes } from './camera-takes'
 import { cinemaRenderSettings, initialCinemaQuality } from './quality'
-import { weaponVisual } from './weaponVisuals'
+import { weaponVisual, type WeaponVisualFrame } from './weaponVisuals'
 import { boardingVisual } from './boardingVisuals'
 import { getWeaponColor, resolveWeaponFamily } from './weapons'
 import { createShip } from './ships'
@@ -751,6 +751,15 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
         flashTint.setHex(color).multiplyScalar(1.9 * opacity)
       }
     }
+    const drawVisual = (visual: WeaponVisualFrame) => {
+      for(const beam of visual.lines)addBeam(beam.from,beam.to,beam.width,beam.color,beam.opacity,beam.taper)
+      for(const flash of visual.glows)addFlash(flash.position,flash.radius,flash.color,flash.opacity)
+      for(const wave of visual.rings){
+        if(shockwaveCount>=shockwaves.length)break
+        const ring=shockwaves[shockwaveCount++];ring.visible=true;ring.position.copy(wave.position);ring.quaternion.copy(camera.quaternion)
+        ring.scale.setScalar(wave.radius);ring.material.color.setHex(wave.color);ring.material.opacity=wave.opacity
+      }
+    }
     // Sparks from the game's hit and blast effects: streaks fly out, slow under
     // damping, and cool from white through `hot` to dark. Beams stay first in line.
     const addStreaks = (at: THREE.Vector3, count: number, speed: number, age: number, life: number, hot: number, seed: number, normal?: THREE.Vector3) => {
@@ -849,7 +858,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       if (cue.kind === 'boarding' && from && to) {
         const contact = boardingMotion(from.ship.id, time).boardingContact
         if (!contact) continue
-        const sockets = contact ? { from: new THREE.Vector3(contact.actor.x, contact.actor.y, contact.actor.z), to: new THREE.Vector3(contact.target.x, contact.target.y, contact.target.z) } : undefined
+        const sockets = { from: new THREE.Vector3(contact.actor.x, contact.actor.y, contact.actor.z), to: new THREE.Vector3(contact.target.x, contact.target.y, contact.target.z) }
         const visual=boardingVisual(cue,age,from.position,to.position,from.size,to.size,reduced,sockets)
         for(const rail of visual.structuralLines){
           if(boardingStructureCount>=32)break
@@ -862,13 +871,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
           boardingStructures.setMatrixAt(boardingStructureCount,dummy.matrix)
           boardingStructures.setColorAt(boardingStructureCount++,tint.setHex(rail.color))
         }
-        for(const beam of visual.lines)addBeam(beam.from,beam.to,beam.width,beam.color)
-        for(const flash of visual.glows)addFlash(flash.position,flash.radius,flash.color,flash.opacity)
-        for(const wave of visual.rings){
-          if(shockwaveCount>=shockwaves.length)break
-          const ring=shockwaves[shockwaveCount++];ring.visible=true;ring.position.copy(wave.position);ring.quaternion.copy(camera.quaternion)
-          ring.scale.setScalar(wave.radius);ring.material.color.setHex(wave.color);ring.material.opacity=wave.opacity
-        }
+        drawVisual(visual)
       } else if (cue.kind === 'weapon' && from && to) {
         if(cascadeCollateral.has(cue.id))continue
         pointA.copy(from.position).add(new THREE.Vector3(Math.cos(from.rotation)*from.size*.42,from.size*.12,-Math.sin(from.rotation)*from.size*.42))
@@ -878,7 +881,6 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
         if(cue.secondaryKind==='retaliation'||/galvanic hull grid/i.test(cue.weaponName??''))pointA.copy(from.position)
         const parent=cuesById.get(cue.parentId ?? '')
         const source = parent?.to ? byId.get(parent.to) : undefined
-        const collateralOrigin = source?.position
         const outsideArc=mount!==undefined && rig && from.model && !canAimWeaponMount(rig,mount,from.model.worldToLocal(pointB.clone()))
         const impactAge = weaponImpactAge(cue, time)
         const penetrated = (cue.hullDamage ?? 0) > 0
@@ -900,14 +902,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
           if (family === 'smartbomb') armorPoint.copy(to.position)
           else pointB.copy(shielded && !penetrated ? shieldPoint : armorPoint)
         }
-        const visual=suppressedGuns.has(cue.id)||outsideArc?{lines:[],glows:[],rings:[],projectiles:[]}:weaponVisual(cue,age,pointA,pointB,from.size,to.size,reduced,collateralOrigin)
-        for(const beam of visual.lines)addBeam(beam.from,beam.to,beam.width,beam.color,beam.opacity,beam.taper)
-        for(const flash of visual.glows)addFlash(flash.position,flash.radius,flash.color,flash.opacity)
-        for(const wave of visual.rings){
-          if(shockwaveCount>=shockwaves.length)break
-          const ring=shockwaves[shockwaveCount++];ring.visible=true;ring.position.copy(wave.position);ring.quaternion.copy(camera.quaternion)
-          ring.scale.setScalar(wave.radius);ring.material.color.setHex(wave.color);ring.material.opacity=wave.opacity
-        }
+        const visual=suppressedGuns.has(cue.id)||outsideArc?{lines:[],glows:[],rings:[],projectiles:[]}:weaponVisual(cue,age,pointA,pointB,from.size,to.size,reduced,source?.position)
+        drawVisual(visual)
         for (const projectile of visual.projectiles) {
           const pool = projectiles[family === 'missile' ? 0 : family === 'torpedo' ? 1 : 2]
           if (pool.count >= pool.instanceMatrix.count) break

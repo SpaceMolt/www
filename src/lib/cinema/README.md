@@ -180,14 +180,17 @@ HiDPI displays; graphics-error retries explicitly use low quality.
 laser pulses, sustained beams, railgun needles, autocannon bursts, flak fans,
 plasma packets, guided missiles, heavy torpedoes, electrical disruptors, exotic
 energy, deployed mine packets, generic kinetic shots, and historical smartbombs.
-This covers the audited 69 current catalog weapons and four historical smartbombs.
+This includes Gauss Gatlings, rotary weapons and historical mine and smartbomb records.
 The public gun name is the identifier; `instance_id` is opaque. Oversized loadouts
 rotate through a bounded six-family sample instead of always hiding later guns.
 Ammo names and critical flags remain attached to their representative cues.
 
 `weaponVisuals.ts` produces bounded geometry recipes with deterministic flight
-and impact phases. Misses do not produce impact explosions. Absorbed hits light
-shields. Chain and splash rows propagate from the recorded primary victim rather
+and impact phases. Optical beams connect the muzzle and target immediately.
+Projectiles travel at replay speed. A miss produces no impact.
+The renderer batches luminous trails, flashes and fireballs. Shield waves
+start at the contact on the fitted ellipsoid. Penetrations use a cached
+raycast against the detailed hull, or an estimate for distant ships. Chain and splash rows propagate from the recorded primary victim rather
 than inventing another firing weapon. Smartbomb blasts are target-centered;
 contact defenses do not become ranged guns. Current mine records describe
 packets and attributed burns, so no persistent minefield is fabricated.
