@@ -76,7 +76,7 @@ export function cueSound(cue: CinemaAudioCue): readonly [string, number, number,
   }
 }
 
-const bounded = (value: number, low: number, high: number, fallback = low) => Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : fallback
+const bounded = (value: number, low: number, high: number) => Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : low
 
 export function weaponVoice(cue: CinemaAudioCue): WeaponTone | undefined {
   if (cue.kind === 'repair') return cue.repairKind === 'shield' ? 'recharge' : 'mend'
@@ -91,9 +91,7 @@ export function weaponVoice(cue: CinemaAudioCue): WeaponTone | undefined {
     if (family === 'autocannon' || (family === 'plasma' && isRotary(cue.weaponName))) {
       return cue.audioPhase === 'shield-impact' ? 'ripple' : 'ricochet'
     }
-  }
-  if (cue.audioPhase === 'shield-impact') return 'shield'
-  if (cue.audioPhase === 'impact') {
+    if (cue.audioPhase === 'shield-impact') return 'shield'
     if (family === 'exotic') return 'collapse'
     if (family === 'disruptor') return 'arc'
     if (cue.shieldDamage) return 'shield'

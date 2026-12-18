@@ -646,11 +646,11 @@ export function compileBattleFilm(summary: BattleSummary, source: BattleLogEntry
     // Lifesteal resolves after all same-tick shots, including shots later
     // in the log. Clamp old pre-cap records to the missing hull as well.
     for (const attack of attacks) {
-      if (!attack.lifesteal_pct && !attack.defense_components?.some(c => c.lifesteal_heal)) continue
+      const heal = attack.defense_components?.reduce((sum, part) => sum + (part.lifesteal_heal ?? 0), 0) ?? 0
+      if (heal <= 0) continue
       const from = active.get(attack.attacker_id), to = active.get(attack.target_id)
       const snap = latestSnapshots.get(attack.attacker_id)
       if (!from || !to || !snap || !attack.hit_success || victims.has(from.playerId)) continue
-      const heal = attack.defense_components?.reduce((sum, part) => sum + (part.lifesteal_heal ?? 0), 0) ?? 0
       const taken = lifesteal.get(from.playerId) ?? 0
       const gain = Math.min(heal, snap.max_hull - snap.hull + (hullDamage.get(from.playerId) ?? 0) - taken)
       if (gain <= 0) continue
