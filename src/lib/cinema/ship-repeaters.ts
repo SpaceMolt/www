@@ -33,8 +33,10 @@ export function buildRepeaterBody(body: RepeaterHull, seed: number, c: SpecialHu
     flat.computeVertexNormals()
     return flat
   }
-  // Faceted body of revolution along +X from [x, radius] pairs.
+  // Faceted body of revolution along +X from [x, radius] pairs. The lathe faces
+  // outward only when x ascends, so the profile is sorted that way.
   const spindle = (profile: [number, number][], sides: number, material: SpecialHullMaterial, x = 0, y = 0, z = 0, rotation?: THREE.Euler, squash = 1) => {
+    if (profile[0][0] > profile[profile.length - 1][0]) profile = [...profile].reverse()
     const geometry = new THREE.LatheGeometry(profile.map(([px, r]) => new THREE.Vector2(r, px)), sides)
     geometry.rotateZ(-Math.PI / 2)
     geometry.scale(1, squash, 1)
@@ -96,7 +98,7 @@ export function buildRepeaterBody(body: RepeaterHull, seed: number, c: SpecialHu
     // Spool: two faceted drums on one axis, threaded together.
     const drum: [number, number][] = [[.5, 0], [.5, .17], [.38, .21], [.18, .07], [.18, 0]]
     spindle(drum, hero ? 12 : 8, 'hull')
-    spindle(drum.map(([x, r]) => [-x, r] as [number, number]).reverse(), hero ? 12 : 8, 'armor')
+    spindle(drum.map(([x, r]) => [-x, r]), hero ? 12 : 8, 'armor')
     spindle([[.2, 0], [.2, .04], [0, .06], [-.2, .04], [-.2, 0]], 8, 'accent')
     const threads = hero ? 16 : 6
     for (let i = 0; i < threads; i++) {

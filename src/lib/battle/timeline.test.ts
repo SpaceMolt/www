@@ -96,7 +96,7 @@ describe('participant kind', () => {
     expect(t.participants.get('s1')?.scale).toBe(1)
   })
 
-    it('still falls back to the old heuristic for logs written before the tag existed', () => {
+  it('still falls back to the old heuristic for logs written before the tag existed', () => {
     const t = buildTimeline(
       [
         entry([
