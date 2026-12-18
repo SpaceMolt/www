@@ -148,6 +148,13 @@ uses one vertex-colored mesh and a shadow map drawn once at setup. Powered
 gates add a translucent field driven by replay time. Reduced motion freezes
 the field. Arenas use ring lighting and skip the map lookup.
 
+Repeater facets sample a 256-pixel cubemap of the local sky. A fleet shares
+one capture including static landmarks. Mirrored construction uses a separate
+sky capture to avoid reflecting itself. Both captures run only when needed
+during the opening shot. Camera and hull motion change the reflection vector.
+The strongest current flash adds a glint. Moving ships do not appear in the
+cubemap. Ore and drum cargo keep their own finish.
+
 `scene.ts` owns the canvas, camera, postprocessing, instance pools and cleanup.
 Nearby featured ships use detailed meshes; other ships use instanced reduced
 hull geometry by family. Effect and sound ranges are binary-searchable for

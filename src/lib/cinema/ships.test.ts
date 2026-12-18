@@ -214,7 +214,10 @@ describe('Repeater hulls', () => {
         expect(Array.from(geometry.getAttribute('normal').array).every(Number.isFinite)).toBe(true)
       }
       const mirror = (group.getObjectByName('hull') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material
-      expect(mirror.metalness).toBeGreaterThan(.8)
+      expect(mirror.metalness).toBe(1)
+      expect(mirror.roughness).toBeLessThan(.1)
+      const cargo = group.getObjectByName('accent') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined
+      if (id === 'slab' || id === 'spool') expect(cargo!.material.roughness).toBeGreaterThan(.8)
       const signature = size.toArray().map(value => value.toFixed(3)).join(',')
       dispose(group)
       return signature

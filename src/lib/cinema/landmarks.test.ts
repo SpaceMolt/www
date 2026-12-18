@@ -33,7 +33,12 @@ test('all 17 named relics have distinct volumetric models in a single material b
       const count = mesh.geometry.getAttribute('position').count
       expect(Math.min(...size.toArray())).toBeGreaterThan(.01)
       expect(count / 3).toBeLessThan(25000)
-      expect(mesh.geometry.getAttribute('paint').count).toBe(count)
+      const paint = mesh.geometry.getAttribute('paint')
+      expect(paint.count).toBe(count)
+      const mirrored = ['the_threshold', 'the_spindle', 'the_peel', 'empty_berth', 'the_funnel',
+        'the_kerf', 'the_weld', 'terminus_zero'].includes(id)
+      expect(mesh.material.defines.MIRRORED).toBe(mirrored)
+      expect(paint.array.some((value,i) => i%4 === 3 && value === -1)).toBe(mirrored)
       expect(mesh.geometry.getAttribute('normal').array.every(Number.isFinite)).toBeTrue()
       expect(mesh.geometry.groups).toHaveLength(0)
       signatures.add([count, ...size.toArray()].join(','))

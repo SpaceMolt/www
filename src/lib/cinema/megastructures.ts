@@ -6,11 +6,13 @@ type Point = [number, number, number]
 // Use the tactical illustrations' dimensions before tilting each structure
 // into the scene. Facets with the same finish share one buffer on the way
 // into the landmark batch, including the thousands of individual mirrors.
-export function buildMegastructure(id: string, add: (geometry: THREE.BufferGeometry, color: number, light?: number) => void): void {
+export function buildMegastructure(id: string, add: (geometry: THREE.BufferGeometry, color: number, light?: number, reflective?: boolean) => void): void {
   const random = seeded(id)
   const { sin, cos } = Math
   const steel = 0x596579, night = 0x121927, brass = 0xc6ab76, frost = 0xbadfff, mint = 0x66ffcf
-  const mirror = (tone: number) => tone > .7 ? 0x9bb9d7 : tone > .23 ? 0x536b91 : tone < -.67 ? 0xd76941 : tone < -.26 ? 0x532b36 : 0x1b2945
+  // Separate silver finishes from stone, ore, instruments and the stars.
+  const silver = [0xe1ebf5, 0xbecfe5, 0xffdbbc, 0xd3b7ae, 0x879ab3]
+  const mirror = (tone: number) => silver[tone > .7 ? 0 : tone > .23 ? 1 : tone < -.67 ? 2 : tone < -.26 ? 3 : 4]
   const groups = new Map<number, number[]>()
   const face = (color: number, a: Point, b: Point, c: Point, d?: Point) => {
     let vertices = groups.get(color)
@@ -21,7 +23,7 @@ export function buildMegastructure(id: string, add: (geometry: THREE.BufferGeome
   let pitch = 0, yaw = 0, roll = 0, span = 560
   const put = (geometry: THREE.BufferGeometry, color: number, light = 0) => {
     geometry.rotateX(pitch).rotateY(yaw).rotateZ(roll).scale(1/span, 1/span, 1/span)
-    add(geometry, color, light)
+    add(geometry, color, light, silver.includes(color))
   }
   const box = (p: Point, w: number, h: number, d: number, color: number, angle = 0, light = 0) =>
     put(new THREE.BoxGeometry(w,h,d).rotateZ(angle).translate(...p), color, light)
@@ -132,7 +134,7 @@ export function buildMegastructure(id: string, add: (geometry: THREE.BufferGeome
     for (let i=0;i<6;i++) {
       const p = polar(4.08+i*.31,37+i*4,251-i*5)
       face(spectrum[i],polar(3.86,34,242),polar(3.86,39,242),p)
-      put(new THREE.CylinderGeometry(5,5,10,9).rotateX(Math.PI/2).translate(...p),i%3 ? brass : night)
+      put(new THREE.CylinderGeometry(5,5,10,9).rotateX(Math.PI/2).translate(...p),i%3 ? silver[0] : night)
       put(new THREE.CylinderGeometry(6,6,2,9).rotateX(Math.PI/2).translate(p[0],p[1],p[2]+6),spectrum[i],.7)
     }
   } else if (id === 'the_array') {
@@ -292,7 +294,7 @@ export function buildMegastructure(id: string, add: (geometry: THREE.BufferGeome
     // The mirror hull spreads its plates to collect red grit.
     for (let i=0;i<14;i++) {
       const x = i*5.3, z = 45+i*6.7
-      box([x,34,z],76,3,47,i%3 ? 0x703931 : 0xa1bad3,.22)
+      box([x,34,z],76,3,47,i%3 ? 0x703931 : silver[0],.22)
       if (i%3) box([x,34,z+3],68,3,46,0x652a21,.22)
     }
     for (let i=0;i<750;i++) {
@@ -510,8 +512,7 @@ export function buildMegastructure(id: string, add: (geometry: THREE.BufferGeome
     span = funnel ? 650 : 702
     const tiers = funnel ? 7 : 12, sectors = funnel ? 37 : 48
     const point = (a: number, t: number, extra = 0) => polar(a,(funnel ? 208-190*t : 236-151*t)+extra,155-310*t)
-    // Each mirror carries a hard reflected horizon between dark glass and
-    // a sliver of sky. The far courses lose light deep in the bore.
+    // Slightly different tilts break the reflected sky into narrow courses.
     for (let i=0;i<sectors;i++) {
       const a = TAU*i/sectors, b = a+TAU*.989/sectors
       for (let j=0;j<tiers;j++) {
@@ -520,15 +521,15 @@ export function buildMegastructure(id: string, add: (geometry: THREE.BufferGeome
         const warm = lit<-.32
         const high = lit>.86 || warm
         const glint = warm ? 0xffab71 : frost
-        const tint = warm ? 0xc45a36 : 0x728baa
-        const base = warm ? 0x572731 : 0x263454
-        const offset = -random()*3
+        const tint = mirror(lit)
+        const base = warm ? silver[3] : silver[4]
+        const offset = -random()*3, cant = (random()-.5)*3.6
         const v = t+(u-t)*(.21+.48*random()), w = v+.13*(u-t)
-        const A = point(a,t,offset), B = point(b,t,offset), C = point(b,u,offset), D = point(a,u,offset)
-        const E = point(a,v,offset-1), F = point(b,w,offset-1)
+        const A = point(a,t,offset), B = point(b,t,offset+cant), C = point(b,u,offset+cant), D = point(a,u,offset)
+        const E = point(a,v,offset-1), F = point(b,w,offset-1+cant)
         face(high && t<.6 ? tint : base,A,B,F,E)
-        face(t<.63 ? night : 0x070b14,E,F,C,D)
-        face(high && t<.53 ? glint : t<.74 ? tint : base,E,F,point(b,w+.007,offset-1),point(a,v+.003,offset-1))
+        face(t<.63 ? base : silver[4],E,F,C,D)
+        face(high && t<.53 ? glint : t<.74 ? tint : base,E,F,point(b,w+.007,offset-1+cant),point(a,v+.003,offset-1))
         face(t<.63 ? steel : base,C,D,point(a,u-.004,offset),point(b,u-.004,offset))
         // Polished ribs across each fourth bay, with a second glint
         // that tapers to a needle when seen from across the throat.
@@ -568,14 +569,14 @@ export function buildMegastructure(id: string, add: (geometry: THREE.BufferGeome
     if (funnel) {
       for (let i=0;i<11;i++) {
         const size = 18-i*.74
-        box([0,0,-183-21*i],size,size,size,steel,.16)
+        box([0,0,-183-21*i],size,size,size,silver[1],.16)
       }
     } else {
       // Gloaming hangs outside the aperture. Only the far starfield shows
       // through the empty throat. Leave the two Monoliths unlit.
       star([-349,-253,-182],62,true)
       for (const [x,y,r] of [[-223,-75,42],[-288,-37,19]]) {
-        put(new THREE.BoxGeometry(r,r,r).rotateY(-.42).rotateX(.25).rotateZ(.53).translate(x,y,202),0x8296ad,.16)
+        put(new THREE.BoxGeometry(r,r,r).rotateY(-.42).rotateX(.25).rotateZ(.53).translate(x,y,202),silver[0],.16)
         for (let k=-3;k<=3;k++) {
           for (const a of [0,Math.PI/2]) {
             put(new THREE.BoxGeometry(r,.9,.9).translate(0,k*r/8,r*.51).rotateZ(a)

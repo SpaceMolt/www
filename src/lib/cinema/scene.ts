@@ -9,6 +9,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { buildBackdrop } from './backdrop'
 import { bakeLandmarkShadow, buildLandmark, gateField } from './landmarks'
+import { applyMirror, mirrorProbe } from './mirrors'
 import { CinemaAudio } from './audio'
 import { buildAudioSchedule, audioCueRange } from './audioSchedule'
 import { prioritizeCinemaEffects, selectCinemaPulseCue } from './effectPriority'
@@ -202,6 +203,12 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   scene.add(sky)
   const landmark = buildLandmark(film)
   const fieldTime = { value: 0 }
+  const reflectedFlash = new THREE.Vector4(0, 0, 0, 0)
+  const flashTint = new THREE.Color()
+  const reflectionUniforms = {
+    reflectedFlash: { value: reflectedFlash }, flashTint: { value: flashTint },
+    cinemaReflection: { value: null as THREE.CubeTexture | null },
+  }
   if (landmark) {
     scene.add(landmark)
     bakeLandmarkShadow(renderer, landmark)
@@ -288,6 +295,12 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     }
     return { ship, appearance, model, contactHull, contactBounds, position: new THREE.Vector3(), rotation: 0, bank: 0, thrust: 1, retroThrust: 0, size, angle, lane, seed, engineMaterials }
   })
+  const repeaters = actors.filter(a => a.appearance.family === 'repeater')
+  for (const actor of repeaters) {
+    for (const part of actor.model?.children ?? []) {
+      if (part instanceof THREE.Mesh && ['hull','armor','metal'].includes(part.name)) applyMirror(part.material, reflectionUniforms)
+    }
+  }
   const fleetSpacing = new Map(sides.map(side => [side, fleetMotionSpacing(actors.filter(a=>a.ship.sideIndex===side && a.ship.kind!=='station').map(a=>({size:a.size,beam:a.appearance.beam})))]))
   const fleetDepth = new Map(sides.map(side => [side, Math.max(130,...actors.filter(a=>a.ship.sideIndex===side && a.ship.kind!=='station').map(a=>a.size*1.25+55))]))
   const formations = new Map(sides.flatMap(side => [...buildFleetFormation(actors.filter(actor => actor.ship.sideIndex === side).map(actor => ({
@@ -338,6 +351,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
         if(vCinemaVisibility<.999 && fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>vCinemaVisibility) discard;`)
     }
     mesh.material.customProgramCacheKey=()=> 'cinema-fleet-cloak-v1'
+    if (example.appearance.family === 'repeater') applyMirror(mesh.material, reflectionUniforms, true)
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;scene.add(mesh)
     distantGroups.set(key,{mesh,count:0})
   }
@@ -589,7 +603,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
         const group=distantGroups.get(distantKey(actor))!
         group.mesh.setMatrixAt(group.count, dummy.matrix); (group.mesh.geometry.getAttribute('cinemaVisibility') as THREE.InstancedBufferAttribute).setX(group.count,1-cloak*.95); group.mesh.setColorAt(group.count++, tint.setHex(0xffffff).multiplyScalar(1 - (time >= actor.ship.end && actor.ship.fate === 'knocked_out' ? .72 : 1 - sampleCinemaHealth(actor.ship,time).hull) * .55))
       }
-      if (visible && actor.thrust > 0 && engineCount < engineSprites.length && actor.model) {
+      if (visible && actor.appearance.family !== 'repeater' && actor.thrust > 0 && engineCount < engineSprites.length && actor.model) {
         const sprite = engineSprites[engineCount++]
         sprite.visible = true; sprite.position.copy(actor.position).add(new THREE.Vector3(-Math.cos(actor.rotation) * actor.size * 0.49, 0, Math.sin(actor.rotation) * actor.size * 0.49))
         sprite.scale.setScalar(actor.size * actor.thrust * (.34 + Math.sin(time * 6 + actor.seed) * .012))
@@ -598,7 +612,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     }
     updateGuns()
     if (!reduced) for (const actor of actors) {
-      if (!actor.model || actor.ship.kind==='station' || time < actor.ship.start || time > actor.ship.end+5) continue
+      if (!actor.model || actor.ship.kind==='station' || actor.appearance.family==='repeater' || time < actor.ship.start || time > actor.ship.end+5) continue
 
       for (let segment=0;segment<8 && trailCount<240;segment++) {
         const now=time-segment*.65, before=now-.65
@@ -659,6 +673,18 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
         landmarkFar = distance * 2
         if (landmarkFar > camera.far) { camera.far = landmarkFar; camera.updateProjectionMatrix() }
       }
+      // Capture the empty sky for mirrored structures first. Ships can then
+      // reflect the structure without sampling the target being written.
+      if (landmark?.material.defines.MIRRORED) {
+        const probe = mirrorProbe(renderer, sky)
+        cleanups.push(() => probe.dispose())
+        Object.assign(landmark.material.uniforms, reflectionUniforms, { cinemaReflection: { value: probe.texture } })
+      }
+      if (repeaters.length) {
+        const probe = mirrorProbe(renderer, sky, landmark)
+        cleanups.push(() => probe.dispose())
+        reflectionUniforms.cinemaReflection.value = probe.texture
+      }
     }
     const shadowRadius=Math.max(32,subject.size*.86)
     sun.position.copy(subject.position).addScaledVector(sunDirection,1400);sun.target.position.copy(subject.position)
@@ -684,6 +710,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
 
     let boardingStructureCount = 0, beamCount = 0, sparkCount = 0, flashCount = 0, shieldCount = 0, shockwaveCount = 0, projectileCount = 0
     pulseLight.intensity = 0
+    reflectedFlash.w = 0
     const addBeam = (a: THREE.Vector3, b: THREE.Vector3, width: number, color: number) => {
       if (beamCount >= (actualQuality === 'low' ? 48 : 160)) return
       direction.copy(b).sub(a)
@@ -697,6 +724,11 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       const sprite = flashes[flashCount++]
       sprite.visible = true; sprite.position.copy(position); sprite.scale.setScalar(radius)
       sprite.material.color.setHex(color); sprite.material.opacity = clamp(opacity, 0, reduced ? 0.35 : 1)
+      const power = radius * sprite.material.opacity
+      if (power > reflectedFlash.w) {
+        reflectedFlash.set(position.x, position.y, position.z, power)
+        flashTint.copy(sprite.material.color).multiplyScalar(1.9 * sprite.material.opacity)
+      }
     }
     // Sparks from the game's hit and blast effects: streaks fly out, slow under
     // damping, and cool from white through `hot` to dark. Beams stay first in line.

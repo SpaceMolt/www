@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { mirrorShader } from './mirrors'
 import { buildJumpGate } from './jump-gate'
 import { buildMegastructure } from './megastructures'
 import { buildStationHull } from './ship-stations'
@@ -8,7 +9,7 @@ import type { SpecialHullContext } from './ship-recipes'
 import type { CinemaFilm } from './types'
 
 // A landmark has real depth, but needs neither weapon attributes nor a
-// separate draw for each alloy. The fourth paint channel carries emission.
+// separate draw for each alloy. The fourth paint channel carries emission or -1 for mirror glass.
 export function buildLandmark({ poi, arena, ships }: Pick<CinemaFilm, 'poi' | 'arena' | 'ships'>) {
   if (arena || !poi) return
   const station = poi.type === 'station' || !!poi.gate_to_system
@@ -17,14 +18,16 @@ export function buildLandmark({ poi, arena, ships }: Pick<CinemaFilm, 'poi' | 'a
 
   const parts: THREE.BufferGeometry[] = []
   const paint = new THREE.Color()
-  function add(source: THREE.BufferGeometry, color: number, light = 0) {
+  let mirrored = false
+  function add(source: THREE.BufferGeometry, color: number, light = 0, reflective = false) {
+    mirrored ||= reflective
     const g = source.index ? source.toNonIndexed() : source
     if (g !== source) source.dispose()
     for (const key of Object.keys(g.attributes)) if (key !== 'position' && key !== 'normal') g.deleteAttribute(key)
     if (!g.hasAttribute('normal')) g.computeVertexNormals()
     const tint = new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count * 4), 4)
     paint.setHex(color)
-    for (let i = 0; i < tint.count; i++) tint.setXYZW(i, paint.r, paint.g, paint.b, light)
+    for (let i = 0; i < tint.count; i++) tint.setXYZW(i, paint.r, paint.g, paint.b, reflective ? -1 : light)
     g.setAttribute('paint', tint)
     parts.push(g)
   }
@@ -84,7 +87,7 @@ export function buildLandmark({ poi, arena, ships }: Pick<CinemaFilm, 'poi' | 'a
   parts.forEach(g => g.dispose())
   const material = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    defines: { POWERED: !!(poi.gate_to_system && poi.gate_online), HABITAT: station && !poi.gate_to_system },
+    defines: { MIRRORED: mirrored, POWERED: !!(poi.gate_to_system && poi.gate_online), HABITAT: station && !poi.gate_to_system },
     vertexShader: `
       attribute vec4 paint;
       varying vec4 coat;
@@ -100,9 +103,13 @@ export function buildLandmark({ poi, arena, ships }: Pick<CinemaFilm, 'poi' | 'a
     fragmentShader: `
       varying vec4 coat;
       varying vec3 n, view, local;
+      uniform mat4 modelMatrix;
       uniform highp sampler2DShadow sunDepth;
       uniform mat4 sunProjection;
       uniform vec3 light;
+      #ifdef MIRRORED
+      ${mirrorShader}
+      #endif
       float hash(vec3 p){
         p = fract(p*.1031);
         p += dot(p,p.yzx+33.33);
@@ -144,7 +151,15 @@ export function buildLandmark({ poi, arena, ships }: Pick<CinemaFilm, 'poi' | 'a
           float occupied = hash(floor(vec3(bay,deck,0.)));
           lit += vec3(.46,.63,.83)*row*cabin*step(.65,occupied)*step(.38,panel);
         #endif
-        gl_FragColor = vec4(mix(lit,coat.rgb*1.75,coat.a)+vec3(.003,.006,.012),1.);
+        vec3 radiance = mix(lit,coat.rgb*1.75,max(0.,coat.a));
+        #ifdef MIRRORED
+        if (coat.a < 0.) {
+          vec3 ray = normalize(mat3(modelMatrix)*R);
+          vec3 point = (modelMatrix * vec4(local,1.)).xyz;
+          radiance = coat.rgb*mirrorRadiance(ray,point)*(.55+.45*visibility)+lit*.18;
+        }
+        #endif
+        gl_FragColor = vec4(radiance+vec3(.003,.006,.012),1.);
       }`,
   })
   const mesh = new THREE.Mesh(geometry, material)
