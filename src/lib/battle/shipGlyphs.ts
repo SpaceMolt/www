@@ -32,18 +32,11 @@ export type GlyphArchetype =
   | RepeaterHull
 
 /**
- * Frontier Repeater hulls, by ship class id. They are hidden from the public
+ * Frontier Repeater hull scales, by ship class id. They are hidden from the public
  * catalog, so the battle log's class id is all a replay has. Each one draws as
  * its own shape, after the content-gen concept art (repeater-ships-2026-12-15).
  */
-export const REPEATER_HULLS = {
-  sliver: { name: 'Sliver', scale: 1 },
-  pane: { name: 'Pane', scale: 2 },
-  spire: { name: 'Spire', scale: 3 },
-  spool: { name: 'Spool', scale: 3 },
-  monolith: { name: 'Monolith', scale: 4 },
-  slab: { name: 'Slab', scale: 5 },
-} as const
+export const REPEATER_HULLS = { sliver: 1, pane: 2, spire: 3, spool: 3, monolith: 4, slab: 5 } as const
 export type RepeaterHull = keyof typeof REPEATER_HULLS
 export const isRepeaterHull = (classId: string): classId is RepeaterHull => Object.prototype.hasOwnProperty.call(REPEATER_HULLS, classId)
 
@@ -638,11 +631,6 @@ export function strokeGlyphDetail(
             ctx.lineTo(size * (x + 0.5), size * (y + 0.5))
           }
         }
-        ctx.stroke()
-      } else {
-        ctx.beginPath()
-        ctx.moveTo(-size, -size * 0.75)
-        ctx.lineTo(size, size * 0.75)
         ctx.stroke()
       }
       break

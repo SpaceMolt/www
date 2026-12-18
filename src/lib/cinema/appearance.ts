@@ -45,7 +45,7 @@ const proportions: Record<ShipFamily, [number, number]> = {
 export function resolveAppearance(shipClass: string, empire?: string, scale = 2, category = '', tier = 1, kind: 'ship' | 'drone' | 'station' | 'creature' = 'ship'): ShipAppearance {
   const name = shipClass.toLowerCase()
   const repeater = isRepeaterHull(name) ? name : undefined
-  if (repeater) scale = REPEATER_HULLS[repeater].scale
+  if (repeater) scale = REPEATER_HULLS[repeater]
   let family: ShipFamily = 'warship'
   if (repeater) family = 'repeater'
   else if (/creature|leviathan|whale|kraken|serpent|organism/.test(name)) family = 'creature'
