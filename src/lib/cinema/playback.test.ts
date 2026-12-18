@@ -24,6 +24,7 @@ test('collateral waits for parent arrival and long flights retain impact time', 
   expect(weaponImpactAge(secondary,13.5)).toBe(.5)
   expect(weaponImpactAge(primary,13.5)).toBe(.5)
   expect(cueLifetime(primary)).toBe(4.2)
+  expect(cueLifetime({...primary,hit:false})).toBe(7)
 })
 
 test('impact framing follows every simultaneous loss without retaining old victims', () => {

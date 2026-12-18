@@ -1,44 +1,43 @@
 import { Vector3 } from 'three'
+import { MISS_FLIGHT } from './playback'
 import type { CinemaCue } from './types'
 import { resolveWeaponFamily, getWeaponColor } from './weapons'
 
-export interface WeaponLine { from: Vector3; to: Vector3; width: number; color: number }
+export interface WeaponLine {
+  from: Vector3
+  to: Vector3
+  /** Radius in world units at the head. */
+  width: number
+  color: number
+  opacity?: number
+  /** Zero keeps both ends equal. One tapers the tail at from to a point. */
+  taper?: number
+}
 export interface WeaponGlow { position: Vector3; radius: number; color: number; opacity: number }
 export interface WeaponRing { position: Vector3; radius: number; color: number; opacity: number }
-export interface WeaponProjectile { position: Vector3; direction: Vector3; size: number; color: number }
+export interface WeaponProjectile { position: Vector3; direction: Vector3; size: number }
 export interface WeaponVisualFrame { lines: WeaponLine[]; glows: WeaponGlow[]; rings: WeaponRing[]; projectiles: WeaponProjectile[] }
 const clamp = (value: number) => Math.max(0,Math.min(1,value))
 
-/** Seconds a missed shot keeps flying past its target. */
-export const MISS_FLIGHT=4
 /** Bounded, deterministic choreography. Misses use the caller's off-hull endpoint. */
 export function weaponVisual(cue: CinemaCue, age: number, from: Vector3, to: Vector3, sourceSize: number, targetSize: number, reduced = false, collateralOrigin?: Vector3): WeaponVisualFrame {
   const frame: WeaponVisualFrame = {lines:[],glows:[],rings:[],projectiles:[]}
   const travel=Math.max(.015,cue.duration), impact=age-travel
-  if(cue.hit===false && !cue.parentId && age>=travel){
-    // Space has nothing to stop a miss: its arrival frame keeps coasting at the same speed.
-    if(impact>MISS_FLIGHT)return frame
-    const arrival=weaponVisual(cue,travel-1e-3,from,to,sourceSize,targetSize,reduced)
-    const drift=to.clone().sub(from).multiplyScalar(impact/travel)
-    // Muzzle flashes and beam roots stay on the gun; only the shot leaves.
-    arrival.glows=arrival.glows.filter(glow=>!glow.position.equals(from))
-    arrival.lines=arrival.lines.filter(line=>!line.from.equals(from))
-    for(const item of [...arrival.glows,...arrival.rings,...arrival.projectiles])item.position.add(drift)
-    for(const item of arrival.lines){item.from.add(drift);item.to.add(drift)}
-    return arrival
-  }
-  if(age<0 || impact>1.2)return frame
+  const missed=cue.hit===false
+  if(!Number.isFinite(impact) || age<0 || impact>(missed ? MISS_FLIGHT : 1.2))return frame
   const family=cue.weaponFamily ?? resolveWeaponFamily(cue.weaponName,cue.damageType)
   const color=getWeaponColor(family,cue.damageType)
   const unit=Math.max(.35,Math.min(3,sourceSize*.012))
   const strength=cue.critical ? 1.3 : 1
-  const direction=to.clone().sub(from), distance=direction.length()
-  const side=new Vector3(-direction.z,0,direction.x).normalize()
-  if(side.lengthSq()<.01)side.set(1,0,0)
-  const glow=(position:Vector3,radius:number,opacity:number,tint=color)=>frame.glows.push({position:position.clone(),radius,color:tint,opacity:clamp(opacity)*(reduced?.55:1)})
-  const line=(a:Vector3,b:Vector3,width:number,tint=color)=>frame.lines.push({from:a.clone(),to:b.clone(),width:width*strength,color:tint})
-  const ring=(position:Vector3,radius:number,opacity:number,tint=color)=>frame.rings.push({position:position.clone(),radius,color:tint,opacity:clamp(opacity)*(reduced?.35:1)})
-  const along=(progress:number)=>from.clone().lerp(to,clamp(progress))
+  const glow=(position:Vector3,radius:number,opacity:number,tint=color)=>{
+    if(opacity>0)frame.glows.push({position:position.clone(),radius,color:tint,opacity:clamp(opacity)*(reduced ? .55 : 1)})
+  }
+  const line=(a:Vector3,b:Vector3,width:number,tint=color,opacity=1,taper=0)=>{
+    if(opacity>0)frame.lines.push({from:a.clone(),to:b.clone(),width:width*strength,color:tint,opacity:clamp(opacity)*(reduced ? .72 : 1),taper})
+  }
+  const ring=(position:Vector3,radius:number,opacity:number,tint=color)=>{
+    if(opacity>0)frame.rings.push({position:position.clone(),radius,color:tint,opacity:clamp(opacity)*(reduced ? .35 : 1)})
+  }
 
   if(cue.secondaryKind==='retaliation' || /galvanic hull grid/i.test(cue.weaponName ?? '')){
     // Contact defenses flare on the hull; they do not grow a ranged gun mount.
@@ -52,7 +51,7 @@ export function weaponVisual(cue: CinemaCue, age: number, from: Vector3, to: Vec
         let previous=collateralOrigin.clone()
         for(let j=1;j<=7;j++){
           const next=collateralOrigin.clone().lerp(to,j/7)
-          if(j<7)next.y+=Math.sin(j*9+impact*30)*unit*4
+          if(j<7)next.y+=Math.sin(j*9+(reduced ? 0 : impact*30))*unit*(reduced ? 1 : 4)
           line(previous,next,unit*.3*(1-impact/.75),0xacbcff);previous=next
         }
       }else if(cue.secondaryKind==='aoe'||cue.secondaryKind==='ammo_splash'){
@@ -62,87 +61,236 @@ export function weaponVisual(cue: CinemaCue, age: number, from: Vector3, to: Vec
     return frame
   }
 
-  if(age<.12 && !['mine','smartbomb'].includes(family))glow(from,unit*6,1-age/.12,0xfff4e0)
-  if(age<travel){
-    const p=clamp(age/travel)
-    if(family==='missile'||family==='torpedo'){
-      const heavy=family==='torpedo', count=reduced||heavy?1:3
-      for(let i=0;i<count;i++){
-        const progress=clamp((p-i*.055)/(1-i*.055))
-        if(p<i*.055)continue
-        const flight=heavy?progress*progress:progress
-        // Space has no lift: each missile flies straight from its own launch rail.
-        const rail=from.clone().addScaledVector(side,(i-1)*Math.min(distance*.05,sourceSize*.2))
-        const head=rail.clone().lerp(to,flight), tail=rail.clone().lerp(to,Math.max(0,flight-.09))
-        frame.projectiles.push({position:head,direction:to.clone().sub(rail).normalize(),size:unit*(heavy?2.6:1.2),color:0xb9c3cc})
-        line(tail,head,unit*(heavy?.55:.22),0xffb05e)
-        glow(head,unit*(heavy?7:4),.85,0xffbc72)
+  // A ray illuminates the complete path immediately. Only the envelope
+  // changes. Reuse the current muzzle and contact through the afterglow.
+  if(family==='laser'||family==='beam'){
+    const beam=family==='beam'
+    const fade=1-clamp(impact/(beam ? .32 : .16))
+    if(!fade)return frame
+    const end=missed ? from.clone().lerp(to,3) : to
+    const pulse=reduced ? 1 : .78+.22*Math.cos(Math.min(age,travel)*(beam ? 8 : 17))
+    const width=unit*(beam ? 1.2 : .45)*(.65+.35*pulse)
+    line(from,end,width,color,pulse*fade)
+    glow(from,unit*(beam ? 12 : 6),pulse*fade*.78)
+    glow(from,unit*(beam ? 4 : 2.4),fade,0xf4fcff)
+    if(!missed)glow(to,unit*(beam ? 8 : 4),fade*pulse*.55)
+    if(beam && !reduced){
+      // Two light pulses flow along the unbroken lance.
+      for(let i=0;i<2;i++){
+        const t=(Math.min(age,travel)*1.6+i*.5)%1
+        glow(from.clone().lerp(end,t),unit*7,.42*fade*Math.sin(t*Math.PI))
       }
-    }else if(family==='railgun'){
-      const fire=clamp((p-.5)*2)
-      glow(from,sourceSize*.24*(1-p),.7,0xa0daff)
-      if(p>=.5){line(along(Math.max(0,fire-.46)),along(fire),unit*.25,0xe1f5ff);line(from,along(fire),unit*.065,0x759dcc)}
-    }else if(family==='autocannon'||family==='flak'||family==='kinetic'){
-      const count=family==='kinetic'?1:reduced?2:5
-      for(let i=0;i<count;i++){
-        const head=clamp((p-i*.075)/(1-i*.075))
-        if(p<i*.075)continue
-        const a=along(Math.max(0,head-.095)),b=along(head)
-        if(family==='flak'){const spread=(i-(count-1)/2)*targetSize*.1;a.addScaledVector(side,spread*head);b.addScaledVector(side,spread*head)}
-        line(a,b,unit*(family==='flak'?.22:.17))
-      }
-      glow(from,unit*7,.5*(1-p))
-    }else if(family==='plasma'){
-      const head=along(p*p*(3-2*p)),tail=along(Math.max(0,p-.14))
-      glow(head,unit*12,.8);glow(head,unit*3,.95,0xffeed1)
-      line(tail,head,unit*.8)
-    }else if(family==='mine'){
-      // These records log deployed packets and attributed burn damage, not
-      // persistent mine entities. Keep the charge inside this attack's life.
-      const head=along(p)
-      frame.projectiles.push({position:head,direction:direction.clone().normalize(),size:unit*2,color:0xc18248})
-      glow(head,unit*(3+p*6),.35+p*.4)
-      ring(head,unit*(3+p*5),.45)
-    }else if(family==='smartbomb'){
-      // Historical smartbombs apply target-centered area damage.
-      const head=along(p)
-      ring(head,unit*(3+p*6),.65)
-      glow(head,unit*8,.6)
-    }else if(family==='disruptor'){
-      let previous=from.clone()
-      for(let j=1;j<=9;j++){
-        const next=along(j/9*p)
-        if(j<9){next.y+=Math.sin(j*17+age*19)*unit*5;next.addScaledVector(side,Math.cos(j*7+age*15)*unit*5)}
-        line(previous,next,unit*.24);previous=next
-      }
-      glow(along(p),unit*6,.55)
-    }else if(family==='exotic'){
-      const head=along(p)
-      for(let strand=0;strand<(reduced?1:2);strand++){
-        let previous=from.clone()
-        for(let j=1;j<=12;j++){
-          const t=j/12*p,phase=t*26-age*8+strand*Math.PI
-          const next=along(t).addScaledVector(side,Math.sin(phase)*unit*4).add(new Vector3(0,Math.cos(phase)*unit*4,0))
-          line(previous,next,unit*.18,strand?0xe6c8ff:color);previous=next
-        }
-      }
-      ring(head,unit*(4+Math.sin(age*5)),.45)
-    }else{
-      const beam=family==='beam', pulse=reduced?1:.55+.45*Math.pow(Math.sin(age*(beam?7:24)),2)
-      const head=along(p), tail=beam?from:along(Math.max(0,p-.32))
-      line(tail,head,unit*(beam?.9:.36)*pulse)
-      line(tail,head,unit*(beam?.22:.09),0xebfdff)
-      glow(from,unit*(beam?10:5),.4*pulse)
     }
-  }else if(cue.hit){
+    return frame
+  }
+
+  const rotary=/rotary|gauss/i.test(cue.weaponName ?? '')
+  const burst=family==='autocannon' || (family==='plasma' && rotary)
+  if(impact>=0 && !missed && !burst){
+    if(!cue.hit)return frame
     const fade=1-impact/1.2
-    if(family==='railgun'&&impact<.3)line(from,to,unit*.1*(1-impact/.3),0x94b7e9)
+    if(family==='railgun'&&impact<.3)line(from,to,unit*.12,0x94b7e9,.66*(1-impact/.3))
     if((cue.hullDamage ?? 0)>0 && ['missile','torpedo','plasma','smartbomb','mine','flak'].includes(family)){
-      const scale=family==='torpedo'?1.1:family==='flak'?.4:.7
+      const scale=family==='torpedo' ? 1.1 : family==='flak' ? .4 : .7
       glow(to,targetSize*scale*(.6+impact),fade*.5)
       if(!reduced)ring(to,targetSize*scale*(.2+impact*1.5),fade*.5)
     }
-    if(family==='disruptor'||family==='exotic')ring(to,targetSize*(.3+impact*.6),fade*.6)
+    if(family==='disruptor'||family==='exotic'){
+      const ion=family==='disruptor'
+      ring(to,targetSize*(ion ? .26+impact*.55 : .54*fade),fade*.6)
+      if(!reduced && impact<.58 && (cue.hullDamage ?? 0)>0){
+        // Streamers crawl out from an EM strike. Void filaments collapse inward.
+        const phase=impact/.58
+        for(let arm=0;arm<4;arm++){
+          let previous=to
+          for(let j=1;j<=5;j++){
+            const t=j/5, theta=arm*Math.PI/2+(ion ? .26*Math.sin(arm+j*2+phase*14) : t*2.8+phase*4)
+            const radius=targetSize*t*(ion ? .13+.36*phase : .43*(1-phase))
+            const next=to.clone().addScaledVector(new Vector3(Math.cos(theta),Math.sin(theta),Math.cos(theta+arm)*.67),radius)
+            line(previous,next,unit*(ion ? .25 : .43),color,(1-phase)*(1-.62*t))
+            previous=next
+          }
+        }
+      }
+    }
+    return frame
+  }
+
+  // Sample flight analytically, including the continuation beyond a miss.
+  // No integration or saved trail state is needed when the replay seeks.
+  const delta=to.clone().sub(from), distance=delta.length()
+  const axis=distance>0 ? delta.clone().divideScalar(distance) : new Vector3(1,0,0)
+  const side=new Vector3(-axis.z,0,axis.x)
+  if(side.lengthSq()<1e-8)side.set(1,0,0)
+  else side.normalize()
+  const up=side.clone().cross(axis)
+  const along=(t:number)=>from.clone().addScaledVector(delta,Math.max(0,t))
+  const p=age/travel
+  const phase=reduced ? 0 : age
+  const flash=(time:number)=>{
+    if(time>=0 && time<.11 && impact<0){
+      glow(from,unit*8,1-time/.11)
+      glow(from,unit*3,1-time/.11,0xfff4e0)
+    }
+  }
+  if(family==='missile'||family==='torpedo'){
+    const heavy=family==='torpedo', count=reduced||heavy ? 1 : 3
+    const size=unit*(heavy ? 3.8 : 2.1)
+    for(let i=0;i<count;i++){
+      const delay=i*.065
+      if(p<delay)continue
+      const progress=(p-delay)/(1-delay)
+      // The guided flight peels away into three lanes with zero lateral
+      // speed at launch and contact. The torpedo burns straight, then coasts.
+      const angle=i*2*Math.PI/3+.34
+      const lane=side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(up,Math.sin(angle))
+        .multiplyScalar(count===1 ? 0 : Math.min(distance*.11,unit*48))
+      const position=(t:number)=>{
+        if(heavy)return along(t<1 ? t*(.35+.65*t) : 1+(t-1)*1.65)
+        return along(t).addScaledVector(lane,Math.sin(Math.PI*clamp(t))**2)
+      }
+      const tangent=(t:number)=>heavy || !distance ? axis
+        : delta.clone().addScaledVector(lane,Math.PI*Math.sin(2*Math.PI*clamp(t))).normalize()
+      const head=position(progress), direction=tangent(progress)
+      frame.projectiles.push({position:head,direction,size})
+      const nozzle=head.clone().addScaledVector(direction,-1.4*size)
+      glow(nozzle,size*3.8,.88,0xff8b45)
+      glow(nozzle,size*1.6,.98,0xfff2c3)
+      const steps=heavy||reduced ? 1 : 4
+      const span=Math.min(progress,heavy ? .11 : .21)
+      const nozzleAt=(t:number)=>position(t).addScaledVector(tangent(t),-1.4*size)
+      let previous=nozzleAt(progress-span)
+      for(let j=1;j<=steps;j++){
+        const next=j===steps ? nozzle : nozzleAt(progress-span+span*j/steps)
+        line(previous,next,size*.19*j/steps,0xff802a,.12+.68*j/steps,j===1 ? 1 : 0)
+        previous=next
+      }
+    }
+  }else if(family==='railgun'){
+    // Audio releases the slug halfway through the cue, after the coil contracts.
+    const charge=clamp(p*2)
+    if(p<.5){
+      glow(from,unit*(4+charge*12),charge*.85,0x83bcff)
+      glow(from,unit*4,charge,0xecfdff)
+      if(!reduced)ring(from,unit*(16-13*charge),charge*.56)
+    }else{
+      const flight=(p-.5)*2, head=along(flight)
+      flash(age-travel*.5)
+      line(along(flight-.48),head,unit*.37,0xe1f5ff,.98,1)
+      if(!missed || flight<1)line(from,head,unit*.12,0x94b7e9,.66)
+      glow(head,unit*5,.8,0xfffeff)
+    }
+  }else if(burst){
+    // Stagger the tracers. During fast cuts only the most recent flash
+    // contributes, so a compressed burst cannot white out the muzzle.
+    const gauss=/gauss/i.test(cue.weaponName ?? '')
+    const plasma=family==='plasma'
+    const count=reduced ? 2 : rotary ? 10 : 5
+    // Keep the rate of travel constant. The first round lands at the
+    // recorded impact and the others cross the remaining distance in order.
+    const spacing=Math.min(.54*travel,.38)/(count-1)
+    let lastFlash=0, lastHit=-Infinity
+    for(let i=0;i<count;i++){
+      const delay=i*spacing
+      if(age<delay)break
+      if(i%2===0)lastFlash=delay
+      const t=(age-delay)/travel
+      if(t>=1 && !missed){lastHit=delay;continue}
+      const head=along(t)
+      line(along(t-Math.min(spacing/travel*.68, rotary ? .029 : .063)),head,unit*(plasma ? .78 : .24),gauss ? 0x7bbdff : color,.94,.84)
+      if(i%2===0)line(along(t-.011),head,unit*.18,gauss ? 0xcdedff : 0xfff3ce)
+    }
+    flash(age-lastFlash)
+    if(cue.hit && lastHit>=0)glow(to,unit*9,1-(impact-lastHit)/.065)
+  }else if(family==='kinetic'){
+    flash(age)
+    const head=along(p)
+    line(along(p-.14),head,unit*.34,color,.88,1)
+    line(along(p-.027),head,unit*.31,0xffecd3)
+    glow(head,unit*3,.62)
+  }else if(family==='flak'){
+    flash(age)
+    // A loose cone of fragments opens around a brighter central tracer.
+    const spread=Math.min(targetSize*.17,distance*.064)
+    for(let i=0;i<(reduced ? 3 : 9);i++){
+      const angle=i*2.4
+      const radius=spread*Math.sqrt(i/8)
+      const path=delta.clone().addScaledVector(side,Math.cos(angle)*radius)
+        .addScaledVector(up,Math.sin(angle)*radius)
+      const t=p*(1-(i%4)*.024)
+      const head=from.clone().addScaledVector(path,t)
+      line(from.clone().addScaledVector(path,Math.max(0,t-.037)),head,unit*(i ? .2 : .4),i%3 ? color : 0xffe1ac,.9,.8)
+      if(i%3===0)glow(head,unit*3,.55)
+    }
+  }else if(family==='plasma'){
+    flash(age)
+    const head=along(p)
+    glow(head,unit*15,.81)
+    glow(head,unit*5,.98,0xfff0cb)
+    line(along(p-.18),head,unit*1.32,color,.95,1)
+    // Curled edges of the hot wake. Keep both wisps pinned to the core.
+    if(!reduced){
+      const width=Math.min(unit*3,distance*.02)*clamp(p*10)
+      for(const sign of [-1,1]){
+        const bend=along(p-.045).addScaledVector(side,Math.cos(phase*11)*sign*width)
+          .addScaledVector(up,Math.sin(phase*11)*sign*width)
+        line(along(p-.113),bend,unit*.39,color,.52,1)
+        line(bend,head,unit*.64,0xffb052,.84,.4)
+      }
+    }
+  }else if(family==='mine'){
+    // The log records one deployed charge, not a persistent minefield.
+    const head=along(p), armed=clamp(p)
+    const pulse=.76+.24*Math.cos(phase*12)
+    frame.projectiles.push({position:head,direction:axis,size:unit*2.7})
+    glow(head,unit*(3+armed*5),pulse*.73)
+    ring(head,unit*(3+armed*5),pulse*.55)
+    if(!reduced)glow(head,unit*2,pulse,0xff5834)
+  }else if(family==='smartbomb'){
+    // Contracting shells lead into the target-centered detonation.
+    const head=along(p), charge=clamp(p)
+    ring(head,unit*(16-12*charge),.63)
+    if(!reduced)ring(head,unit*(8-5*charge),.47,0xffe3b3)
+    glow(head,unit*(5+6*charge),.4+.46*charge)
+    glow(head,unit*3,charge,0xfff4e2)
+  }else if(family==='disruptor'){
+    flash(age)
+    const steps=reduced ? 6 : 12, span=Math.min(p,.55)
+    const width=Math.min(unit*6,distance*span*.066)*(reduced ? .32 : 1)
+    let previous=along(p-span)
+    for(let i=1;i<=steps;i++){
+      const f=i/steps
+      const next=along(p-span*(1-f))
+      if(i<steps){
+        next.addScaledVector(up,Math.sin(i*17+phase*19)*width)
+        next.addScaledVector(side,Math.cos(i*7+phase*15)*width)
+        if(!reduced && i%3===0){
+          const fork=next.clone().addScaledVector(up,Math.cos(i+phase*13)*width*1.8).addScaledVector(axis,-width)
+          line(fork,next,unit*.19,0xb4dfff,.55,1)
+        }
+      }
+      line(previous,next,unit*.3,color,.38+.62*f)
+      previous=next
+    }
+    glow(previous,unit*7,.78)
+  }else if(family==='exotic'){
+    flash(age)
+    const span=Math.min(p,.49), steps=reduced ? 7 : 12
+    const radius=Math.min(unit*7,distance*span*.06)
+    // Opposite helices pinch together at both ends of the travelling packet.
+    for(let strand=0;strand<(reduced ? 1 : 2);strand++){
+      let previous=along(p-span)
+      for(let j=1;j<=steps;j++){
+        const t=j/steps, angle=t*Math.PI*3-phase*6+strand*Math.PI
+        const r=radius*Math.sin(Math.PI*t)
+        const next=along(p-span*(1-t)).addScaledVector(side,Math.sin(angle)*r).addScaledVector(up,Math.cos(angle)*r)
+        line(previous,next,unit*.25,strand ? 0xe6c8ff : color,.44+.56*t)
+        previous=next
+      }
+    }
+    const head=along(p)
+    glow(head,unit*6,.66)
+    ring(head,unit*4,.55)
   }
   return frame
 }

@@ -47,8 +47,8 @@ export default function CinemaExperience({ battleId, appearances, hardwareCatalo
     return () => { disposed = true; worker?.terminate() }
   }, [eligibility, data.summary, data.entries, attempt, hardwareCatalog])
 
-  if (film && eligibility === 'ready') {
-    return <CinemaPlayer film={film} appearances={appearances} />
+  if (film && data.summary && eligibility === 'ready') {
+    return <CinemaPlayer summary={data.summary} film={film} appearances={appearances} />
   }
 
   const pending = !compileError && (eligibility === 'loading' || eligibility === 'finalizing' || eligibility === 'ready')

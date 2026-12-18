@@ -12,11 +12,11 @@ export function buildRepeaterBody(body: RepeaterHull, seed: number, c: SpecialHu
   materials: Record<SpecialHullMaterial, THREE.MeshStandardMaterial>): void {
   const { add, hero } = c
   for (const key of ['hull', 'armor', 'metal'] as const) {
-    // Fully mirrored metal goes black in empty space; a little roughness lets
-    // the facets catch the key light as they do in the art.
-    materials[key].color.setHex(key === 'armor' ? 0xc4ccd6 : 0xe8edf2)
-    materials[key].metalness = .9
-    materials[key].roughness = key === 'armor' ? .2 : .3
+    // Keep individual plates sharp. The cinema adds a reflection probe to
+    // the polished batches, leaving ore and thread cores untouched.
+    materials[key].color.setHex(key === 'armor' ? 0xdde6ef : 0xf4f8ff)
+    materials[key].metalness = 1
+    materials[key].roughness = key === 'armor' ? .09 : .055
   }
   materials.dark.color.setHex(0x07090d)
   // Slab ore is red-black; Spool cargo is the dark green of the art.
@@ -48,14 +48,27 @@ export function buildRepeaterBody(body: RepeaterHull, seed: number, c: SpecialHu
   if (body === 'sliver') {
     spindle([[.5, 0], [.32, .1], [-.32, .1], [-.5, 0]], 4, 'hull', 0, 0, 0, undefined, .45)
   } else if (body === 'pane') {
-    // Four Sliver-thick facets in one square plate, turned toward the camera.
+    // Four flush plates with clipped outer corners, a dark seam and
+    // a narrow bevel that catches light separately from the mirror face.
     const plate = new THREE.Euler(.75, Math.PI / 4, 0, 'XYZ')
-    const tile = .34, gap = .012
     for (const a of [-1, 1]) for (const b of [-1, 1]) {
-      const offset = new THREE.Vector3(a * (tile + gap) / 2, 0, b * (tile + gap) / 2).applyEuler(plate)
-      block(offset.x, offset.y, offset.z, tile, .025, tile, (a + b) % 4 ? 'hull' : 'armor', plate)
+      const outline = new THREE.Shape()
+      outline.moveTo(.003,.003)
+      outline.lineTo(.35,.003)
+      outline.lineTo(.35,.278)
+      outline.lineTo(.278,.35)
+      outline.lineTo(.003,.35)
+      outline.closePath()
+      const tile = new THREE.ExtrudeGeometry(outline, {
+        depth: .012, steps: 1, bevelEnabled: hero, bevelSize: .0016, bevelThickness: .002, bevelSegments: 1,
+      })
+      tile.translate(0,0,-.006).rotateX(Math.PI/2)
+      if (a < 0) tile.rotateZ(Math.PI)
+      if (b > 0) tile.rotateX(Math.PI)
+      tile.rotateZ(a*.006).rotateX(-b*.006)
+      add(tile, a === b ? 'armor' : 'hull', 0,0,0, plate)
     }
-    block(0, 0, 0, tile * 2, .012, tile * 2, 'dark', plate)
+    block(0,0,0,.52,.006,.52,'dark',plate)
   } else if (body === 'spire') {
     // Stacked square bands, each turned against the last, on a leaning column.
     const lean = new THREE.Euler(0, 0, 1.2)
@@ -69,22 +82,35 @@ export function buildRepeaterBody(body: RepeaterHull, seed: number, c: SpecialHu
       add(facet(geometry), i % 2 ? 'armor' : 'hull', along.x, along.y, along.z, lean)
     }
   } else if (body === 'monolith') {
-    // A dark core under a skin of slightly tilted mirror tiles.
+    // One continuous core. Long mirror lozenges rise to a diagonal ridge,
+    // so bands of reflection travel across a face as the Monolith turns.
     const [length, height, width] = [.9, .62, .55]
-    block(0, 0, 0, length * .98, height * .98, width * .98, 'dark')
-    const tiles = hero ? 6 : 3
-    const skin = (axis: 'x' | 'y' | 'z', side: number) => {
-      const [u, v] = axis === 'x' ? [width, height] : axis === 'y' ? [length, width] : [length, height]
-      for (let i = 0; i < tiles; i++) for (let j = 0; j < tiles; j++) {
-        const a = -u / 2 + u * (i + .5) / tiles, b = -v / 2 + v * (j + .5) / tiles
-        const tilt = new THREE.Euler((random() - .5) * .12, (random() - .5) * .12, (random() - .5) * .12)
-        const material: SpecialHullMaterial = random() < .3 ? 'armor' : 'hull'
-        if (axis === 'x') block(side * length / 2, b, a, .01, v / tiles * .96, u / tiles * .96, material, tilt)
-        else if (axis === 'y') block(a, side * height / 2, b, u / tiles * .96, .01, v / tiles * .96, material, tilt)
-        else block(a, b, side * width / 2, u / tiles * .96, v / tiles * .96, .01, material, tilt)
+    block(0, 0, 0, length * .994, height * .994, width * .994, 'dark')
+    const skin = (u: number,v: number,depth: number,rotation: THREE.Euler) => {
+      const columns = hero ? 6 : 3, rows = hero ? 9 : 4
+      const vertices: number[] = []
+      const dx = u/columns, dy = v/rows, base = depth*.495
+      for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++) {
+        const x = i*dx-u/2, y = j*dy-v/2
+        const x1 = x+dx*.995, y1 = y+dy*.985
+        const z = depth*.5, ridge = z+.002+random()*.003
+        const a = [x,y,z], b = [x1,y,ridge], c = [x1,y1,z], d = [x,y1,ridge]
+        vertices.push(...a,...b,...d, ...b,...c,...d)
+        if (!hero) continue
+        for (const [p,q] of [[a,b],[b,c],[c,d],[d,a]]) {
+          const lo = [p[0],p[1],base], hi = [q[0],q[1],base]
+          vertices.push(...p,...lo,...q, ...q,...lo,...hi)
+        }
       }
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3))
+      add(facet(g), 'hull', 0,0,0,rotation)
     }
-    for (const axis of ['x', 'y', 'z'] as const) for (const side of [-1, 1]) skin(axis, side)
+    for (const side of [-1,1]) {
+      skin(width,height,length,new THREE.Euler(0,side*Math.PI/2,0))
+      skin(length,width,height,new THREE.Euler(side*Math.PI/2,0,0))
+      skin(length,height,width,new THREE.Euler(0,side>0?0:Math.PI,0))
+    }
   } else if (body === 'slab') {
     // Three plates, spread a hull's depth apart, with ore packed between them.
     for (const y of [-.11, 0, .11]) spindle([[.5, 0], [.46, .1], [-.46, .1], [-.5, 0]], 6, 'hull', 0, y, 0, undefined, .32)

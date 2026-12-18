@@ -2,9 +2,12 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { ShipAppearance } from './appearance'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
+import { loft } from './ship-plates'
+import { buildIndependentHull, independentHulls } from './ship-independent'
 import { buildEmpireHull } from './ship-empires'
+import { buildJumpGate } from './jump-gate'
 import { buildStationHull } from './ship-stations'
-import { buildSpecialHull } from './ship-recipes'
+import { buildSpecialHull, type SpecialHullMaterial as MaterialName } from './ship-recipes'
 import { buildCreatureBody } from './ship-creatures'
 import { buildRepeaterBody } from './ship-repeaters'
 import { isRepeaterHull } from '../battle/shipGlyphs'
@@ -20,15 +23,12 @@ import { addShipScaleDetails } from './ship-scale-details'
 import { colorSalvagePart } from './ship-salvage'
 import { applyEngineHeat } from './ship-engine-heat'
 
-type Ring = [x: number, halfWidth: number, halfHeight: number, centerY?: number]
-type MaterialName = 'hull' | 'armor' | 'dark' | 'metal' | 'accent' | 'glass' | 'windows'
-
 /** Object-space mineral grain stays attached to the shell, with sparse branching seams. */
 function crystalDetail(material: THREE.MeshStandardMaterial, beam: number, height: number) {
   // Three folds emissiveIntensity into the emissive uniform. Normalize against
   // this material's active value so scene cloak/capture/KO changes affect veins.
   const activeEmission = Math.max(new THREE.Vector3(material.emissive.r, material.emissive.g, material.emissive.b).length() * material.emissiveIntensity, 1e-8).toFixed(8)
-  material.customProgramCacheKey = () => `cinema-grown-crystal-v5-${activeEmission}-${beam}-${height}`
+  material.customProgramCacheKey = () => `cinema-grown-crystal-v6-${activeEmission}-${beam}-${height}`
   material.onBeforeCompile = shader => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCinemaCrystal;')
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCinemaCrystal=position;')
@@ -51,49 +51,24 @@ float mineralGrain = mineralNoise(mineralP * 0.58);
 float mineralX = vCinemaCrystal.x;
 float mineralLane = abs(vCinemaCrystal.z) / ${(beam * .5).toFixed(6)} + vCinemaCrystal.y / ${height.toFixed(6)} * 0.14;
 float mineralTrunk = 0.32 + smoothstep(-0.40, 0.12, mineralX) * 0.30 - smoothstep(0.1, 0.46, mineralX) * 0.19;
-float mineralBend = (mineralGrain - 0.5) * 0.035;
+float mineralBend = (mineralGrain - 0.5) * 0.22 + 0.065 * sin(mineralX * 21.0 + mineralLane * 4.0);
 float mineralFork = smoothstep(-0.19, 0.34, mineralX);
 float mineralField = min(abs(mineralLane - mineralTrunk - mineralBend),
   min(abs(mineralLane - mineralTrunk - mineralFork * 0.42 - mineralBend),
       abs(mineralLane - mineralTrunk + mineralFork * 0.28 - mineralBend)));
-float mineralSeam = mineralField;
+float mineralSeam = min(mineralField, abs(mineralField - .15 - mineralBend * .4) * 1.7);
 float mineralAA = max(fwidth(mineralField), 0.003);
 // Compensate the widening filter footprint and fade unresolved veins rather
 // than making the fine network increasingly luminous in distant views.
 float mineralCoverage = 0.009 / (0.006 + mineralAA) * (1.0 - smoothstep(0.02, 0.08, mineralAA));
 float crystalVein = (1.0 - smoothstep(0.006, 0.006 + mineralAA, mineralSeam)) * (0.68 + mineralGrain * 0.32) * mineralCoverage;
-diffuseColor.rgb *= 0.76 + 0.24 * mineralGrain;
+diffuseColor.rgb *= mix(vec3(.25,.47,.67), vec3(1.75,1.24,1.48), smoothstep(.25,.78,mineralGrain));
+float glancing = 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)));
+diffuseColor.rgb += vec3(.015,.17,.21) * glancing * glancing;
 diffuseColor.rgb += vec3(0.014, 0.048, 0.065) * crystalVein;`)
     shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-totalEmissiveRadiance += vec3(0.014, 0.12, 0.16) * crystalVein * min(1.0, length(emissive) / ${activeEmission});`)
+totalEmissiveRadiance += vec3(0.045, 0.44, 0.72) * crystalVein * min(1.0, length(emissive) / ${activeEmission});`)
   }
-}
-
-/** Faceted octagonal cross sections give the hull actual volume and chamfered edges. */
-function loft(rings: Ring[]): THREE.BufferGeometry {
-  const vertices: number[] = []
-  for (const [x, w, h, cy = 0] of rings) {
-    for (const [z, y] of [[.66, 1], [-.66, 1], [-1, .5], [-1, -.5], [-.66, -1], [.66, -1], [1, -.5], [1, .5]]) {
-      vertices.push(x, cy + y * h, z * w)
-    }
-  }
-  const indices: number[] = []
-  for (let i = 0; i < rings.length - 1; i++) {
-    for (let j = 0; j < 8; j++) {
-      const a = i * 8 + j, b = i * 8 + (j + 1) % 8, c = a + 8, d = b + 8
-      indices.push(a, c, b, b, c, d)
-    }
-  }
-  for (let j = 1; j < 7; j++) indices.push(0, j, j + 1)
-  const end = (rings.length - 1) * 8
-  for (let j = 1; j < 7; j++) indices.push(end, end + j + 1, end + j)
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
-  geometry.setIndex(indices)
-  const flat = geometry.toNonIndexed()
-  geometry.dispose()
-  flat.computeVertexNormals()
-  return flat
 }
 
 /**
@@ -112,17 +87,44 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
   const pirate = appearance.empire === 'pirate'
   let rng = seed | 0
   const random = () => { rng = (Math.imul(rng, 1664525) + 1013904223) | 0; return (rng >>> 0) / 4294967296 }
+  const independent = empire === 'neutral' && family !== 'drone' && appearance.design ? independentHulls.get(appearance.design) : undefined
   const hullColor = new THREE.Color(appearance.hull)
   const materialIdentity = {
     solarian: { structure: 0x465769, armor: 0x63768a, metal: 0x91a0aa, livery: 0xbda779, roughness: .42 },
-    voidborn: { structure: 0x171624, armor: 0x3d3152, metal: 0x655d7c, livery: 0x514360, roughness: .43 },
+    voidborn: { structure: 0x211937, armor: 0x705593, metal: 0x655d7c, livery: 0x514360, roughness: .43 },
     crimson: { structure: 0x343236, armor: 0x69383a, metal: 0x646268, livery: 0x401f24, roughness: .62 },
     nebula: { structure: 0x655635, armor: 0xc2ab70, metal: 0x9c844f, livery: 0x294c3a, roughness: .31 },
     outerrim: { structure: 0x586264, armor: 0xa69170, metal: 0x835a3e, livery: 0x526d69, roughness: .75 },
     pirate: { structure: 0x25282b, armor: 0x633c31, metal: 0xb06a35, livery: 0xa12620, roughness: .78 },
     neutral: { structure: appearance.hull, armor: hullColor.clone().multiplyScalar(1.24).getHex(), metal: 0x98a1ab, livery: accent, roughness: .43 },
   }[empire]
+  if (independent) {
+    materialIdentity.structure = independent[2]
+    materialIdentity.armor = independent[3]
+    materialIdentity.livery = independent[4]
+  }
+  if (appearance.gateOnline !== undefined) materialIdentity.livery = 0xc88751
+  if (appearance.recipe === 'apotheosis') {
+    materialIdentity.structure = 0x432734
+    materialIdentity.armor = 0x9b5339
+    materialIdentity.metal = 0xb87f51
+  }
   if (appearance.recipe === 'comet') { materialIdentity.structure=0xc6c8b8; materialIdentity.armor=0xe0ddc7; materialIdentity.metal=0xbca363 }
+  if (hero && appearance.design === 'tariff') {
+    materialIdentity.armor = 0xe5daba
+    materialIdentity.structure = 0x3c614f
+    materialIdentity.livery = 0x17514a
+  }
+  if (appearance.recipe === 'liquidity_event') {
+    materialIdentity.structure=0x13524d
+    materialIdentity.armor=0x217971
+    materialIdentity.metal=0xd1c5a6
+  }
+  if (appearance.recipe === 'shard') {
+    materialIdentity.structure=0x57282a
+    materialIdentity.armor=0x9b2925
+    materialIdentity.livery=0xbf4030
+  }
   if (appearance.recipe === 'midas') { materialIdentity.structure=0x7b6539; materialIdentity.armor=0xc5ac70; materialIdentity.metal=0xd0b77b }
   const materials: Record<MaterialName, THREE.MeshStandardMaterial> = {
     hull: new THREE.MeshStandardMaterial({ color: materialIdentity.structure, metalness: .62, roughness: materialIdentity.roughness }),
@@ -132,6 +134,36 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     accent: new THREE.MeshStandardMaterial({ color: materialIdentity.livery, metalness: .4, roughness: materialIdentity.roughness }),
     glass: new THREE.MeshStandardMaterial({ color: 0x071f31, metalness: .88, roughness: .12, emissive: accent, emissiveIntensity: .4 }),
     windows: new THREE.MeshStandardMaterial({ color: 0xd8f2ff, emissive: accent, emissiveIntensity: 3.2, toneMapped: false }),
+  }
+  if (hero && appearance.design === 'tariff') {
+    materials.windows.emissive.setHex(0x14caff)
+    materials.windows.emissiveIntensity = 1.7
+  }
+  if (independent && appearance.design !== 'magnate') materials.windows.emissive.setHex(0xffac54)
+  if (appearance.gateOnline) materials.glass.color.setHex(accent)
+  // The canopy has a cold sky reflection and a narrow line of sunlight.
+  // Keep the body paint, cabin lights and engine exhaust independent.
+  if (hero && empire !== 'voidborn' && family !== 'station' && family !== 'creature' && family !== 'repeater') {
+    const glass = materials.glass
+    glass.color.setHex(0x17334b)
+    glass.emissive.setHex(empire === 'crimson' && family === 'carrier' ? 0xff7b1a : 0x66acd4)
+    glass.emissiveIntensity = empire === 'crimson' && family === 'carrier' ? .72 : .08
+    glass.customProgramCacheKey = () => 'cinema-canopy'
+    glass.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        vec3 V = normalize(vViewPosition);
+        vec3 skyRay = inverseTransformDirection(reflect(-V,normal), viewMatrix);
+        float altitude = skyRay.y + .18*skyRay.z;
+        float edge = 1.-abs(dot(normal,V));
+        vec3 reflection = vec3(.08,.21,.34)*smoothstep(-.08,.14,altitude)
+          + vec3(.5,.78,1.)*exp(-abs(altitude)*31.);
+        outgoingLight += reflection*(.46+edge) + vec3(.14,.34,.47)*edge*edge;
+        #include <opaque_fragment>`)
+    }
+  }
+  if (appearance.recipe === 'liquidity_event' || appearance.recipe === 'midas' || appearance.recipe === 'comet' || appearance.recipe === 'concordia') {
+    materials.windows.emissive.setHex(0xffb967)
+    materials.windows.emissiveIntensity = 1.75
   }
   if (pirate) {
     for (const key of ['hull','armor'] as const) {
@@ -157,10 +189,10 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
       materials[key].emissive.setHex(0x244452)
       materials[key].emissiveIntensity = .012
     }
-    materials.glass.color.setHex(0x303346)
-    materials.glass.emissive.setHex(0x284f60)
-    materials.glass.emissiveIntensity = .035
-    materials.glass.roughness = .37
+    materials.glass.color.setHex(0x2c566f)
+    materials.glass.emissive.setHex(0x207388)
+    materials.glass.emissiveIntensity = .32
+    materials.glass.roughness = .23
     materials.glass.metalness = .3
     if(family==='station') {
       materials.hull.color.setHex(0x312942)
@@ -207,6 +239,10 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     batches.set(material, batch)
   }
   const slab = (x: number, y: number, z: number, length: number, w: number, h: number, material: MaterialName = 'armor') => {
+    if (Math.min(length, w, h) <= .01 || !hero) {
+      add(new THREE.BoxGeometry(length, h, w), material, x, y, z)
+      return
+    }
     const chamfer = Math.min(length * .1, .015)
     add(loft([[-length / 2, w * .43, h * .38], [-length / 2 + chamfer, w / 2, h / 2], [length / 2 - chamfer, w / 2, h / 2], [length / 2, w * .38, h * .36]]), material, x, y, z)
   }
@@ -214,11 +250,11 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     // Pressure hulls can have generous fillets; gun housings are machined parts
     // with broad flat faces and a small edge break, regardless of their empire.
     const fillet = weaponIndex >= 0 ? .065 : empire === 'solarian' ? .16 : .24
-    const segments = hero ? (weaponIndex >= 0 ? 2 : Math.min(length, w, h) < .025 ? 1 : 3) : 1
+    const segments = hero && weaponIndex < 0 && Math.min(length, w, h) >= .025 ? 2 : 1
     add(new RoundedBoxGeometry(length, h, w, segments, Math.min(length, w, h) * fillet), material, x, y, z)
   }
   const rod = (x: number, y: number, z: number, radius: number, length: number, material: MaterialName = 'metal', alongX = true) => {
-    add(new THREE.CylinderGeometry(radius * .8, radius, length, hero ? 8 : 5), material, x, y, z, alongX ? new THREE.Euler(0, 0, Math.PI / 2) : undefined)
+    add(new THREE.CylinderGeometry(radius * .8, radius, length, hero && radius >= .008 ? 8 : 5), material, x, y, z, alongX ? new THREE.Euler(0, 0, Math.PI / 2) : undefined)
   }
   const panel = (x: number, y: number, z: number, length: number, w: number, h: number) => {
     slab(x, y, z, length, w, h)
@@ -237,25 +273,48 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     engineHeatCenters.push(new THREE.Vector4(x, y, z, radius))
     rod(x + .025, y, z, radius * 1.4, .1, 'dark')
     rod(x, y, z, radius * 1.18, .045, 'metal')
-    if (pirate || empire === 'outerrim') {
+    if (hero && (pirate || empire === 'outerrim')) {
       // An open bell makes the throat recede behind a rolled lip. The dark
       // throat and flange seams read as heat-blackened propulsion hardware.
       const bell = new THREE.LatheGeometry([
         new THREE.Vector2(radius * .78, .033), new THREE.Vector2(radius * .80, .042),
         new THREE.Vector2(radius * 1.02, .068), new THREE.Vector2(radius * 1.13, .071),
         new THREE.Vector2(radius * 1.21, .060), new THREE.Vector2(radius * 1.24, .008),
-      ], hero ? 20 : 10)
+      ], 20)
       bell.rotateZ(Math.PI / 2)
       add(bell, 'dark', x, y, z)
       for (const [axial, ringRadius, thickness] of [[-.065, 1.12, .055], [.014, 1.27, .07]] as const) {
-        add(new THREE.TorusGeometry(radius * ringRadius, radius * thickness, 5, hero ? 24 : 12), 'metal', x + axial, y, z, new THREE.Euler(0, Math.PI / 2, 0))
+        add(new THREE.TorusGeometry(radius * ringRadius, radius * thickness, 5, 24), 'metal', x + axial, y, z, new THREE.Euler(0, Math.PI / 2, 0))
       }
-      if (hero) for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 6; i++) {
         const angle = i * Math.PI / 3
         rod(x + .011, y + Math.sin(angle) * radius * 1.31, z + Math.cos(angle) * radius * 1.31, radius * .055, .012, 'metal')
       }
     } else rod(x - .02, y, z, radius, .025, 'dark')
+    if (hero && empire !== 'voidborn' && !salvagePaint && radius >= .014) {
+      // Segmented cooling vanes and a rolled lip catch side light during turns.
+      const lip = new THREE.LatheGeometry([[.81,-.11],[.94,-.13],[1.08,-.02],[1.15,.18],[1.05,.49]]
+        .map(([r,d]) => new THREE.Vector2(radius*r,radius*d)), 20)
+      add(lip.rotateZ(-Math.PI/2), 'metal', x-.034, y, z)
+      for (let i=0; i<10; i++) {
+        const a = i*Math.PI/5
+        const fin = new THREE.BoxGeometry(.046,radius*.14,radius*.19)
+        fin.translate(0,radius*1.16,0).rotateX(a)
+        add(fin,'armor',x-.005,y,z)
+      }
+    }
     const glowMaterial = new THREE.MeshBasicMaterial({ color: accent, toneMapped: false })
+    glowMaterial.customProgramCacheKey = () => 'cinema-drive-core'
+    glowMaterial.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 drive;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ndrive = uv*2.-1.;')
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 drive;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float r = length(drive);
+          float heat = 1.-smoothstep(.14,.82,r);
+          float lip = exp(-64.*abs(r-.88));
+          diffuseColor.rgb = diffuseColor.rgb*(.56+2.8*heat+lip) + vec3(2.2)*heat*heat;`)
+    }
     const core = new THREE.Mesh(new THREE.CircleGeometry(radius * .79, hero ? 20 : 8), glowMaterial)
     core.rotation.y = -Math.PI / 2
     core.position.set(x - .034, y, z)
@@ -263,7 +322,7 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
     core.userData.baseIntensity = 1
     group.add(core)
     const plumeMaterial = new THREE.MeshBasicMaterial({ color: accent, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
-    plumeMaterial.customProgramCacheKey = () => 'cinema-engine-falloff-v2'
+    plumeMaterial.customProgramCacheKey = () => 'cinema-engine-falloff-v3'
     plumeMaterial.onBeforeCompile = shader => {
       shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vCinemaPlumeUv;')
       shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvCinemaPlumeUv = uv;')
@@ -273,9 +332,11 @@ export function createShip(appearance: ShipAppearance, seed: number, detail: 'he
 // beyond the cone tip. Negative fractional powers produce NaN, poisoning bloom.
 float engineTail = pow(clamp(1.0 - vCinemaPlumeUv.y, 0.0, 1.0), 2.5);
 float engineFilament = 0.72 + 0.28 * sin(vCinemaPlumeUv.x * 37.699);
-diffuseColor.a *= engineTail * engineFilament * 0.65;`)
+float diamonds = pow(.5+.5*cos(32.*vCinemaPlumeUv.y),3.);
+diffuseColor.rgb = diffuseColor.rgb*(1.2+1.6*diamonds) + vec3(1.36)*engineTail*diamonds;
+diffuseColor.a *= engineTail * engineFilament;`)
     }
-    const plume = new THREE.Mesh(new THREE.ConeGeometry(radius * .7, radius * 5.5, 12, 1, true), plumeMaterial)
+    const plume = new THREE.Mesh(new THREE.ConeGeometry(radius * .7, radius * 5.5, hero ? 20 : 10, 1, true), plumeMaterial)
     plume.rotation.z = Math.PI / 2
     plume.position.set(x - .035 - radius * 2.75, y, z)
     plume.userData.engine = true
@@ -284,15 +345,20 @@ diffuseColor.a *= engineTail * engineFilament * 0.65;`)
     group.add(plume)
   }
 
-  const h = height / 2, w = width / 2
+  const h = independent?.[1] ?? height / 2, w = independent?.[0] ?? width / 2
   const context = { add, slab, rounded, rod, engine, hero, h, w }
   const fitHardware = () => {
     const detailSurfaces = [...batches.entries()].filter(([key])=>key==='hull'||key==='armor'||key==='metal').flatMap(([,pieces])=>pieces)
     // Seat mounts on the actual hull surface, including named exceptions and grown hulls.
     const surfaces = [...batches.entries()].filter(([key])=>['hull','armor','dark','metal'].includes(key)).flatMap(([,pieces])=>pieces)
+    // The same rigid parts get queried for every mount and accessory. Skip
+    // complete parts before intersecting their triangles, including bevels.
+    for (const geometry of surfaces) if (!geometry.boundingBox) geometry.computeBoundingBox()
     const deckAt = (x:number,z:number) => {
       let top = -Infinity
       for(const geometry of surfaces) {
+        const box = geometry.boundingBox!
+        if (x < box.min.x-1e-5 || x > box.max.x+1e-5 || z < box.min.z-1e-5 || z > box.max.z+1e-5 || top >= box.max.y) continue
         const p=geometry.getAttribute('position')
         for(let i=0;i<p.count;i+=3) {
           const ax=p.getX(i),az=p.getZ(i),bx=p.getX(i+1),bz=p.getZ(i+1),cx=p.getX(i+2),cz=p.getZ(i+2)
@@ -311,6 +377,7 @@ diffuseColor.a *= engineTail * engineFilament * 0.65;`)
       surfaceRay.direction.copy(outward).negate()
       let nearest=Infinity, result:THREE.Vector3|undefined
       for(const geometry of surfaces) {
+        if (!surfaceRay.intersectsBox(geometry.boundingBox!)) continue
         const position=geometry.getAttribute('position')
         for(let i=0;i<position.count;i+=3) {
           a.fromBufferAttribute(position,i);b.fromBufferAttribute(position,i+1);c.fromBufferAttribute(position,i+2)
@@ -336,7 +403,17 @@ diffuseColor.a *= engineTail * engineFilament * 0.65;`)
   }
 
   if (family === 'station') {
-    buildStationHull(appearance, context)
+    if (appearance.gateOnline !== undefined) buildJumpGate(appearance.gateOnline, context)
+    else if (appearance.mobileHull) {
+      // Parked drives have real nozzles, but no animated exhaust.
+      buildEmpireHull({ ...appearance, family: appearance.mobileHull }, {
+        ...context,
+        engine(x,y,z,r) {
+          rod(x+.024,y,z,r*1.45,.095,'metal')
+          rod(x-.023,y,z,r*1.11,.012,'dark')
+        },
+      })
+    } else buildStationHull(appearance, context)
     fitHardware()
   } else if (family === 'creature') {
     group.userData.swim = { value: 0 }
@@ -345,117 +422,19 @@ diffuseColor.a *= engineTail * engineFilament * 0.65;`)
     buildRepeaterBody(appearance.body, seed, context, materials)
   } else {
     const small = family === 'fighter' || family === 'scout' || family === 'drone'
-    const alien = empire === 'voidborn'
-    const broad = empire === 'crimson'
-    const bespoke = buildSpecialHull(appearance.recipe, context) || buildEmpireHull(appearance, context)
-    if (!bespoke) {
+    if (independent && appearance.design) buildIndependentHull(appearance.design, context)
+    else if (!buildSpecialHull(appearance.recipe, context) && !buildEmpireHull(appearance, context)) {
     const nose = small ? .51 : .49
     add(loft([
       [-.49, w * .57, h * .55], [-.38, w * .9, h * .82],
-      [-.18, w, h], [.14, w * (broad ? .95 : .77), h * .85],
-      [.36, w * (broad ? .77 : .43), h * .68], [nose, w * (broad ? .4 : .08), h * .26],
+      [-.18, w, h], [.14, w * .77, h * .85],
+      [.36, w * .43, h * .68], [nose, w * .08, h * .26],
     ]), 'hull')
     // Exposed keel, long machine recesses, and separate upper armor silhouette.
     add(loft([[-.44, w * .4, h * .25], [.2, w * .37, h * .2], [.45, .008, h * .1]]), 'dark', 0, -h * .95)
     add(loft([[-.31, w * .7, h * .45], [-.03, w * .65, h * .55], [.35, w * .32, h * .2], [.43, .01, .006]]), 'armor', 0, h * .66)
 
-    if (alien) {
-      // A grown body replaces the naval assembly language, while the family
-      // determines whether it carries swollen holds, flight bays or sharp fins.
-      const swollen = family === 'industrial' || family === 'carrier'
-      const body = new THREE.SphereGeometry(1, hero ? 24 : 12, hero ? 14 : 8)
-      body.scale(.43, h * (swollen ? 1.15 : .9), w * (swollen ? 1.08 : .72))
-      add(body, 'armor', -.04, h * .42)
-      for (const side of [-1, 1]) {
-        const finReach = small ? 1.25 : 1.1
-        const curve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(-.45, h * .1, side * w * .52),
-          new THREE.Vector3(-.27, h * 1.2, side * w * finReach),
-          new THREE.Vector3(.08, h * .75, side * w * 1.48),
-          new THREE.Vector3(.46, h * .14, side * w * .5),
-        ])
-        // A thick aft root grows into a fine swept tip. The mineral shader gives
-        // this volume restrained surface veins instead of a separate glowing rail.
-        const segments = hero ? 32 : 16, radial = hero ? 8 : 5
-        const fin = new THREE.TubeGeometry(curve, segments, small ? .035 : .049, radial, false)
-        const finPositions = fin.getAttribute('position'), center = new THREE.Vector3(), vertex = new THREE.Vector3()
-        for (let i = 0; i <= segments; i++) {
-          const t = i / segments, taper = .18 + .82 * Math.pow(1 - t, .65)
-          curve.getPointAt(t, center)
-          for (let j = 0; j <= radial; j++) {
-            const index = i * (radial + 1) + j
-            vertex.fromBufferAttribute(finPositions, index).sub(center).multiplyScalar(taper).add(center)
-            finPositions.setXYZ(index, vertex.x, vertex.y, vertex.z)
-          }
-        }
-        fin.computeVertexNormals()
-        add(fin, 'armor')
-        const root = new THREE.SphereGeometry(1, hero ? 16 : 8, 8)
-        root.scale(.11, h * .58, w * .34)
-        add(root, 'armor', -.37, h * .42, side * w * .62)
-        // Two thick shell lobes overlap at the body and separate toward the
-        // swept rim, leaving one readable opening per side. Their raised lap
-        // supplies a grown ridge without adding detached plates or paper fins.
-        const rows = hero ? 14 : 7, columns = hero ? 8 : 4
-        for (const lobe of [0, 1]) {
-        const skinPositions: number[] = [], skinIndices: number[] = []
-        const bodyWidth = w * (swollen ? 1.08 : .72), bodyHeight = h * (swollen ? 1.15 : .9)
-        for (const skin of [1, -1]) for (let i = 0; i <= rows; i++) {
-          for (let j = 0; j <= columns; j++) {
-            const u = j / columns, along = i / rows
-            const start = lobe === 0 ? 0 : .40 + .17 * u
-            const end = lobe === 0 ? .50 - .10 * u : 1
-            const t = start + (end - start) * along, outer = curve.getPointAt(.11 + t * .69)
-            const longitudinal = Math.max(.03, 1 - Math.pow((outer.x + .04) / .43, 2))
-            const innerZ = side * w * (.28 + .12 * Math.sin(t * Math.PI)) * Math.sqrt(longitudinal)
-            const innerY = h * .42 + bodyHeight * Math.sqrt(Math.max(0, longitudinal - Math.pow(innerZ / bodyWidth, 2)))
-            const point = new THREE.Vector3(outer.x, innerY - .004, innerZ).lerp(outer, u)
-            const arch = Math.sin(u * Math.PI) * Math.sin(t * Math.PI)
-            const lap = lobe === 0 ? along * along * Math.sin(u * Math.PI) * h * .32 : 0
-            point.y += arch * h * .30 + lap + skin * (.004 + arch * .006)
-            skinPositions.push(point.x, point.y, point.z)
-          }
-        }
-        const layer = (rows + 1) * (columns + 1)
-        const triangle = (a: number, b: number, c: number, flip = false) => {
-          if ((side < 0) !== flip) skinIndices.push(a, c, b)
-          else skinIndices.push(a, b, c)
-        }
-        for (let k = 0; k < 2; k++) for (let i = 0; i < rows; i++) for (let j = 0; j < columns; j++) {
-          const a = k * layer + i * (columns + 1) + j, b = a + columns + 1
-          triangle(a, a + 1, b, k === 1)
-          triangle(a + 1, b + 1, b, k === 1)
-        }
-        // Close all four edges, so grazing cameras see a grown rim, not paper.
-        const boundary = [
-          ...Array.from({ length: columns + 1 }, (_, j) => j),
-          ...Array.from({ length: rows }, (_, i) => (i + 1) * (columns + 1) + columns),
-          ...Array.from({ length: columns }, (_, j) => rows * (columns + 1) + columns - 1 - j),
-          ...Array.from({ length: rows - 1 }, (_, i) => (rows - 1 - i) * (columns + 1)),
-        ]
-        for (let i = 0; i < boundary.length; i++) {
-          const a = boundary[i], b = boundary[(i + 1) % boundary.length]
-          triangle(a, a + layer, b)
-          triangle(b, a + layer, b + layer)
-        }
-        const web = new THREE.BufferGeometry()
-        web.setAttribute('position', new THREE.Float32BufferAttribute(skinPositions, 3))
-        web.setIndex(skinIndices); web.computeVertexNormals()
-        add(web, 'armor')
-        }
-        engine(-.47, -.015, side * w * .48, small ? .03 : .045)
-        if (swollen) {
-          const pod = new THREE.SphereGeometry(1, hero ? 16 : 8, 10)
-          pod.scale(.29, h * .66, w * .34)
-          add(pod, 'glass', -.05, -h * .4, side * w * .78)
-        }
-        if (family === 'carrier') slab(.025, -h * .32, side * w * .91, .4, .022, .026, 'dark')
-      }
-      const heart = new THREE.SphereGeometry(1, hero ? 16 : 8, hero ? 10 : 6)
-      heart.scale(small ? .044 : .063, h * .32, w * .25)
-      add(heart, 'glass', -.12, h * 1.28)
-      if (family === 'support') add(new THREE.TorusGeometry(w * .86, .012, 5, hero ? 36 : 16), 'windows', -.07, h * 1.12, 0, new THREE.Euler(Math.PI / 2, 0, .2))
-    } else if (small) {
+    if (small) {
       for (const side of [-1, 1]) {
         const spread = family === 'drone' ? 1.1 : .88
         add(loft([[-.4, .05, .035], [-.29, .13, .025], [.06, .13 * spread, .016], [.29, .004, .006]]), 'armor', -.02, -.02, side * w * .65, new THREE.Euler(0, side * -.32, side * -.08))
@@ -549,7 +528,7 @@ diffuseColor.a *= engineTail * engineFilament * 0.65;`)
 
     }
 
-    if (!small && !alien) {
+    if (!small) {
       // Naval bridge rises aft of the weapon line, with a luminous inset wraparound.
       slab(-.23, h * 1.45, 0, .16, w * .7, h * .8, 'hull')
       slab(-.245, h * 1.97, 0, .12, w * .61, h * .3, 'dark')
@@ -566,27 +545,7 @@ diffuseColor.a *= engineTail * engineFilament * 0.65;`)
       }
     }
 
-    // Empire construction language changes silhouette, not just paint.
-    if (empire === 'outerrim') {
-      // An oversized offset powerplant and exposed spine break the fleet symmetry.
-      rod(-.20, -.01, w * 1.06, small ? .052 : .075, .53, 'hull')
-      // Sleeve collars and mounting saddles tie the offset engine to its frame.
-      for (const x of [-.39, -.04]) {
-        rod(x, -.01, w * 1.06, small ? .058 : .082, .031, 'dark')
-        rod(x, -.01, w * 1.06, small ? .061 : .086, .012, 'metal')
-        slab(x, -h * .22, w * .83, .047, w * .47, h * .43, 'hull')
-      }
-      engine(-.47, -.01, w * 1.06, small ? .047 : .065)
-      for (let i = 0; i < 4; i++) {
-        const x = -.36 + i * .12
-        rod(x, -.01, w * 1.06, small ? .055 : .079, .024, 'metal')
-        slab(x, h * 1.03, -w * .45, .092, w * .50, .016, i % 2 ? 'armor' : 'metal')
-      }
-      slab(.04, h * .97, w * .15, .44, .035, .014, 'accent')
-      slab(-.22, h * .6, -w * 1.07, .19, .042, .043, 'metal')
-      rod(-.22, h * 1.35, -w * 1.07, .003, .14, 'metal', false)
-      if (hero) for (let i = 0; i < 4; i++) rod(-.25 + i * .045, .043, w * .80, .004, .16, 'dark')
-    } else if (empire === 'pirate') {
+    if (empire === 'pirate') {
       // Stolen frames, blackened salvage armor and irregular red/ochre repair
       // plates. This is heavier and more jagged than the Rim's lean fast craft.
       for (const side of [-1, 1]) {

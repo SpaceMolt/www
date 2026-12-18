@@ -2,14 +2,20 @@
 import { isRepeaterHull, REPEATER_HULLS, type GlyphArchetype } from '../battle/shipGlyphs'
 export type ShipFamily = 'fighter' | 'warship' | 'capital' | 'carrier' | 'industrial' | 'scout' | 'support' | 'drone' | 'station' | 'creature' | 'repeater'
 export type ShipEmpire = 'solarian' | 'voidborn' | 'crimson' | 'nebula' | 'outerrim' | 'pirate' | 'neutral'
-export type ShipRecipe = 'shard' | 'prayer' | 'worship' | 'congregation' | 'comet' | 'concordia' | 'liquidity_event' | 'midas'
+export type ShipRecipe = 'shard' | 'prayer' | 'worship' | 'congregation' | 'comet' | 'concordia' | 'liquidity_event' | 'midas' | 'last_drop' | 'apotheosis'
 export interface ShipAppearance {
   family: ShipFamily
   empire: ShipEmpire
   /** Construction lineage; a pirate retains its donor empire's silhouette. */
   hullEmpire: ShipEmpire
+  /** Catalog hull ID, inherited from the original ship on conversions. */
+  design?: string
+  /** A mobile base uses ship construction and stationary weapon mounts. */
+  mobileHull?: 'industrial' | 'capital'
   /** Named exceptions whose public lore calls for a distinct construction. */
   recipe?: ShipRecipe
+  /** Only set for a public jump gate. False is an unpowered gate. */
+  gateOnline?: boolean
   /** Creature body plan picked from the species name, or a Repeater's hull. */
   body?: GlyphArchetype
   /** Suggested cinematic world length; geometry itself is normalized to one. */
@@ -92,7 +98,7 @@ export interface ShipAppearanceSource {
 }
 
 const recipeDimensions = new Map<ShipRecipe, [number, number]>([
-  ['shard', [.72, .40]],
+  ['shard', [.72, .40]], ['last_drop', [.44, .44]], ['apotheosis', [.39, .235]],
   ['prayer', [.50, .36]], ['worship', [.65, .36]], ['congregation', [.32, .28]],
   ['comet', [.27, .20]], ['concordia', [.20, .12]], ['liquidity_event', [.48, .30]], ['midas', [.42, .25]],
 ])
@@ -104,6 +110,12 @@ const absentDonors = new Map<string, ShipAppearanceSource>([
 
 function projectHull(ship: ShipAppearanceSource): ShipAppearance {
   const appearance = resolveAppearance(ship.class ?? '', ship.faction, ship.scale, ship.category, ship.tier)
+  appearance.design = ship.id
+  if (ship.class === 'Mobile Base') {
+    appearance.mobileHull = appearance.empire === 'crimson' || appearance.empire === 'voidborn' ? 'capital' : 'industrial'
+    appearance.beam = .46
+    appearance.height = .31
+  }
   const recipe = ship.id as ShipRecipe, dimensions = recipeDimensions.get(recipe)
   return dimensions ? { ...appearance, recipe, family: recipe === 'shard' ? 'drone' : appearance.family, beam: dimensions[0], height: dimensions[1] } : appearance
 }
@@ -129,7 +141,7 @@ export function buildShipAppearances(ships: readonly ShipAppearanceSource[]): Sh
     // Keep the converted ship's scale, tier and identity. The donor supplies
     // construction, proportions and recognizable colors; salvage is added by
     // the renderer instead of painting every pirate the same brown.
-    return [ship.id, { ...appearance, family: original.family, hullEmpire: original.hullEmpire,
+    return [ship.id, { ...appearance, design: original.design, family: original.family, hullEmpire: original.hullEmpire,
       beam: original.beam, height: original.height, hull: original.hull, accent: original.accent,
       ...(appearance.recipe || original.recipe ? { recipe: appearance.recipe ?? original.recipe } : {}) }]
   }))

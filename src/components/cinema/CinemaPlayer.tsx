@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, ArrowUpRight, Check, Film, Maximize, Minimize, Music, Pause, Play, RotateCcw, SlidersHorizontal, Volume2, VolumeX, X } from 'lucide-react'
 import { useTranslation } from '@/i18n'
+import { fetchMobileBaseClasses } from '@/lib/mobileBases'
+import { fetchBattlePoi } from '@/lib/battle/fetchBattlePoi'
+import type { BattleSummary } from '@/lib/battle/types'
 import type { CinemaFilm } from '@/lib/cinema/types'
 import type { ShipAppearanceMap } from '@/lib/cinema/appearance'
 import type { mountCinema } from '@/lib/cinema/scene'
@@ -16,7 +19,7 @@ type Quality = 'auto' | 'high' | 'medium' | 'low'
 type Player = ReturnType<typeof mountCinema>
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
-export default function CinemaPlayer({ film, appearances }: { film: CinemaFilm; appearances: ShipAppearanceMap }) {
+export default function CinemaPlayer({ film, summary, appearances }: { film: CinemaFilm; summary: BattleSummary; appearances: ShipAppearanceMap }) {
   const { t } = useTranslation()
   const root = useRef<HTMLElement>(null)
   const settingsTrigger = useRef<HTMLButtonElement>(null)
@@ -65,9 +68,25 @@ export default function CinemaPlayer({ film, appearances }: { film: CinemaFilm; 
     // The Three.js chunk is requested only after the completed record has been
     // reconciled and compiled. Prewarm a still frame so Play retains its user
     // gesture for unlocking audio, with no async imports between click/resume.
-    import('@/lib/cinema/scene').then(({ mountCinema }) => {
+    // Start with the recorded location. Only more detailed scenery needs a
+    // map lookup. Bound its wait even when the renderer is already cached.
+    const controller = new AbortController()
+    const type = summary.origin_poi_type
+    const recorded = type ? { id: summary.origin_poi || summary.battle_id, name: summary.origin_poi_name ?? '', type } : undefined
+    const lookup = !film.arena && summary.origin_poi && !['moon', 'asteroid', 'asteroid_belt', 'ice_field'].includes(type ?? '')
+    const needsClass = (ship: CinemaFilm['ships'][number]) => ship.kind === 'station' && !appearances[ship.shipClass]?.mobileHull
+    const checkBases = !film.arena && film.ships.some(needsClass)
+    const timeout = lookup || checkBases ? setTimeout(() => controller.abort(), 300) : undefined
+    const location = lookup ? fetchBattlePoi(summary, controller.signal).catch(() => undefined) : undefined
+    const bases = checkBases ? fetchMobileBaseClasses(controller.signal).catch(() => undefined) : undefined
+    Promise.all([import('@/lib/cinema/scene'), location, bases]).then(([{ mountCinema }, poi, mobile]) => {
+      clearTimeout(timeout)
       if (disposed || !canvas.current) return
-      player.current = mountCinema(canvas.current, film, appearances, {
+      const ships = mobile?.size ? film.ships.map(ship => {
+        const shipClass = needsClass(ship) && mobile.get(ship.playerId)
+        return shipClass ? { ...ship, shipClass } : ship
+      }) : film.ships
+      player.current = mountCinema(canvas.current, { ...film, ships, poi: poi ?? recorded }, appearances, {
         quality: mountQuality.current, muted: true, volume: 0.65,
         reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         onTime: value => { if (!disposed) setTime(value) },
@@ -76,8 +95,14 @@ export default function CinemaPlayer({ film, appearances }: { film: CinemaFilm; 
       })
       if (!disposed) setReady(true)
     }).catch(() => { if (!disposed) { setFailed(true); setReady(false) } })
-    return () => { disposed = true; player.current?.dispose(); player.current = null }
-  }, [film, appearances, reload])
+    return () => {
+      disposed = true
+      clearTimeout(timeout)
+      controller.abort()
+      player.current?.dispose()
+      player.current = null
+    }
+  }, [film, summary, appearances, reload])
 
   const showControls = useCallback(() => {
     setActive(true)

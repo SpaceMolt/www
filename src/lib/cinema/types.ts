@@ -1,3 +1,4 @@
+import type { Poi } from '@/components/play/panels/systemMapBodies'
 import type { BattleLogEntry, BattleSummary } from '../battle/types'
 import type { CinemaWeaponFamily } from './weapons'
 import type { CinemaHardware, HardwareCatalog } from './hardware'
@@ -146,6 +147,7 @@ export interface CinemaFilm {
   outcome: string
   winningSide: number
   systemName: string
+  poi?: Poi
   ships: CinemaShip[]
   shots: CinemaShot[]
   story?: CinemaStory

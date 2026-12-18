@@ -26,7 +26,7 @@ export function resolveWeaponFamily(name = '', damageType = ''): CinemaWeaponFam
   if (/\bmissile\b/.test(gun)) return 'missile'
   if (/\brailgun\b|\bmass driver\b/.test(gun)) return 'railgun'
   if (/\bflak\b|\bscrapgun\b/.test(gun)) return 'flak'
-  if (/\bautocannon\b|\bblood reaver\b|\bfury cannon\b|\bjury rigged cannon\b/.test(gun)) return 'autocannon'
+  if (/\bautocannon\b|\bgauss gatling\b|\bblood reaver\b|\bfury cannon\b|\bjury rigged cannon\b/.test(gun)) return 'autocannon'
   if (/\bplasma\b/.test(gun)) return 'plasma'
   if (/\bbeam\b|\bsolar lance\b|\bvoid lance\b|\benergy siphon\b/.test(gun)) return 'beam'
   if (/\blaser\b|\bion cannon\b/.test(gun)) return 'laser'

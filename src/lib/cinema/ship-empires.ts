@@ -1,299 +1,189 @@
 import * as THREE from 'three'
-import { armorPlateGeometry } from './ship-plates'
 import type { ShipAppearance } from './appearance'
-import type { SpecialHullContext } from './ship-recipes'
+import { buildCrimsonHull } from './ship-crimson'
+import { buildRimHull } from './ship-outerrim'
+import { buildSolarianHull } from './ship-solarian'
+import { buildVoidbornHull } from './ship-voidborn'
+import { loft, roundLoft, type Ring } from './ship-plates'
+import type { SpecialHullContext, SpecialHullMaterial } from './ship-recipes'
 
-/** Small Solarian craft retain filleted pressure sections, but sweep those
- * sections into a wedge. Scouts use compact shoulders; fighters carry a wider
- * delta shoulder. Donor hulls inherit this rule through hullEmpire/family. */
-function buildSolarianSmallHull(fighter:boolean,c:SpecialHullContext) {
-  const {add,rounded,slab,rod,engine,hero,w,h}=c
-  type Ring=readonly [x:number,width:number,height:number,y?:number]
-  const shell=(rings:readonly Ring[],material:Parameters<typeof add>[1])=>{
-    const segments=hero?24:12,positions:number[]=[],indices:number[]=[]
-    // A superellipse leaves broad pressure-panel faces with rounded corners.
-    const section=(angle:number,radius:number)=>Math.sign(Math.sin(angle))*Math.sqrt(Math.abs(Math.sin(angle)))*radius
-    for(const [x,width,height,y=0] of rings)for(let j=0;j<segments;j++) {
-      const angle=j/segments*Math.PI*2
-      positions.push(x,y+section(angle,height),section(angle+Math.PI/2,width))
-    }
-    for(let i=0;i<rings.length-1;i++)for(let j=0;j<segments;j++) {
-      const a=i*segments+j,b=i*segments+(j+1)%segments
-      indices.push(a,a+segments,b,b,a+segments,b+segments)
-    }
-    for(const end of [0,rings.length-1]) {
-      const [x,width,height,y=0]=rings[end],base=positions.length/3
-      positions.push(x,y,0)
-      for(let j=0;j<segments;j++) {
-        const angle=j/segments*Math.PI*2
-        positions.push(x,y+section(angle,height),section(angle+Math.PI/2,width))
-      }
-      for(let j=0;j<segments;j++) {
-        const a=base+1+j,b=base+1+(j+1)%segments
-        indices.push(...(end===0?[base,a,b]:[base,b,a]))
-      }
-    }
-    const geometry=new THREE.BufferGeometry()
-    geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3))
-    geometry.setIndex(indices)
-    geometry.computeVertexNormals()
-    add(geometry,material)
-  }
-  shell([
-    [-.46,w*.56,h*.60],[-.35,w*.70,h*.75],[-.18,w*.69,h*.76],
-    [.08,w*.45,h*.55],[.36,w*.22,h*.35],[.47,w*.12,h*.26],
-    [.48,w*.105,h*.23],
-  ],'armor')
-  // A low swept shoulder grows out of the rear pressure hull, rather than
-  // covering the wedge with a second rectangular deck or floating wings.
-  const spread=fighter?1.06:.80
-  shell([
-    [-.40,w*.58,h*.10,-h*.24],[-.27,w*spread,h*.18,-h*.24],
-    [-.19,w*spread,h*.18,-h*.24],[.17,w*.38,h*.12,-h*.24],
-    [.25,w*.26,h*.07,-h*.24],
-  ],'hull')
-  // Thin dorsal fairing follows the same falling forebody. Its flat rear
-  // pressure section leaves a useful mounting deck for sampled fitted hardware.
-  shell([
-    [-.32,w*.45,h*.20,h*.69],[-.22,w*.47,h*.20,h*.73],
-    [-.08,w*.34,h*.13,h*.68],[.20,w*.15,h*.065,h*.44],
-    [.30,w*.09,h*.025,h*.39],
-  ],'hull')
-  rounded(.479,0,0,.010,w*.19,h*.41,'dark')
-  rounded(-.20,h*.86,0,.16,w*.55,h*.27,'armor')
-  add(new THREE.BoxGeometry(.005,h*.15,w*.42),'glass',-.115,h*.89,0,new THREE.Euler(0,0,-.35))
-  for(const side of [-1,1]) {
-    engine(-.465,-h*.12,side*w*.43,.030)
-    rounded(-.29,-h*.12,side*w*.68,.18,.010,h*.48,'dark')
-    if(hero)for(let i=0;i<4;i++)rounded(-.35+i*.037,-h*.12,side*w*.705,.017,.009,h*.32,'metal')
-    // Flush gold strips follow the sloped sides instead of restoring a square
-    // silhouette. Rounded ends are retained on the small nose port above.
-    const start=new THREE.Vector3(-.16,-h*.08,side*w*.687)
-    const end=new THREE.Vector3(.43,-h*.02,side*w*.156)
-    const direction=end.clone().sub(start),midpoint=start.clone().add(end).multiplyScalar(.5)
-    const band=new THREE.BoxGeometry(direction.length(),.004,.003)
-    band.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),direction.normalize()))
-    add(band,'accent',midpoint.x,midpoint.y,midpoint.z)
-    slab(-.24,-h*.035,side*w*(fighter?.91:.71),.075,w*.12,.006,'armor')
-  }
-  rounded(-.30,h*.921,0,.09,w*.24,.004,'dark')
-  if(hero) {
-    for(let i=0;i<4;i++)slab(-.331+i*.020,h*.925,0,.008,w*.20,.003,'metal')
-    rod(-.32,h*1.17,w*.20,.002,h*.38,'metal',false)
-  }
-}
-
-/** Large construction primitives establish empire identity before fitted hardware. */
 export function buildEmpireHull(appearance: ShipAppearance, c: SpecialHullContext): boolean {
-  const empire = appearance.hullEmpire ?? appearance.empire
-  if (!['solarian', 'nebula', 'crimson'].includes(empire)) return false
-  const { add, slab, rounded, rod, engine, hero } = c
-  const { family } = appearance
-  if(empire==='solarian'&&(family==='fighter'||family==='scout')) {
-    buildSolarianSmallHull(family==='fighter',c)
-    return true
-  }
-  const heavyCombat=family==='capital'||family==='warship'
-  const broadSolarian=empire==='solarian'&&heavyCombat
-  // Combat pressure hulls use a low, broad shoulder deck. Cargo hulls retain
-  // their tall rounded holds; catalog scale and fitted hardware stay unchanged.
-  const w=c.w*(broadSolarian?1.40:1),h=c.h*(broadSolarian?.80:1)
-  const small = ['fighter', 'scout', 'drone'].includes(family)
-  const cargo = family === 'industrial' || family === 'support'
-  const carrier = family === 'carrier'
-  const capsule = (x:number,y:number,z:number,l:number,b:number,t:number,m:Parameters<typeof add>[1]='armor') => {
-    const radius=b/2, geometry=new THREE.CapsuleGeometry(radius,Math.max(0,l-b),hero?8:3,hero?20:10)
-    geometry.rotateZ(Math.PI/2);geometry.scale(1,t/b,1);add(geometry,m,x,y,z)
-  }
-  const box = (x:number,y:number,z:number,l:number,b:number,t:number,m:Parameters<typeof add>[1]='armor') => add(empire==='crimson'&&(m==='hull'||m==='armor')?armorPlateGeometry(l,b,t):new THREE.BoxGeometry(l,t,b),m,x,y,z)
-  const brace = (a:THREE.Vector3,b:THREE.Vector3,thickness:number,m:Parameters<typeof add>[1]='metal') => {
-    const direction=b.clone().sub(a),geometry=new THREE.BoxGeometry(direction.length(),thickness,thickness)
-    geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),direction.normalize()))
-    const center=a.clone().add(b).multiplyScalar(.5)
-    add(geometry,m,center.x,center.y,center.z)
-  }
-  const vents = (x:number,y:number,z:number,l:number,b:number) => {
-    slab(x,y,z,l,b,.006,'dark')
-    if(hero) for(let i=0;i<9;i++) slab(x-l*.43+i*l*.105,y+.004,z,l*.024,b*.85,.003,'metal')
-  }
-  if (empire === 'solarian') {
-    // Quorum / Logistics Prime: broad flat faces with generous fillets.
-    rounded(-.01,0,0,.94,w*1.72,h*1.8,'armor')
-    rounded(-.23,h*.28,0,.40,w*1.94,h*1.94,'hull')
-    rounded(-.24,h*.38,0,.37,w*1.88,h*1.9,'armor')
-    // Three pressure-deck sections leave real lowered machinery channels
-    // between them. Broad rounded shoulders still read as industrial modules.
-    rounded(.085,h*.965,0,.61,w*.52,h*.19,'armor')
-    for(const side of [-1,1]) {
-      rounded(.085,h*.98,side*w*.59,.59,w*.31,h*.24,'armor')
-      rounded(.095,h*.907,side*w*.355,.45,w*.15,.008,'dark')
-      rounded(.08,h*.927,side*w*.285,.48,.007,.012,'metal')
-      if(hero) {
-        for(const station of [-.06,.09,.24]) rounded(station,h*.931,side*w*.357,.062,w*.105,.018,'hull')
-        rod(.08,h*.94,side*w*.392,.003,.37,'metal')
-      }
-    }
-    if(broadSolarian) {
-      add(armorPlateGeometry(.29,w*1.38,h*.045,.13,.08),'dark',.28,h*1.035,0)
-      add(armorPlateGeometry(.28,w*1.35,h*.095,.13,.08),'armor',.28,h*1.10,0)
-      add(armorPlateGeometry(.31,w*1.76,h*.085,.12,.08),'armor',-.28,h*1.36,0)
-    }
-    rounded(.46,-h*.02,0,.019,w*1.23,h*1.14,'dark')
-    // A flush overlapping apron joins the raised stern shell to the foredeck.
-    add(armorPlateGeometry(Math.hypot(.15,h*.36),w*1.35,h*.08,.06,.025),'hull',-.045,h*1.11,0,new THREE.Euler(0,0,-Math.atan2(h*.36,.15)))
-    // Fine gold bands wrap both sides; glazing remains recessed and restrained.
-    for(const side of [-1,1]) {
-      rounded(.015,-h*.08,side*w*.862,.78,.004,.007,'accent')
-      rounded(-.25,h*.76,side*w*.82,.36,.004,.007,'accent')
-      rounded(-.31,h*.85,side*w*.60,.22,w*.40,h*.35,'armor')
-      engine(-.49,-h*.18,side*w*.52,small?.030:.044)
-      if(!cargo) {
-        rounded(.055,-h*.26,side*w*.866,.35,.009,h*.61,'dark')
-        for(const edge of [-1,1]) {
-          rounded(.055,-h*.26+edge*h*.325,side*w*.88,.37,.019,h*.065,'hull')
-          rounded(.055+edge*.18,-h*.26,side*w*.88,.018,.019,h*.65,'metal')
-        }
-        if(hero) for(let i=0;i<5;i++) slab(-.078+i*.065,-h*.26,side*w*.883,.031,.009,h*.39,'metal')
-      }
-      if(heavyCombat) {
-        // One grouped aft service panel balances the larger forward machinery
-        // bay; the rest of the pressure shell keeps broad quiet armor faces.
-        rounded(-.285,-h*.10,side*w*.975,.225,.008,h*.49,'dark')
-        for(const edge of [-1,1]) rounded(-.285+edge*.113,-h*.10,side*w*.985,.013,.013,h*.51,'hull')
-        if(hero) for(let i=0;i<4;i++) rounded(-.366+i*.054,-h*.10,side*w*.985,.025,.010,h*.37,'metal')
-      }
-      if(hero) for(let i=0;i<5;i++) {
-        add(armorPlateGeometry(.10,w*.48,.004,.045,.025),'hull',-.25+i*.135,h*.91,side*w*.40)
-        if(cargo) slab(-.235+i*.135,-h*.47,side*w*.865,.06,.004,h*.27,'dark')
-      }
-    }
-    // Low stacked bridge follows the hull, avoiding a naval tower.
-    rounded(-.26,h*1.16,0,.19,w*.85,h*.43,'hull')
-    rounded(-.255,h*1.30,0,.18,w*.84,h*.24,'armor')
-    slab(-.158,h*1.21,0,.004,w*.67,h*.14,'glass')
-    if(cargo) {
-      for(const side of [-1,1]) {
-        rounded(.01,-h*.10,side*w*.75,.68,w*.60,h*1.58,'armor')
-        for(const x of [-.20,.18]) rounded(x,0,side*w*.76,.017,w*.62,h*1.62,'accent')
-      }
-    }
-    if(carrier) {
-      for(const side of [-1,1]) {
-        rounded(0,-h*.25,side*w*.91,.66,w*.54,h*1.25,'armor')
-        box(.335,-h*.27,side*w*.91,.007,w*.37,h*.74,'dark')
-        box(.34,-h*.56,side*w*.91,.009,w*.32,.006,'windows')
-      }
-    }
-    vents(-.28,h*1.42,0,.12,w*.50)
-    if(hero) {
-      rod(-.35,h*1.78,w*.24,.0025,h*.50,'metal',false)
-      rounded(.27,h*.965,0,.16,.005,.003,'accent')
-    }
-  } else if (empire === 'nebula') {
-    // Gold pressure hulls and green inset enamel, including deliberately outsized holds.
-    rounded(-.03,0,0,.92,w*1.23,h*1.42,'armor')
-    rounded(.12,h*.26,0,.68,w*.96,h*1.29,'armor')
-    rounded(.15,h*.916,0,.50,w*.42,.008,'accent')
-    rounded(-.22,h*.83,0,.34,w*1.13,h*.60,'armor')
-    // A single continuous observation ring is visibly sandwiched between the
-    // bridge foundation and an overhanging gold roof, including at distant LOD.
-    rounded(-.21,h*1.19,0,.29,w*.96,h*.16,'dark')
-    rounded(-.21,h*1.32,0,.32,w*1.10,h*.17,'armor')
-    rounded(-.21,h*1.414,0,.22,w*.61,.007,'accent')
-    slab(-.063,h*1.19,0,.003,w*.78,h*.075,'glass')
-    for(const side of [-1,1]) {
-      slab(-.21,h*1.19,side*w*.481,.235,.003,h*.075,'glass')
-    }
-    add(armorPlateGeometry(Math.hypot(.23,h*.20),w*.66,h*.15,.15,.15),'armor',.04,h*.98,0,new THREE.Euler(0,0,-Math.atan2(h*.20,.23)))
-    for(const side of [-1,1]) {
-      const holdLength=cargo?.67:small?.43:.57
-      const holdWidth=w*(cargo?.97:.68), holdHeight=h*(cargo?1.95:1.3)
-      const x=cargo?.015:-.08,z=side*w*(cargo?.81:.79)
-      capsule(x,0,z,holdLength,holdWidth,holdHeight,'armor')
-      // Root fairings carry the pod collars into the central pressure hull.
-      add(armorPlateGeometry(.46,w*.43,h*.55,.29,.31),'hull',-.075,h*.70,side*w*.53)
-      add(armorPlateGeometry(.42,w*.35,h*.16,.20,.29),'armor',-.06,h*.965,side*w*.53)
-      // Thin equatorial trim follows the same capsule outline.
-      capsule(x,0,z,holdLength+.003,holdWidth+.004,holdHeight*.12,'hull')
-      capsule(x,0,z,holdLength+.004,holdWidth+.005,holdHeight*.038,'accent')
-      for(const band of [-1,1]) {
-        const ring=new THREE.TorusGeometry(holdWidth*.505,.004,5,hero?24:12)
-        ring.rotateY(Math.PI/2);ring.scale(1,holdHeight/holdWidth,1)
-        add(ring,'hull',x+band*(holdLength-holdWidth)*.28,0,z)
-        if(hero) {
-          // Buckles and short saddles explain how the hold joins its collar.
-          rounded(x+band*(holdLength-holdWidth)*.28,holdHeight*.49,z,.024,holdWidth*.25,.009,'metal')
-          slab(x+band*(holdLength-holdWidth)*.28,holdHeight*.50+.005,z,.012,holdWidth*.14,.003,'dark')
-        }
-      }
-      engine(-.46,-h*.12,side*w*.69,small?.032:.05)
-      if(hero) vents(-.24,h*.70,side*w*.73,.13,w*.31)
-      if(carrier) {
-        box(.20,-h*.10,side*w*.79,.008,w*.45,h*.71,'dark')
-        box(.205,-h*.40,side*w*.79,.01,w*.40,.006,'windows')
-      }
-    }
-  } else {
-    // Crimson: sloped shoulder armor, blunt inclined jaws, and open machinery gaps.
-    box(-.015,0,0,.92,w*1.40,h*1.37,'dark')
-    // A continuous backbone remains visible between the independent armor caps.
-    for(const side of [-1,1]) {
-      box(-.04,h*.31,side*w*.77,.79,w*.14,h*.14,'metal')
-      box(-.04,-h*.44,side*w*.77,.79,w*.13,h*.14,'metal')
-      for(const x of [-.165,.125]) {
-        box(x,-h*.04,side*w*.79,.045,.016,h*.85,'dark')
-        brace(new THREE.Vector3(x-.041,-h*.44,side*w*.80),new THREE.Vector3(x+.041,h*.37,side*w*.80),.012)
-        brace(new THREE.Vector3(x+.041,-h*.44,side*w*.795),new THREE.Vector3(x-.041,h*.37,side*w*.795),.010,'hull')
-        if(hero) for(let j=0;j<3;j++) box(x,-h*.29+j*h*.24,side*w*.81,.042,.008,h*.045,'metal')
-      }
-    }
-    for(let i=0;i<3;i++) {
-      const x=-.31+i*.29
-      add(armorPlateGeometry(.225,w*1.65,h*1.68,.33,.18),'hull',x,0,0)
-      add(armorPlateGeometry(.225,w*.76,h*.14,.15,.16),'armor',x,h*.85,0)
-      for(const side of [-1,1]) {
-        const slope=Math.atan2(h*.554,w*.545)
-        add(armorPlateGeometry(.219,Math.hypot(w*.545,h*.554),h*.075,.10,.09),'armor',x,h*.563,side*w*.5525,new THREE.Euler(side*slope,0,0))
-        if(heavyCombat&&i===1) {
-          const normal=new THREE.Vector3(0,Math.cos(slope),side*Math.sin(slope))
-          const center=new THREE.Vector3(x,h*.563,side*w*.5525).addScaledVector(normal,h*.045+.002)
-          const panelWidth=Math.hypot(w*.545,h*.554)*.64
-          add(armorPlateGeometry(.146,panelWidth,.006,.08,.05),'dark',center.x,center.y,center.z,new THREE.Euler(side*slope,0,0))
-          if(hero) for(let vent=0;vent<4;vent++) {
-            const at=center.clone().addScaledVector(normal,.005)
-            add(new THREE.BoxGeometry(.019,.003,panelWidth*.79),'metal',x-.0525+vent*.035,at.y,at.z,new THREE.Euler(side*slope,0,0))
-          }
-        }
-        box(x,-h*.10,side*w*.80,.219,.024,h*.78,'armor')
-        box(x+.025,-h*.06,side*w*.844,.12,.014,h*.40,'hull')
-        if(hero) {
-          box(x-.05,h*.932,side*w*.25,.013,w*.17,.009,'metal')
-          for(let j=0;j<3;j++) box(x-.057+j*.05,-h*.06,side*w*.884,.022,.004,h*.25,'dark')
-        }
-      }
-    }
-    // Exposed steel collars carry the segmented armor across the machinery seams.
-    for(const x of [-.165,.125]) add(armorPlateGeometry(.115,w*1.44,h*.30),'metal',x,h*.63,0)
-    // Twin blunt jaws leave a visible axial recess instead of a pointed nose.
-    box(.40,-h*.42,0,.12,w*.78,h*.18,'metal')
-    for(const side of [-1,1]) {
-      box(.39,0,side*w*.53,.22,w*.59,h*1.85,'armor')
-      box(.505,0,side*w*.53,.012,w*.43,h*1.38,'dark')
-      box(.30,h*.99,side*w*.52,.36,w*.18,.014,'metal')
-      box(-.30,h*.08,side*w*.95,.25,w*.45,h*1.32,'armor')
-      engine(-.49,0,side*w*.52,small?.035:.049)
-      if(cargo) {
-        for(let i=0;i<3;i++) box(-.23+i*.24,-h*.20,side*w*.98,.19,w*.52,h*1.43,i%2?'hull':'armor')
-      }
-      if(carrier) box(.25,-h*.30,side*w*.65,.012,w*.38,h*.66,'dark')
-    }
-    box(-.29,h*1.11,0,.24,w*1.1,h*.45,'armor')
-    box(-.162,h*1.12,0,.011,w*.74,h*.17,'glass')
-    vents(-.25,h*1.35,0,.12,w*.65)
-    if(hero) for(let i=0;i<5;i++) {
-      box(-.14+i*.035,h*.80,0,.012,w*.60,.04,'metal')
-      box(.45,-h*.15+i*h*.11,0,.01,w*.18,.005,'windows')
-    }
+  switch (appearance.hullEmpire ?? appearance.empire) {
+    case 'solarian': buildSolarianHull(appearance, c); break
+    case 'crimson': buildCrimsonHull(appearance, c); break
+    case 'voidborn': buildVoidbornHull(appearance, c); break
+    case 'outerrim': buildRimHull(appearance, c); break
+    case 'nebula': buildNebulaHull(appearance, c); break
+    default: return false
   }
   return true
+}
+
+// The Nebula trade fleet uses a gold rim around each green enamel panel.
+// The pressure hull, passenger decks and side tanks share the same waterline.
+function buildNebulaHull({ family, design }: ShipAppearance, c: SpecialHullContext) {
+  const { add, engine, hero, w, h } = c
+  const small = family === 'fighter' || family === 'scout' || family === 'drone'
+  const support = family === 'support'
+  const carrier = family === 'carrier'
+  const fighter = family === 'fighter'
+  const liner = hero && ['ascendancy','premiere','consortium','ambrosia','treasury'].includes(design ?? '')
+  const freight = family === 'industrial' && !liner
+  const cargo = hero && ['foundation','net_worth','enterprise','caravan','bulk_terms','portfolio','grand_transit','waystation'].includes(design ?? '')
+  const tariff = hero && design === 'tariff'
+  const miner = hero && (design === 'eldorado' || design === 'bonanza_king')
+  const shuttle = hero && (design === 'nebula_tender' || design === 'venture')
+  const prospect = hero && design === 'prospect'
+  const underwriter = hero && design === 'underwriter'
+  const barge = hero && (design === 'bonanza_king' || design === 'paramount' || design === 'conglomerate' || design === 'prospectus')
+  const shell = (rings: Ring[], paint: SpecialHullMaterial, z = 0, segments = hero ? 20 : 10) =>
+    add(roundLoft(rings, segments), paint, 0, 0, z)
+  const beam = w * (prospect ? .84 : small ? .42 : support ? .57 : freight ? .49 : .78)
+  const rise = h * (prospect ? 1.2 : small ? .72 : cargo ? .66 : freight ? .74 : .86)
+  const bow = fighter ? 1.12 : shuttle ? .83 : cargo ? 1.22 : freight ? .76 : liner ? .9 : .54
+  const end = tariff ? .075 : .5
+  const body: Ring[] = [
+    [-.48, beam*.44, rise*.48], [-.42, beam*.82, rise*.82], [-.31, beam, rise],
+    [-.15, beam*.99, rise*.97], [end-.18, beam*bow, rise*.76, -.05*h],
+    [end-.08, beam*bow*.89, rise*.59, -.11*h], [end-.025, beam*bow*.67, rise*.41, -.14*h],
+    [end-.006, beam*bow*.44, rise*.31, -.14*h],[end, beam*bow*.31, rise*.21, -.14*h],
+  ]
+  shell(body, prospect || underwriter ? 'accent' : 'armor')
+  shell(body.map(([x,b,t,y=0]) => [x,b+.002,t*.36,y-t*.14]),'hull',0,hero ? 16 : 8)
+  shell(body.map(([x,b,t,y=0]) => [x,b+.004,t*.17,y-t*.13]),'accent',0,hero ? 16 : 8)
+  // A central inlay, twin pinstripes and a wraparound strip of dark glazing.
+  const inlay = (rings: Ring[], width: number, z: number) => {
+    for (const [paint,size,lift] of [['metal',width+.09,.001],['accent',width,.003]] as const) {
+      shell(rings.map(([x,b,t,y=0]) => [x,b*size,t*.16,y+t*.88+lift]),paint,z,hero ? 16 : 8)
+    }
+    if (!hero) return
+    for (const side of [-1,1]) {
+      shell(rings.map(([x,b,t,y=0]) => [x,b*.023,.0018,y+t*.973+.003,side*b*width*.8]),'armor',z,6)
+    }
+  }
+  inlay(body,freight ? .62 : .42,0)
+  if (hero && !small) {
+    shell(body.map(([x,b,t,y=0]) => [x,b*.968+.002,t*.092,y+t*.33]),'glass',0,20)
+  }
+  // Freight cabs sit forward of their containers. Passenger ships have
+  // several progressively shorter promenade decks with panoramic glazing.
+  const bridge = liner ? .32 : prospect ? .275 : small ? .095 : cargo ? .112 : .141
+  const deck = cargo ? .285 : prospect ? -.016 : shuttle ? .24 : liner ? -.063 : small ? -.09 : -.22
+  const levels = liner ? 3 : 1
+  for (let i=0;i<levels;i++) {
+    const base = (cargo ? .52 : shuttle ? .66 : liner ? .63 : .82)+i*.33
+    const length = bridge*(1-i*.21)
+    const center = deck-i*.063
+    const breadth = beam*(liner ? .88-i*.18 : .61)
+    for (const [y, scale, paint] of [[0,1,'metal'],[.19,.93,'glass'],[.32,.96,'armor']] as const) {
+      const b = breadth*scale, l = length*scale, t = rise*(paint === 'glass' ? .145 : .136)
+      const cy = rise*(base+y)
+      shell([[center-l,b*.34,t*.5,cy],[center-l*.78,b*.88,t*.92,cy],[center-l*.35,b,t,cy],
+        [center+l*.45,b,t,cy],[center+l*.85,b*.76,t*.91,cy],[center+l,b*.23,t*.34,cy]],paint,0,hero?16:8)
+    }
+    if (hero) {
+      const cy = rise*(base+.44)
+      shell([[center-length*.86,breadth*.16,.002,cy],[center-length*.57,breadth*.51,.007,cy],
+        [center+length*.47,breadth*.49,.007,cy],[center+length*.76,breadth*.14,.002,cy]],'accent')
+      for (const side of [-1,1]) for (const f of [-.42,.02,.46]) {
+        add(new THREE.BoxGeometry(.006,rise*.28,.009),'metal',center+length*f,rise*(base+.18),side*breadth*.92)
+      }
+    }
+  }
+
+  for (const side of [-1,1]) {
+    const reach = side*w*(tariff ? .52 : shuttle ? .65 : freight ? .82 : small ? .78 : .72)
+    const b = w*(tariff ? .37 : miner ? .22 : cargo ? .22 : support ? .36 : freight ? .35 : small ? .20 : .265)
+    const t = h*(tariff ? .32 : cargo || miner ? .32 : support ? .49 : freight ? .66 : small ? .48 : .46)
+    const cy = cargo ? -.61*h : underwriter || shuttle ? -.55*h : miner ? -.22*h : support ? -.31*h : freight ? -.12*h : small ? 0 : -.26*h
+    const tip = tariff ? .50 : cargo ? .265 : miner ? .396 : freight ? .34 : underwriter ? .42 : fighter ? .24 : small ? .12 : .21
+    const pod: Ring[] = [
+      [-.43,b*.5,t*.58,cy],[-.35,b*.89,t*.89,cy],[-.24,b,t,cy],
+      [tip-.14,b,t,cy],[tip-.05,b*.85,t*.88,cy],[tip-.014,b*.51,t*.62,cy],[tip,b*.12,t*.16,cy],
+    ]
+    if (!liner) {
+      shell(pod, cargo || barge || underwriter ? 'accent' : 'armor', reach)
+      shell(pod.map(([x,r,d]) => [x,r+.002,d*.22,cy]), cargo ? 'metal' : 'accent', reach, 8)
+      if (hero) inlay(pod,tariff ? .61 : .32,reach)
+      if (miner || (hero && design === 'bonanza')) {
+        shell([[tip-.05,.039,.039,cy],[tip+.01,.03,.03,cy]],'metal',reach)
+        shell([[tip+.011,.022,.022,cy],[tip+.014,.019,.019,cy]],'dark',reach)
+      }
+    }
+    // A narrow waist leaves daylight between the fighter's outriggers.
+    shell([[-.45,w*.25,h*.19],[-.34,w*.61,h*.42],[-.16,w*.57,h*.38],[small ? -.04 : .17,w*.23,h*.08]],'hull',reach*.57)
+    const drive = w*(freight || liner ? .55 : .70)*side
+    shell([[-.46,.044,.043],[-.32,b*.93,t*1.01],[-.20,b*.81,t*.78],[-.09,b*.18,t*.22]],'metal',drive,hero?14:8)
+    engine(-.47,0,drive,small ? .028 : .039)
+
+    if (miner || shuttle || prospect || (hero && design === 'bonanza')) {
+      // Broad shoulders cover the transfer couplings. Eldorado stacks
+      // smaller pressure cells in two offset rows behind the cab.
+      const z = side*w*.55
+      shell([[-.44,.044,.042],[-.36,w*.47,h*.61],[-.14,w*.44,h*.62],
+        [.03,w*.4,h*.54],[.21,w*.23,h*.22],[.29,w*.051,h*.074]],'accent',z)
+      if (design === 'eldorado') {
+        for (const row of [-1,1]) for (let i=0;i<2;i++) {
+          const x = -.44+i*.275, y = h*row*.48, r = w*.194
+          shell([[x,.012,.011,y],[x+.05,r,r,y],[x+.21,r,r,y],[x+.253,.012,.012,y]],'armor',side*w*.91,14)
+          for (const dx of [.066,.18]) {
+            shell([[x+dx,r+.003,r+.003,y],[x+dx+.012,r+.003,r+.003,y]],'metal',side*w*.91,14)
+          }
+        }
+      }
+    }
+    if (hero && design === 'venture') {
+      shell([[-.38,.009,.011,h*.62],[-.31,w*.27,h*.33,h*.84],[-.17,w*.25,h*.28,h*.84],
+        [-.1,.011,.011,h*.68]],'armor',side*w*.12)
+      shell([[-.36,.009,.011,h*.74],[-.31,w*.28,h*.15,h*.9],[-.17,w*.26,h*.14,h*.9],
+        [-.12,.011,.01,h*.74]],'glass',side*w*.12)
+    }
+    if (support && !tariff) {
+      const r = b*.48
+      shell([[-.39,r*.34,t*.39,h*.31],[-.29,r,t*.66,h*.35],
+        [.07,r,t*.66,h*.35],[.14,r*.21,t*.16,h*.35]],'metal',reach*.78,hero?16:8)
+    }
+    if (carrier) {
+      add(new THREE.BoxGeometry(.26,.064,.026),'dark',-.06,cy,reach+side*b*.94)
+      add(new THREE.BoxGeometry(.23,.004,.027),'windows',-.06,cy-.025,reach+side*b*.95)
+    }
+    if (!hero) continue
+    if (!liner && !tariff) {
+      for (const x of [-.23, (tip-.38)/2, tip-.15]) {
+        const ring = new THREE.TorusGeometry(b+.001,.003,4,16)
+        ring.rotateY(Math.PI/2).scale(1,t/b,1)
+        add(ring,'metal',x,cy,reach)
+      }
+    }
+    for (const x of [-.39,-.36,-.33]) {
+      shell([[x,b*.97,t*1.02],[x+.009,b*.97,t*1.02]],'hull',drive,12)
+    }
+    if (tariff) {
+      shell([[-.37,w*.14,h*.14],[-.27,w*.61,h*.39],[-.1,w*.56,h*.29],
+        [.02,w*.27,h*.26],[.10,w*.04,h*.08]],'armor',side*w*.68)
+      shell([[-.33,w*.1,h*.05],[-.25,w*.62,h*.075],[-.1,w*.56,h*.075],
+        [.04,w*.12,h*.05]],'glass',side*w*.68)
+      shell(pod.map(([x,r,d]) => [x,r+.003,d*.09,cy]), 'glass', reach, 12)
+    }
+    if (cargo || barge) {
+      // Recessed access plates and raised straps divide the cargo holds.
+      const rows = design === 'net_worth' || design === 'foundation' ? 2 : 1
+      const count = barge ? 3 : 6
+      const z = side*w*(barge ? .82 : .46)
+      const r = w*(barge ? .32 : .48), d = h*(barge ? .51 : .43)
+      const l = barge ? .082 : .049
+      for (let row=0;row<rows;row++) for (let i=0;i<count;i++) {
+        const x = -.40+i*(l*2+.006)
+        const y = h*(barge ? .14 : row*.91+.21)
+        const crate = (width:number, height:number, length:number, paint:SpecialHullMaterial) =>
+          add(loft([[-length,width*.91,height*.84],[-length+.008,width,height],
+            [length-.008,width,height],[length,width*.91,height*.84]],.61),paint,x,y,z)
+        crate(r,d,l,'accent')
+        crate(r+.003,d+.003,.017,'metal')
+        add(new THREE.CylinderGeometry(d*.72,d*.79,.014,12).rotateX(Math.PI/2),'hull',x,y,z+side*r)
+        add(new THREE.TorusGeometry(d*.58,.0035,4,12),'armor',x,y,z+side*(r+.008))
+        add(new THREE.BoxGeometry(.016,d*.32,.005),'metal',x,y,z+side*(r+.009))
+      }
+    }
+  }
 }

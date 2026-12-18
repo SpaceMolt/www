@@ -123,12 +123,42 @@ image requests are added.
 ## Rendering and audio
 
 `appearance.ts` projects the public catalog server-side into visual metadata.
-`ships.ts` constructs ten hull families with empire variations, merged surface
+`ships.ts` constructs hull families with empire variations, merged surface
 geometry, shader-generated plating, and engine assemblies. Each empire has a
 distinct construction style and broad livery; pirate hulls retain their own
 scavenged identity instead of resolving to a neutral palette. Scale follows the
 canonical ladder in gameserver `data/ships/CLAUDE.md`; tier does not affect size.
 Representative 16/48/150/450/1200-meter hulls receive modest cinematic compression.
+
+The five shipyards share the same material batches at both detail levels.
+Solarian hulls have split pressure decks, Crimson hulls carry sloped jaws,
+and Nebula vessels use gold pressure pods and a green dorsal inlay. Voidborn
+ribs grow around open spaces. Outer Rim salvage sheets wrap individual drums.
+The catalog supplies the original design ID through pirate conversions.
+Named close-up models can vary within a family. Distant empire fleets share
+a family template, while independent builders keep their own silhouettes.
+Mobile bases use shipyard hulls with idle drives and station batteries.
+A recorded class takes priority over the public mobile base list. If neither
+identifies the hull, the station keeps its location-based appearance.
+Fitted hardware still comes from the battle record.
+
+The tactical and cinematic viewers share the public system map lookup.
+Cinema uses the recorded location when the map is slow or unavailable.
+Hidden locations use only their recorded type. The opening camera fixes
+the orientation of the sky for the entire film. Planets, stars and wormholes
+use procedural surfaces. The renderer builds stations, gates and relics in
+world space, beyond the opening formation. They stay in place across cuts.
+The tactical artwork guides their silhouettes and colors. Each static structure
+uses one vertex-colored mesh and a shadow map drawn once at setup. Powered
+gates add a translucent field driven by replay time. Reduced motion freezes
+the field. Arenas use ring lighting and skip the map lookup.
+
+Repeater facets sample a 256-pixel cubemap of the local sky. A fleet shares
+one capture including static landmarks. Mirrored construction uses a separate
+sky capture to avoid reflecting itself. Both captures run only when needed
+during the opening shot. Camera and hull motion change the reflection vector.
+The strongest current flash adds a glint. Moving ships do not appear in the
+cubemap. Ore and drum cargo keep their own finish.
 
 `scene.ts` owns the canvas, camera, postprocessing, instance pools and cleanup.
 Nearby featured ships use detailed meshes; other ships use instanced reduced
@@ -150,15 +180,19 @@ HiDPI displays; graphics-error retries explicitly use low quality.
 laser pulses, sustained beams, railgun needles, autocannon bursts, flak fans,
 plasma packets, guided missiles, heavy torpedoes, electrical disruptors, exotic
 energy, deployed mine packets, generic kinetic shots, and historical smartbombs.
-This covers the audited 69 current catalog weapons and four historical smartbombs.
+This includes Gauss Gatlings, rotary weapons and historical mine and smartbomb records.
 The public gun name is the identifier; `instance_id` is opaque. Oversized loadouts
 rotate through a bounded six-family sample instead of always hiding later guns.
 Ammo names and critical flags remain attached to their representative cues.
 
 `weaponVisuals.ts` produces bounded geometry recipes with deterministic flight
-and impact phases. Misses do not produce impact explosions. Absorbed hits light
-shields. Chain and splash rows propagate from the recorded primary victim rather
-than inventing another firing weapon. Smartbomb blasts are target-centered;
+and impact phases. Optical beams connect the muzzle and target immediately.
+Projectiles travel at replay speed. A miss produces no impact.
+The renderer batches luminous trails, flashes and fireballs. Shield waves
+start at the contact on the fitted ellipsoid. Detailed hulls index groups of
+triangles at load time. A penetration checks only groups along the shot and
+retries through a solid plate if the first ray crosses an opening. Distant
+ships use an estimate. Chain and splash rows spread from the first victim. Smartbomb blasts are target-centered;
 contact defenses do not become ranged guns. Current mine records describe
 packets and attributed burns, so no persistent minefield is fabricated.
 
@@ -196,8 +230,10 @@ Station models use seven shared architecture recipes: five empire styles,
 salvaged pirate construction, and a neutral utility station. Hero models share
 the ships' procedural materials, recessed docks, service fittings, and articulated
 weapons; distant models keep the main structure and omit fine equipment. Exact
-known public base IDs can supply construction identity. Unknown bases stay neutral;
-player faction IDs and station names are not treated as empire evidence.
+public base IDs, named capitals and matching public map records can supply
+construction identity. A participating station replaces the scenic model.
+An online or offline jump gate seats guns on its two faces. Player faction
+colors tint the lights without deciding which empire built the station.
 
 Recorded station module entries supply battery types and counts, including empty
 batteries. Older attack-only records use the maximum repeated battery count in a

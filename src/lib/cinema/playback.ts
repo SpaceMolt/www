@@ -1,5 +1,8 @@
 import type { CinemaCue } from './types'
 
+/** Seconds a missed projectile can coast after passing its target. */
+export const MISS_FLIGHT = 4
+
 /** Half-open range; a cue crossing a frame boundary is emitted exactly once. */
 export function cueRange(cues: readonly CinemaCue[], from: number, to: number): readonly CinemaCue[] {
   const lower = (time: number) => {
@@ -12,7 +15,7 @@ export function cueRange(cues: readonly CinemaCue[], from: number, to: number): 
 
 /** Collateral lands with its parent volley; a long flight still gets its full impact. */
 export function cueLifetime(cue: CinemaCue): number {
-  if(cue.kind === 'weapon') return Math.max(0.015,cue.duration) + 1.2
+  if(cue.kind === 'weapon') return Math.max(0.015,cue.duration) + (cue.hit === false ? MISS_FLIGHT : 1.2)
   return Math.max(cue.duration,cue.kind === 'death' ? 7 : 2.2)
 }
 export function weaponImpactAge(cue: CinemaCue, time: number): number {
