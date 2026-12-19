@@ -4,12 +4,12 @@ import * as bindings from '@/lib/spacemolt'
 import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
 import { emptyDraft, lawDraft, newClause, type ClauseDraft } from './treaties'
 
-function editor(mode: BuilderMode, clauses: ClauseDraft[] = [], others = '', parties = mode === 'counter' || mode === 'amend' ? ['BETA'] : []) {
+function editor(mode: BuilderMode, clauses: ClauseDraft[] = [], others = '', parties = mode === 'counter' || mode === 'amend' ? ['BETA'] : [], targetId = 'beta') {
   try {
     spyOn(bindings, 'useStations').mockReturnValue({ data: [], error: null })
     spyOn(bindings, 'useCatalog').mockReturnValue({ data: { items: [{ id: 'marker_mines', effect: { mine: {} } }] }, error: null })
     return renderToStaticMarkup(<TreatyBuilder mode={mode} initial={emptyDraft({ clauses, others })}
-      usId="alpha" usName="Alpha" usTag="ALPH" target="Beta" targetId="beta" parties={parties} onTarget={() => {}} wars={[]} busy={false}
+      usId="alpha" usName="Alpha" usTag="ALPH" target="Beta" targetId={targetId} parties={parties} onTarget={() => {}} wars={[]} busy={false}
       onSubmit={() => {}} onCancel={() => {}} />)
   } finally {
     mock.restore()
@@ -112,4 +112,16 @@ test('a fleet restriction accepts zero and the permit carries no gun limit or sy
   expect(right).not.toContain('Maximum fitted guns per jump')
   expect(right).toContain('Only the leader’s permit applies')
   expect(right).not.toContain('Systems ·')
+})
+
+test('crew offers show the stronghold requirement and only negotiable rights', () => {
+  const html = editor('propose', [
+    newClause('docking', { grantor: 'them' }), newClause('non_aggression'), newClause('territorial_access'),
+  ], '', [], 'pirate_kael')
+  expect(html).toContain('Stronghold base ID')
+  expect(html).not.toContain('blank = all their stations')
+  expect(html).not.toContain('Optional wording')
+  expect(html).not.toContain('aria-label="Grantor"')
+  expect(html).toContain('value="mine_placement"')
+  expect(html).not.toContain('value="extraction"')
 })

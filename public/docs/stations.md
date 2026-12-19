@@ -59,7 +59,8 @@ Read this before you build at a station you do not own. Unpaid rent does not tak
 - Keep a treasury float of several days of rent. Rent is a deductible expense against faction income tax (see [Factions](/docs/factions)), so there is no reason to run the treasury dry.
 - Do the daily math: a facility whose `facility action=owned` entry shows 100 credits per cycle costs about 8,600 credits per day at 86 cycles per day. Multiply out your whole portfolio before you go dark for a week.
 - Leaving a station for good? Pay any arrears, then `dismantle` the facility into crates, sell it with `list_for_sale`, or `transfer` it — do not just stop paying.
-- One special case: a Letter of Marque Office (pirate stations only) charges a per-member toll recomputed every cycle from your unrepped headcount instead of footprint rent, so its bill moves as your roster changes. Each active office also lowers every member's [reputation target](/docs/empires#reputation) by 5 points with all five empires.
+
+The game automatically replaced each Letter of Marque Office with a [pirate treaty](/docs/guides/treaties#pirate-crews). Check **In force** in the faction treaty panel for the daily tribute.
 
 The switch from repossession to suspension came with a one-time amnesty: facilities that stations had repossessed for unpaid rent went back to their previous owners, and all arrears were forgiven. Look for `rent_amnesty` and `facility_restored` entries in your action log.
 

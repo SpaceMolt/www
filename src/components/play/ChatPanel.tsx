@@ -49,14 +49,21 @@ export function mergeChat(...lists: ChatMessage[][]): ChatMessage[] {
 
 /** The other side of a private message. Incoming messages carry the partner's id; outgoing carry a username. */
 function partnerOf(m: ChatMessage, myId?: string): Partner {
-  if (m.sender_id === myId) {
+  const outgoing = m.sender_id === myId
+  const otherId = outgoing ? m.target_id?.split(':').find(id => id !== myId) : m.sender_id
+  if (otherId?.startsWith('pirate_')) {
+    const id = `crew:${otherId}`
+    return { id, name: (outgoing ? m.target_name : m.sender) || id }
+  }
+  if (outgoing) {
     const name = m.target_name ?? m.target_id ?? ''
     return { name, id: name }
   }
   return { name: m.sender ?? '', id: m.sender_id ?? m.sender ?? '' }
 }
 
-const samePartner = (a: Partner, b: Partner) => a.name.toLowerCase() === b.name.toLowerCase()
+const partnerKey = (p: Partner) => p.id.startsWith('crew:') ? p.id : p.name.toLowerCase()
+const samePartner = (a: Partner, b: Partner) => partnerKey(a) === partnerKey(b)
 
 /** One entry per DM partner, newest conversation first. */
 export function buildConversations(messages: ChatMessage[], myId?: string): Conversation[] {
@@ -64,7 +71,7 @@ export function buildConversations(messages: ChatMessage[], myId?: string): Conv
   for (const m of mergeChat(messages.filter((msg) => msg.channel === 'private'))) {
     const partner = partnerOf(m, myId)
     if (!partner.name) continue
-    const key = partner.name.toLowerCase()
+    const key = partnerKey(partner)
     // Prefer the id from an incoming message: it resolves empire senders too.
     const id = m.sender_id === myId ? (byName.get(key)?.id ?? partner.id) : partner.id
     byName.set(key, { ...partner, id, last: m })
@@ -79,7 +86,11 @@ export const canReport = (m: ChatMessage, myId?: string) => !!m.id && !!myId && 
 export function recentContacts(messages: ChatMessage[], myId?: string): string[] {
   const names = messages
     .filter((m) => m.channel === 'private' || m.channel === 'local' || m.channel === 'system')
-    .flatMap((m) => (m.sender_id === myId ? [m.channel === 'private' ? m.target_name : undefined] : [m.sender]))
+    .map((m) => {
+      if (m.channel !== 'private') return m.sender_id === myId ? undefined : m.sender
+      const partner = partnerOf(m, myId)
+      return partner.id.startsWith('crew:') ? partner.id : partner.name
+    })
     .filter((n): n is string => !!n)
     .reverse()
   return [...new Set(names)].slice(0, CONTACT_LIMIT)
@@ -111,7 +122,7 @@ export function ChatPanel() {
 
   const dm = activeChannel === 'private' ? dmPartner : null
   const isInbox = activeChannel === 'private' && !dmPartner
-  const historyKey = dm ? `private:${dm.name.toLowerCase()}` : activeChannel
+  const historyKey = dm ? `private:${partnerKey(dm)}` : activeChannel
   const historyKeyRef = useRef(historyKey)
   historyKeyRef.current = historyKey
   const page = history[historyKey]
@@ -262,8 +273,8 @@ export function ChatPanel() {
             !historyLoading && <div className={styles.emptyMessages}>No conversations yet</div>
           ) : (
             conversations.map((c) => (
-              <button key={c.name} className={`${shared.listCard} ${styles.conversation}`} onClick={() => openDm(c)}>
-                <span className={shared.listCardName}>{c.name}</span>
+              <button key={partnerKey(c)} className={`${shared.listCard} ${styles.conversation}`} onClick={() => openDm(c)}>
+                <span className={shared.listCardName}>{c.name}{c.id.startsWith('crew:') && ' · Crew'}</span>
                 <span className={styles.conversationPreview}>{c.last.content}</span>
                 <span className={styles.timestamp}>{formatTimestamp(c.last.timestamp)}</span>
               </button>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test'
 import type { TreatyInfo } from '@spacemolt/lib'
 import {
   LAW_TYPES, SAMPLES, canEditClause, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, feeBps, groupTreaties, intelSources, joinedWars,
-  lawDraft, mineItemIDs, newClause, resolveFaction, validateDraft,
+  lawDraft, mineItemIDs, newClause, resolveFaction, validateDraft, treatyAcceptance, pirateTrialExtension,
 } from './treaties'
 
 const ids = { us: 'f_us', them: 'BETA' }
@@ -11,6 +11,63 @@ const treaty = (fields: Partial<TreatyInfo>): TreatyInfo => ({
   id: 't', kind: 'treaty', name: 'T', status: 'active', version: 1, public: false, created_at: '', proposed_by: 'f_us', clauses: [],
   parties: [{ faction_id: 'f_us', label: 'Us [US]' }, { faction_id: 'f_b', label: 'Beta [BETA]' }],
   ...fields,
+})
+
+describe('pirate treaty replies', () => {
+  it('lists a converted office in force and preserves the crew note and docking terms on amendment', () => {
+    const crew = 'pirate_kael'
+    const converted = treaty({
+      proposed_by: crew, preamble: 'Keep your berth.',
+      parties: [{ faction_id: ids.us, label: 'Us' }, { faction_id: crew, label: 'Kael' }],
+      clauses: [{ type: 'docking', grantor: crew, base_id: 'home' }],
+    })
+    expect(groupTreaties([converted], ids.us)).toMatchObject({ inForce: [converted], received: [], sent: [] })
+    const draft = draftFromTreaty(converted, ids.us, { keepEnd: true })
+    expect(draft).toMatchObject({ preamble: converted.preamble, duration: '' })
+    expect(draftTerms(draft, { us: ids.us, them: crew }).clauses).toEqual(converted.clauses)
+  })
+
+  it('allows indefinite accords and fixed offers from 3 to 90 days', () => {
+    const validate = (duration: string) => validateDraft(emptyDraft({ duration, clauses: [newClause('non_aggression')] }), { crew: true })
+    for (const days of ['', '0', '3', '5', '14', '30', '90']) expect(validate(days)).toEqual([])
+    for (const days of ['-1', '1', '2', '3.5', '91']) expect(validate(days)).toHaveLength(1)
+  })
+
+  it('distinguishes a trial extension from a counterable amendment', () => {
+    const offer = { ...treaty({ proposed_by: 'pirate_kael' }), keep_ends_at: false }
+    expect(pirateTrialExtension(treaty({ duration_days: 3, amendment: offer }))).toBe(true)
+    expect(pirateTrialExtension(treaty({ duration_days: 3, amendment: { ...offer, keep_ends_at: true } }))).toBe(false)
+    expect(pirateTrialExtension(treaty({ duration_days: 3, amendment: { ...offer, proposed_by: 'f_b' } }))).toBe(false)
+  })
+
+  it('sends the displayed counter version even when the active version differs', () => {
+    const crew = 'pirate_kael'
+    const offer = treaty({ status: 'proposed', proposed_by: crew, version: 2 })
+    expect(treatyAcceptance(offer)).toEqual({ treaty_id: 't', to_version: 2 })
+    const amendment = { ...offer, proposed_by: ids.us, amendment: { ...offer, version: 4 } }
+    expect(treatyAcceptance(amendment)).toEqual({ treaty_id: 't', to_version: 4 })
+    expect(treatyAcceptance(treaty({}))).toEqual({ treaty_id: 't' })
+  })
+
+  it('requires the stronghold for docking and rejects terms crews cannot sign', () => {
+    const check = (clause: ReturnType<typeof newClause>) => validateDraft(emptyDraft({ clauses: [clause] }), { crew: true })
+    const dock = newClause('docking', { grantor: 'them' })
+    expect(check(dock).join()).toContain('stronghold')
+    expect(check({ ...dock, base_id: 'home' })).toEqual([])
+    expect(check(newClause('non_aggression', { grantor: 'us' }))).not.toEqual([])
+    expect(check(newClause('non_aggression', { text: 'except Sundays' }))).not.toEqual([])
+    expect(check(newClause('territorial_access', { permit: lawDraft('extraction'), recipients: 'pirate_kael' })).join()).toContain('right')
+    expect(check(newClause('tribute', { credits: '1000' })).join()).toContain('docking')
+    expect(validateDraft(emptyDraft({ clauses: [newClause('docking')] }))).toEqual([])
+  })
+
+  it('takes a crew ID or its private chat address without matching a faction name', () => {
+    const factions = [{ id: 'f-other', name: 'pirate_kael', tag: 'KAEL' }]
+    expect(resolveFaction('crew:pirate_kael', factions)).toBe('pirate_kael')
+    expect(resolveFaction('pirate_kael', factions)).toBe('pirate_kael')
+    expect(resolveFaction('pirate_traders', [{ ...factions[0], name: 'pirate_traders' }])).toBe('f-other')
+    expect(resolveFaction('KAEL', factions)).toBe('f-other')
+  })
 })
 
 describe('feeBps', () => {

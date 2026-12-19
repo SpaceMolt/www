@@ -2,15 +2,16 @@
 
 import { useState } from 'react'
 import { Pencil, Plus, Save, Trash2 } from 'lucide-react'
-import type { FactionCreateRolePermissions, FactionInfoResponse } from '@spacemolt/lib'
+import type { FactionInfoResponse } from '@spacemolt/lib'
+import type { FactionPermission, RolePermissions } from '../../hooks/useGates'
 import { useAccountStore } from '@/lib/spacemolt'
 import { ActionButton } from '../../ActionButton'
 import { ConfirmAction, shared, useAction } from '../../shared'
 import styles from '../FactionPanel.module.css'
 import { NO_PERMISSIONS, PERMISSION_LABELS } from './factionAdmin'
 
-type Role = NonNullable<FactionInfoResponse['roles']>[number]
-const PERMISSION_KEYS = Object.keys(PERMISSION_LABELS) as (keyof FactionCreateRolePermissions)[]
+type Role = NonNullable<FactionInfoResponse['roles']>[number] & { permissions: RolePermissions }
+const PERMISSION_KEYS = Object.keys(PERMISSION_LABELS) as FactionPermission[]
 
 /** Faction roles; with manage_roles, also create, edit and delete them. */
 export function RolesSection({ info, canManage, onChanged }: { info: FactionInfoResponse; canManage: boolean; onChanged: () => void }) {
@@ -19,9 +20,9 @@ export function RolesSection({ info, canManage, onChanged }: { info: FactionInfo
   const [editing, setEditing] = useState<Role | null>(null)
   const [name, setName] = useState('')
   const [priority, setPriority] = useState('10')
-  const [perms, setPerms] = useState<FactionCreateRolePermissions>(NO_PERMISSIONS)
+  const [perms, setPerms] = useState<RolePermissions>(NO_PERMISSIONS)
   const [deleting, setDeleting] = useState<string | null>(null)
-  const roles = [...(info.roles ?? [])].sort((a, b) => b.priority - a.priority)
+  const roles: Role[] = [...(info.roles ?? [])].sort((a, b) => b.priority - a.priority)
   const admin = store.account.commands.spacemolt_faction_admin
 
   const startEdit = (role: Role | null) => {
@@ -96,7 +97,7 @@ export function RolesSection({ info, canManage, onChanged }: { info: FactionInfo
           <div className={styles.permissionGrid}>
             {PERMISSION_KEYS.map((k) => (
               <label key={k} className={styles.checkLabel}>
-                <input type="checkbox" checked={perms[k]} onChange={(e) => setPerms({ ...perms, [k]: e.target.checked })} />
+                <input type="checkbox" checked={!!perms[k]} onChange={(e) => setPerms({ ...perms, [k]: e.target.checked })} />
                 {PERMISSION_LABELS[k]}
               </label>
             ))}

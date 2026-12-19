@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test'
-import { buildMissionParams, pageState } from './factionAdmin'
+import { buildMissionParams, NO_PERMISSIONS, pageState, PERMISSION_LABELS } from './factionAdmin'
+
+test('role editors expose fine authority without granting it by default', () => {
+  expect(PERMISSION_LABELS.issue_fines).toBe('Issue fines')
+  expect(NO_PERMISSIONS.issue_fines).toBe(false)
+})
 
 test('page state walks 50 at a time and stops at the ends', () => {
   expect(pageState({ offset: 0, limit: 50, total: 120 })).toEqual({ page: 1, pages: 3, prevOffset: null, nextOffset: 50 })

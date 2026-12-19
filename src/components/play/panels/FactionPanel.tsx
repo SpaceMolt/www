@@ -23,6 +23,7 @@ import { EditFactionSection } from './faction/EditFactionSection'
 import { GaragesSection } from './faction/GaragesSection'
 import { MissionsSection } from './faction/MissionsSection'
 import { TreasurySection } from './faction/TreasurySection'
+import { FinesSection } from './faction/FinesSection'
 import { TreatiesSection } from './faction/TreatiesSection'
 import { intelSources } from './faction/treaties'
 import { FACTION_PAGE_SIZE } from './faction/factionAdmin'
@@ -371,6 +372,11 @@ export function FactionPanel() {
         ) : undefined
       }
     >
+      <Section title="Fines and treaty demands" icon={<ScrollText size={12} />} defaultOpen={false}>
+        <FinesSection key={`${playerId}:${player?.faction_id}:${player?.faction_rank}`} canReview={canDiplomacy} canSpend={can('manage_treasury')}
+          canIssue={can('issue_fines')} onChanged={reloadAll} />
+      </Section>
+      <div className={styles.divider} />
       {hasFaction ? (
         <>
           {s.loadingInfo && !s.factionInfo && (
