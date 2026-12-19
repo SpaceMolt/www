@@ -188,6 +188,8 @@ export interface AttackLogEntry {
   shield_drained?: number
   shield_transfer_pct?: number
   shield_transferred?: number
+  reflected_energy?: number
+  shock_damage?: number
   secondary_kind?: 'chain' | 'retaliation' | 'aoe' | 'ammo_splash' | string
   emergency_cloak_activated?: boolean
   emergency_cloak_duration?: number
@@ -250,6 +252,7 @@ export interface RegenLogEntry {
   shield_regen: number
   armor_repair: number
   remote_repair?: number
+  remote_repair_sources?: { source_id: string; amount: number }[]
   passive_repair?: number
   shield_before: number
   shield_after: number

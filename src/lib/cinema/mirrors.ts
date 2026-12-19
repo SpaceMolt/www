@@ -14,7 +14,7 @@ export const mirrorShader = `
     float edge = exp(-abs(horizon+.08)*34.);
     float sun = max(0.,dot(r,normalize(vec3(-400.,260.,170.))));
     vec3 light = sky*2.45 + vec3(.041,.068,.113)*smoothstep(-.08,-.074,horizon)
-                 + vec3(.36,.59,.92)*edge + vec3(1.,.66,.4)*(pow(sun,14.)*.52+pow(sun,180.)*4.);
+                 + vec3(.36,.59,.92)*edge + vec3(.76,.73,.7)*(pow(sun,14.)*.52+pow(sun,180.)*4.);
     vec3 toFlash = reflectedFlash.xyz-world;
     float t = max(0.,dot(r,toFlash));
     vec3 miss = toFlash-r*t;

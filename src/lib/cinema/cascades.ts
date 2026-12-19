@@ -114,6 +114,25 @@ export function buildCinemaCascades(
   return plans.sort((a, b) => a.time - b.time || a.id.localeCompare(b.id))
 }
 
+/** Share the displayed wave's arrival times between visuals and audio.
+ * Overlapping hits on one actor can share a single recipient pulse. */
+export function cascadePlayback(cues: readonly CinemaCue[], plans: readonly CinemaCascadePlan[]) {
+  const collateral = new Map<string, number>()
+  if (!plans.length) return { cues, collateral }
+  const arrivals = new Map(plans.map(plan => [plan.id, new Map(plan.recipients.map(hit => [hit.actorId, hit.delay]))]))
+  for (const cue of cues) {
+    if (!cue.hit || !cue.parentId || !cue.to) continue
+    const delay = arrivals.get(`${cue.parentId}:${cue.secondaryKind === 'chain' ? 'chain' : 'area'}`)?.get(cue.to)
+    if (delay !== undefined) collateral.set(cue.id, delay)
+  }
+  if (!cues.some(cue => cue.cascadeTriggerId && collateral.has(cue.cascadeTriggerId))) return { cues, collateral }
+  const timed = cues.map(cue => {
+    const delay = cue.cascadeTriggerId && collateral.get(cue.cascadeTriggerId)
+    return delay ? { ...cue, time: cue.time + delay } : cue
+  })
+  return { cues: timed.sort((a, b) => a.time - b.time), collateral }
+}
+
 /** Constant output budget even for very large fleets. The expanding area front
  * covers every recorded recipient while local accents get bounded geometry.
  */

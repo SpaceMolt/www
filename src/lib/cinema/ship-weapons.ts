@@ -45,7 +45,7 @@ export function assignWeaponCues(rig: WeaponRig, actorCues: readonly CinemaCue[]
   const byCue = new Map<string, number>(), suppressed = new Set<string>(), seen = new Set<string>()
   const occupiedUntil = mounts.map(() => -Infinity)
   const cursors = new Map<CinemaWeaponFamily, number>()
-  const ordered = actorCues.filter(cue => cue.kind === 'weapon' && cue.from && cue.to && !cue.parentId && !cue.secondaryKind &&
+  const ordered = actorCues.filter(cue => cue.kind === 'weapon' && cue.from && cue.to && cue.from !== cue.to && !cue.parentId && !cue.secondaryKind &&
     Number.isFinite(cue.time) && Number.isFinite(cue.duration) && cue.duration >= 0).slice().sort((a, b) => a.time - b.time)
   for (const cue of ordered) {
     if (seen.has(cue.id)) continue

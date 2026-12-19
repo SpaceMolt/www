@@ -1,4 +1,58 @@
 import * as THREE from 'three'
+import type { RepeaterHull } from '../battle/shipGlyphs'
+
+// Cross sections in hull units. Reuse the exact triangles for beam contacts.
+// UVs hold two barycentric coordinates for antialiased, luminous facet seams.
+export function repeaterField(body: RepeaterHull) {
+  type Section = [x: number, height: number, width: number, twist?: number]
+  let sections: Section[], sides = 4
+  let rotation: THREE.Euler | undefined
+  switch (body) {
+    case 'sliver':
+      sections = [[-.64,0,0],[-.34,.127,.19],[.34,.127,.19],[.64,0,0]]
+      break
+    case 'pane':
+      sides = 8
+      sections = [[-.12,0,0],[-.085,.485,.485],[0,.54,.54],[.085,.485,.485],[.12,0,0]]
+      rotation = new THREE.Euler(.75,Math.PI/4,Math.PI/2)
+      break
+    case 'spire':
+      sections = [[-.62,0,0], ...Array.from({length:9},(_,i): Section =>
+        [(i-4)*.133,.17,.17,i*Math.PI/8]), [.62,0,0]]
+      rotation = new THREE.Euler(0,0,1.2)
+      break
+    case 'monolith':
+      sections = [[-.575,0,0],[-.55,.49,.44],[-.46,.58,.53],[.46,.58,.53],[.55,.49,.44],[.575,0,0]]
+      break
+    case 'slab':
+      sides = 6
+      sections = [[-.64,0,0],[-.46,.245,.21],[.46,.245,.21],[.64,0,0]]
+      break
+    case 'spool':
+      sides = 8
+      sections = [[-.62,0,0],[-.55,.255,.255],[-.38,.3,.3],[0,.17,.17],[.38,.3,.3],[.55,.255,.255],[.62,0,0]]
+  }
+  const vertices: number[] = [], uv: number[] = []
+  const rings = sections.map(([x,h,w,twist = 0]) => Array.from({length:sides},(_,i) => {
+    let angle = i*2*Math.PI/sides + twist
+    if (body === 'monolith') angle += Math.PI/4
+    // Align the clipped corners with the Pane's four mirror tiles.
+    if (body === 'pane') angle += Math.PI/8
+    return [x,h*Math.cos(angle),w*Math.sin(angle)]
+  }))
+  for (let i = 1; i < rings.length; i++) for (let j = 0; j < sides; j++) {
+    const k = (j+1)%sides, left = rings[i-1], right = rings[i]
+    if (i > 1) vertices.push(...left[j],...left[k],...right[j])
+    if (i < rings.length-1) vertices.push(...right[j],...left[k],...right[k])
+  }
+  for (let i=0; i<vertices.length; i+=9) uv.push(0,0,1,0,0,1)
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices,3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2))
+  if (rotation) geometry.applyQuaternion(new THREE.Quaternion().setFromEuler(rotation))
+  geometry.computeVertexNormals()
+  return geometry
+}
 
 /** Unit sphere before the ship's ellipsoid scale. A zero impact energizes the
  * whole field, as on capture or knockout. The scene owns the envelope. */
@@ -11,22 +65,25 @@ export function createShieldMaterial(reduced: THREE.IUniform<number>): THREE.Sha
       time: { value: 0 },
       color: { value: new THREE.Color(0x66dcff) },
       impact: { value: new THREE.Vector3() },
+      faceted: { value: false },
       reduced,
     },
     vertexShader: `
-      varying vec3 localPoint, viewNormal, toEye;
+      varying vec3 localPoint, viewNormal, toEye, bary;
       void main() {
         vec4 p = modelViewMatrix * vec4(position, 1.);
         localPoint = position;
+        bary = vec3(uv, 1.-uv.x-uv.y);
         viewNormal = normalMatrix * normal;
         toEye = -p.xyz;
         gl_Position = projectionMatrix * p;
       }
     `,
     fragmentShader: `
-      varying vec3 localPoint, viewNormal, toEye;
+      varying vec3 localPoint, viewNormal, toEye, bary;
       uniform float opacity, time, reduced;
       uniform vec3 color, impact;
+      uniform bool faceted;
 
       // Nearest center of two interleaved rectangular grids. Return distance
       // to its hexagon edge and a stable per-cell discharge delay.
@@ -45,6 +102,26 @@ export function createShieldMaterial(reduced: THREE.IUniform<number>): THREE.Sha
         vec3 p = normalize(localPoint);
         float fresnel = 1. - abs(dot(normalize(viewNormal), normalize(toEye)));
         float rim = fresnel*fresnel;
+        if (faceted) {
+          // A prismatic discharge travels across the plates and leaves a
+          // second, violet edge behind the white-hot leading front.
+          vec3 pixels = bary / max(fwidth(bary),vec3(.0001));
+          float seam = 1.-smoothstep(.35,1.6,min(pixels.x,min(pixels.y,pixels.z)));
+          float d = length(localPoint-impact);
+          float t = mix(time,.15,reduced);
+          float front = d-.018-t*(1.85-.65*t);
+          float width = min(.04,fwidth(front));
+          float arc = 1.-smoothstep(.002,.012+width,abs(front));
+          float echo = 1.-smoothstep(.001,.009+width,abs(front+.083));
+          float heat = exp2(-48.*d*d-6.*t);
+          float wake = exp2(-12.*abs(front+.03));
+          float facet = abs(dot(normalize(viewNormal),vec3(.56,.78,.28)));
+          vec3 prism = mix(vec3(.48,.37,1.),vec3(.18,.94,1.),facet);
+          vec3 light = prism*((.045+.12*rim+.42*wake)*(.4+facet) + seam*(.54+1.2*wake))
+            + vec3(.85,1.,1.)*(1.9*heat+.83*arc) + vec3(.74,.39,1.)*.64*echo;
+          gl_FragColor = vec4(light,opacity*(gl_FrontFacing ? 1. : .24));
+          return;
+        }
         bool global = dot(impact,impact) < .5;
         vec3 axis = global ? vec3(0.,1.,0.) : impact;
 

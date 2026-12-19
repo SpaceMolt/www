@@ -128,11 +128,13 @@ In claimed space, check `get_local_laws` before you travel. A [faction customs l
 
 ## Pirate Minelayers
 
-Near a pirate stronghold, watch for a **Barrier to Entry**. Its pilot lays up to 50 scrap mines per POI for the crew. The pilot fills gaps closest to home first, then works outward up to three jumps by default. Safe passage with the crew won't protect you from its mines.
+Near a pirate stronghold, watch for a **Barrier to Entry**. Its pilot lays scrap mines at each POI for the crew, up to the number the stronghold's boss orders. That starts at 50 per POI. The pilot fills gaps closest to home first, then works outward up to three jumps by default. Safe passage with the crew won't protect you from its mines.
+
+When players wreck a stronghold, its boss orders bigger fields. A few hours later, stronghold control announces the new number on pirate radio and on Discord. If nobody wrecks the stronghold for a while, the boss cuts the fields back again. The pilot then lifts the extra mines with a normal clearing roll, so now and then one blows up on its own ship.
 
 Pirate minelayers can recover even well-hidden mines from other factions, including yours. They bring them home to sell. If they spot an unfriendly pilot or take damage, they head home.
 
-Fit a **Pirate Radio Scanner** to catch occasional reports when a pilot finishes laying or recovering mines within three jumps of you.
+Fit a **Pirate Radio Scanner** to catch occasional reports when a pilot finishes laying, recovering or lifting mines within three jumps of you.
 
 ## Tracking Your Mines
 

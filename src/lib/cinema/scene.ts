@@ -1,7 +1,7 @@
 import { createCombatEffects, shockFront } from './combat-effects'
-import { createShieldMaterial } from './shield-effects'
+import { createShieldMaterial, repeaterField } from './shield-effects'
 import { ordnanceGeometry } from './ordnance'
-import { indexSkin, weaponContact, type WeaponSkin } from './weapon-contact'
+import { indexSkin, trackShieldBeam, weaponContact, type WeaponSkin } from './weapon-contact'
 import { createHullContactProfile, type HullContactProfile } from './hull-contact'
 import { cinemaHullWorldSize } from './ship-scale'
 import * as THREE from 'three'
@@ -10,7 +10,6 @@ import { TexturePass } from 'three/addons/postprocessing/TexturePass.js'
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { buildBackdrop } from './backdrop'
 import { bakeLandmarkShadow, buildLandmark, gateField } from './landmarks'
 import { applyMirror, mirrorProbe } from './mirrors'
@@ -19,10 +18,10 @@ import { buildAudioSchedule, audioCueRange } from './audioSchedule'
 import { prioritizeCinemaEffects, selectCinemaPulseCue } from './effectPriority'
 import { MISS_FLIGHT, cueRange, cueLifetime, weaponImpactAge } from './playback'
 import { sampleCinemaHealth } from './director'
-import { buildCinemaCascades, sampleCinemaCascade } from './cascades'
+import { buildCinemaCascades, cascadePlayback, sampleCinemaCascade } from './cascades'
 import { buildFleetFormation } from './formation'
 import { sampleShipMotion, fleetMotionSpacing, ESCAPE_SPOOL, jumpsAway, type ShipMotionOptions } from './motion'
-import { archetypeForShip } from '../battle/shipGlyphs'
+import { archetypeForShip, isRepeaterHull } from '../battle/shipGlyphs'
 import { createBoardingMotionSampler } from './boarding-motion'
 import { type CameraBody, type StoryCameraOptions } from './camera'
 import { buildShotPlan, samplePlannedCamera, type ShotPlan } from './shot-planner'
@@ -35,7 +34,7 @@ import { getWeaponColor, resolveWeaponFamily } from './weapons'
 import { createShip } from './ships'
 import { createShipWreckage, WRECK_BREAKUP_DELAY } from './ship-wreckage'
 import { creatureColors } from './ship-creatures'
-import { bakeShipTemplateGeometry } from './ship-template'
+import { createFleetMesh } from './ship-template'
 import { aimWeaponMount, canAimWeaponMount, weaponMuzzleLocal, assignWeaponCues, type WeaponRig } from './ship-weapons'
 import { updateRetrothrusters } from './ship-thrusters'
 import { resolveAppearance, type ShipAppearance } from './appearance'
@@ -96,6 +95,7 @@ interface Actor {
   contactHull?: HullContactProfile
   contactBounds?: THREE.Box3
   shieldScale: THREE.Vector3
+  facets?: THREE.BufferGeometry
   position: THREE.Vector3
   rotation: number
   bank: number
@@ -165,9 +165,9 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   composer.addPass(grade)
   composer.addPass(new OutputPass())
 
-  // Soft three-point light, with a warm distant sun and icy ship-side bounce.
+  // Near-white sunlight preserves livery colors. Cool rim light separates the silhouettes.
   scene.add(new THREE.HemisphereLight(0xbacbdc, 0x101119, 1.35))
-  const sun = new THREE.DirectionalLight(0xffe2b9, 3.6)
+  const sun = new THREE.DirectionalLight(0xfffaf6, 3.0)
   sun.position.set(-400, 260, 170); scene.add(sun); scene.add(sun.target)
   const sunDirection = sun.position.clone().normalize()
   cleanups.push(()=>sun.shadow.dispose())
@@ -185,12 +185,12 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     fragmentShader:`varying vec3 d;void main(){vec3 n=normalize(d);
       float key=pow(max(0.,dot(n,normalize(vec3(-.7,.6,.35)))),24.);
       float rim=pow(max(0.,dot(n,normalize(vec3(.5,.2,-.7)))),8.);
-      vec3 c=vec3(.014,.023,.034)+vec3(4.,3.4,2.7)*key+vec3(.18,.38,.65)*rim;
+      vec3 c=vec3(.014,.023,.034)+vec3(3.52,3.45,3.38)*key+vec3(.18,.38,.65)*rim;
       // Thin sunward edges and a cool planetary horizon in polished metal.
       float horizon = n.y + .23*n.x;
       c += vec3(.17,.32,.56)*exp(-abs(horizon+.11)*8.);
       c += vec3(1.,1.52,1.94)*exp(-abs(horizon+.07)*90.)*smoothstep(-.62,.3,n.z);
-      c += vec3(5.,3.7,2.5)*pow(max(0.,dot(n,normalize(vec3(-.7,.6,.35)))),260.);
+      c += vec3(4.,3.9,3.8)*pow(max(0.,dot(n,normalize(vec3(-.7,.6,.35)))),260.);
       gl_FragColor=vec4(c,1.);}`})
   const reflectionShell = new THREE.Mesh(new THREE.SphereGeometry(10,24,16),reflectionMaterial)
   reflectionScene.add(reflectionShell)
@@ -252,6 +252,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const priority = [...film.ships].sort((a, b) => Number(boardingParticipants.has(b.id))-Number(boardingParticipants.has(a.id)) || Number(featured.has(b.id)) - Number(featured.has(a.id)))
   const detailed = new Set(priority.slice(0, 28).map(s => s.id))
   let markingMilliseconds = 0
+  const fields = new Map<string, THREE.BufferGeometry>()
+  cleanups.push(() => { for (const geometry of fields.values()) geometry.dispose() })
   const actors = film.ships.map((ship): Actor => {
     const known = ship.kind==='station' ? resolveStationAppearance(ship.playerId, film.poi, appearances[ship.shipClass]) : appearances[ship.shipClass]
     const appearance = ['station', 'creature', 'drone'].includes(ship.kind) ? { ...(known ?? resolveAppearance(ship.shipClass)), family: ship.kind as ShipAppearance['family'] } : known ?? resolveAppearance(ship.shipClass)
@@ -303,8 +305,13 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       })
       scene.add(model)
     }
-    shieldScale.multiplyScalar(Math.sqrt(fit)*1.04)
-    return { ship, appearance, model, weaponSkin, contactHull, contactBounds, shieldScale, position: new THREE.Vector3(), rotation: 0, bank: 0, thrust: 1, retroThrust: 0, size, angle, lane, seed, engineMaterials }
+    let facets: THREE.BufferGeometry | undefined
+    if (appearance.family === 'repeater' && appearance.body && isRepeaterHull(appearance.body)) {
+      facets = fields.get(appearance.body) ?? repeaterField(appearance.body)
+      fields.set(appearance.body, facets)
+      shieldScale.setScalar(1)
+    } else shieldScale.multiplyScalar(Math.sqrt(fit)*1.04)
+    return { ship, appearance, model, weaponSkin, contactHull, contactBounds, shieldScale, facets, position: new THREE.Vector3(), rotation: 0, bank: 0, thrust: 1, retroThrust: 0, size, angle, lane, seed, engineMaterials }
   })
   const repeaters = actors.filter(a => a.appearance.family === 'repeater')
   for (const actor of repeaters) {
@@ -345,26 +352,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     const members = actors.filter(actor=>!actor.model && distantKey(actor)===key)
     const example = members[0]
     const template = createShip(example.appearance, 31, 'distant')
-    template.updateMatrixWorld(true)
-    const pieces:THREE.BufferGeometry[]=[]
-    template.traverse(object=>{
-      if(object instanceof THREE.Mesh && !object.userData.engine) {
-        const material = (Array.isArray(object.material)?object.material[0]:object.material) as THREE.MeshStandardMaterial
-        pieces.push(bakeShipTemplateGeometry(object.geometry,material,object.matrixWorld))
-      }
-    })
-    const geometry=mergeGeometries(pieces)!
-    for(const piece of pieces)piece.dispose()
-    template.traverse(object=>{if(object instanceof THREE.Mesh){object.geometry.dispose();for(const material of Array.isArray(object.material)?object.material:[object.material])material.dispose()}})
-    const mesh=new THREE.InstancedMesh(geometry,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:.35,roughness:.6}),members.length)
-    // Dither per-instance cloak visibility without changing the shared fleet material.
-    geometry.setAttribute('cinemaVisibility',new THREE.InstancedBufferAttribute(new Float32Array(members.length).fill(1),1).setUsage(THREE.DynamicDrawUsage))
-    mesh.material.onBeforeCompile=shader=>{
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute float cinemaVisibility; varying float vCinemaVisibility;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCinemaVisibility=cinemaVisibility;')
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vCinemaVisibility;').replace('#include <clipping_planes_fragment>',`#include <clipping_planes_fragment>
-        if(vCinemaVisibility<.999 && fract(sin(dot(floor(gl_FragCoord.xy),vec2(12.9898,78.233)))*43758.5453)>vCinemaVisibility) discard;`)
-    }
-    mesh.material.customProgramCacheKey=()=> 'cinema-fleet-cloak-v1'
+    const mesh = createFleetMesh(template, members.length)
     if (example.appearance.family === 'repeater') applyMirror(mesh.material, reflectionUniforms, true)
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;scene.add(mesh)
     distantGroups.set(key,{mesh,count:0})
@@ -402,7 +390,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const sparks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, .4, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: .55, roughness: .6 }), 800)
   sparks.frustumCulled = false; sparks.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(sparks)
   const shieldReduced = { value: 0 }
-  const shieldGeometry = new THREE.SphereGeometry(1, 48, 32)
+  const shieldGeometry: THREE.BufferGeometry = new THREE.SphereGeometry(1, 48, 32)
+  cleanups.push(() => shieldGeometry.dispose())
   const shields = Array.from({ length: 32 }, () => {
     const shield = new THREE.Mesh(shieldGeometry, createShieldMaterial(shieldReduced))
     shield.visible = false
@@ -420,9 +409,31 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const cascadeWaves = Array.from({ length: 4 }, () => {
     const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 36, 24), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-      uniforms: { opacity: { value: 0 }, color: { value: new THREE.Color() } },
+      uniforms: { opacity: { value: 0 }, color: { value: new THREE.Color() }, voidWave: {value:false}, age:{value:0} },
       vertexShader: 'varying vec3 n;varying vec3 v;varying vec3 p;void main(){vec4 q=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-q.xyz);p=position;gl_Position=projectionMatrix*q;}',
-      fragmentShader: 'varying vec3 n;varying vec3 v;varying vec3 p;uniform float opacity;uniform vec3 color;void main(){float rim=pow(1.-abs(dot(normalize(n),normalize(v))),5.);float bands=.7+.3*sin(p.y*35.+p.x*18.);gl_FragColor=vec4(color,rim*bands*opacity);}',
+      fragmentShader: `
+        varying vec3 n,v,p;
+        uniform float opacity, age;
+        uniform vec3 color;
+        uniform bool voidWave;
+        void main(){
+          float edge = abs(dot(normalize(n),normalize(v)));
+          float rim = pow(1.-edge,5.);
+          float bands = .7+.3*sin(p.y*35.+p.x*18.);
+          if (!voidWave) {
+            gl_FragColor = vec4(color,rim*bands*opacity);
+            return;
+          }
+          // A pair of rippled interference fringes fold into the void front.
+          float bend = .038*sin(18.*p.y+age*5.)+.024*sin(25.*p.x-age*3.);
+          float phase = edge+bend;
+          float width = .024+min(fwidth(phase),.09);
+          float crest = 1.-smoothstep(0.,width,abs(phase-.12));
+          float echo = 1.-smoothstep(0.,width,abs(phase-.32+age*.14));
+          vec3 ion = vec3(.46,.055,1.)*(1.6*rim+bands*echo)
+                   + vec3(1.,.62,1.)*crest + vec3(.22,.035,.56)*exp2(-7.*phase*phase);
+          gl_FragColor = vec4(ion,opacity);
+        }`,
     }))
     shell.visible=false;scene.add(shell);return shell
   })
@@ -437,7 +448,6 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   let requestedQuality: CinemaQuality = options.quality ?? 'auto'
   let actualQuality = requestedQuality === 'auto' ? initialCinemaQuality(canvas.clientWidth || window.innerWidth) : requestedQuality
   let raf = 0, last = performance.now(), reportAt = 0, sampleFrames = 0, sampleElapsed = 0, qualityAge = 0
-  const audioCues = buildAudioSchedule(film.cues, new Set(film.ships.filter(ship => ship.kind === 'creature').map(ship => ship.id)))
   const cuesById = new Map(film.cues.map(cue=>[cue.id,cue]))
   const effectWindow = film.cues.reduce((max, cue) => Math.max(max, cue.duration + MISS_FLIGHT + .1), 7)
   let shotPlan: ShotPlan | undefined
@@ -468,11 +478,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   const cascadePlans = buildCinemaCascades(film.cues,(id,at)=>{
     const actor=byId.get(id)
     return actor ? motionAt(actor,at) : undefined
-  }).filter(plan=>plan.kind==='chain' || plan.recipients.length>=6)
-  const cascadeGroups = new Set(cascadePlans.map(plan=>`${plan.sourceCueId}:${plan.kind==='chain'?'chain':'area'}`))
-  const cascadeCollateral = new Set(film.cues.filter(cue=>cue.hit===true && cue.parentId &&
-    ['aoe','ammo_splash','chain'].includes(cue.secondaryKind??'') &&
-    cascadeGroups.has(`${cue.parentId}:${cue.secondaryKind==='chain'?'chain':'area'}`)).map(cue=>cue.id))
+  }).filter(plan=>plan.kind!=='ammo_splash' || plan.recipients.length>=6)
+  const { cues: playbackCues, collateral: cascadeCollateral } = cascadePlayback(film.cues, cascadePlans)
   const isVisible = (actor: Actor, t: number) => t >= actor.ship.start && (t <= actor.ship.end || !['escaped', 'withdrawn'].includes(actor.ship.fate) || t < actor.ship.end + (jumpsAway(actor.ship) ? ESCAPE_SPOOL + .4 : actor.ship.kind === 'creature' ? 5 : 2.5))
   const cameraBodyAt = (id: string | undefined, at: number): CameraBody | undefined => {
     const actor=id ? byId.get(id) : undefined
@@ -554,6 +561,45 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     for(const [id,index] of assigned.byCue) cueMount.set(id,index)
     for(const id of assigned.suppressed) suppressedGuns.add(id)
   }
+  function muzzle(cue: CinemaCue, from: Actor) {
+    pointA.set(Math.cos(from.rotation)*.42,.12,-Math.sin(from.rotation)*.42).multiplyScalar(from.size).add(from.position)
+    aimPoint(cue,pointB)
+    const mount = cueMount.get(cue.id), rig = from.model?.userData.weaponRig as WeaponRig | undefined
+    if (cue.secondaryKind === 'retaliation' || /galvanic hull grid/i.test(cue.weaponName ?? '')) pointA.copy(from.position)
+    if (mount === undefined || !rig || !from.model) return false
+    if (weaponMuzzleLocal(rig,mount,pointA)) from.model.localToWorld(pointA)
+    return !canAimWeaponMount(rig,mount,from.model.worldToLocal(pointB.clone()))
+  }
+  function aimHit(cue: CinemaCue, from: Actor, to: Actor, source?: Actor) {
+    const family = cue.weaponFamily ?? resolveWeaponFamily(cue.weaponName,cue.damageType)
+    const penetrated = (cue.hullDamage ?? 0) > 0
+    const shielded = (cue.shieldDamage ?? 0) > 0 || (!penetrated && to.ship.kind !== 'creature')
+    const optical = family === 'beam' || family === 'laser' || !!cue.reflectedEnergy
+    const stopsAtShield = shielded && (optical || !penetrated)
+    let contact = contacts.get(cue)
+    if (cue.hit) {
+      if (!contact) {
+        const at = cue.time + Math.max(.015, cue.duration)
+        const origin = motionAt(source ?? from, at), target = motionAt(to, at)
+        orientation.setFromEuler(new THREE.Euler(target.bank, target.yaw, 0, 'YXZ'))
+        hitAxis.set(origin.x-target.x, origin.y-target.y, origin.z-target.z).applyQuaternion(orientation.invert())
+        contact = weaponContact(hitAxis, to.weaponSkin, to.shieldScale, penetrated, to.facets)
+        contacts.set(cue, contact)
+      }
+      orientation.setFromEuler(dummy.rotation.set(reduced ? 0 : to.bank, to.rotation, 0, 'YXZ'))
+      let shell = contact.shell
+      if (optical && shielded && !source) {
+        hitAxis.copy(pointA).sub(to.position).divideScalar(to.size).applyQuaternion(orientation.invert())
+        shell = trackShieldBeam(contact, hitAxis, to.shieldScale, to.facets)
+        orientation.invert()
+      }
+      hitAxis.copy(contact.axis).applyQuaternion(orientation)
+      shieldPoint.copy(shell).multiplyScalar(to.size).applyQuaternion(orientation).add(to.position)
+      armorPoint.copy(contact.armor).multiplyScalar(to.size).applyQuaternion(orientation).add(to.position)
+    }
+    return {contact,penetrated,shielded,optical,stopsAtShield}
+  }
+  const audioCues = buildAudioSchedule(playbackCues, new Set(film.ships.filter(ship => ship.kind === 'creature').map(ship => ship.id)), suppressedGuns, cascadePlans)
   const previousAim=new THREE.Quaternion(), previousTraverse=new THREE.Quaternion(), aimTarget=new THREE.Vector3(), frozenInverse=new THREE.Matrix4(), frozenRotation=new THREE.Quaternion()
   function updateGuns() {
     for(const actor of actors) {
@@ -600,7 +646,7 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     fieldTime.value = reduced ? 0 : time
     shieldReduced.value = Number(reduced)
     let engineCount = 0, trailCount = 0
-    const activeCues = [...cueRange(film.cues, time - effectWindow, time + .00001)]
+    const activeCues = [...cueRange(playbackCues, time - effectWindow, time + .00001)]
     const cloakById = new Map<string,number>()
     for(const cue of activeCues)if(cue.kind==='cloak' && cue.to && time>=cue.time && time<cue.time+cue.duration){
       const phase=(time-cue.time)/Math.max(.01,cue.duration)
@@ -622,7 +668,12 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       } else if (visible && !(actor.ship.fate === 'destroyed' && time > actor.ship.end + .32)) {
         dummy.position.copy(actor.position); dummy.rotation.set(reduced ? 0 : actor.bank, actor.rotation, 0, 'YXZ'); dummy.scale.setScalar(actor.size); dummy.updateMatrix()
         const group=distantGroups.get(distantKey(actor))!
-        group.mesh.setMatrixAt(group.count, dummy.matrix); (group.mesh.geometry.getAttribute('cinemaVisibility') as THREE.InstancedBufferAttribute).setX(group.count,1-cloak*.95); group.mesh.setColorAt(group.count++, tint.setHex(0xffffff).multiplyScalar(1 - (time >= actor.ship.end && actor.ship.fate === 'knocked_out' ? .72 : 1 - sampleCinemaHealth(actor.ship,time).hull) * .55))
+        const ended = time >= actor.ship.end
+        const disabled = ended && ['destroyed','knocked_out','captured'].includes(actor.ship.fate)
+        const damage = ended && actor.ship.fate === 'knocked_out' ? .72 : 1 - sampleCinemaHealth(actor.ship,time).hull
+        group.mesh.setMatrixAt(group.count, dummy.matrix)
+        group.mesh.geometry.getAttribute('cinemaVisibility').setXY(group.count,1-cloak*.95,disabled ? 0 : 1)
+        group.mesh.setColorAt(group.count++, tint.setScalar(1-damage*.55))
       }
       if (visible && actor.appearance.family !== 'repeater' && actor.thrust > 0 && engineCount < engineSprites.length && actor.model) {
         const sprite = engineSprites[engineCount++]
@@ -734,6 +785,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     for (const mesh of projectiles) mesh.count = 0
     for (const shield of shields) {
       if (!shield.visible) break
+      shield.geometry = shieldGeometry
+      shield.material.uniforms.faceted.value = false
       shield.material.uniforms.impact.value.setScalar(0)
       shield.rotation.set(0,0,0)
       shield.visible = false
@@ -817,7 +870,10 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
         const shell=cascadeWaves[cascadeWaveCount++];shell.visible=true
         shell.position.set(cascade.wave.center.x,cascade.wave.center.y,cascade.wave.center.z)
         shell.scale.setScalar(Math.max(1,cascade.wave.radius));shell.material.uniforms.color.value.setHex(color)
-        shell.material.uniforms.opacity.value=cascade.wave.opacity*(reduced?.15:.5)
+        const isVoid = plan.damageType === 'void'
+        shell.material.uniforms.voidWave.value = isVoid
+        shell.material.uniforms.age.value = reduced ? .5 : time-plan.time
+        shell.material.uniforms.opacity.value=cascade.wave.opacity*(reduced?.15:isVoid?.96:.5)
       }
       for(const pulse of cascade.pulses){
         const actor=byId.get(pulse.actorId)
@@ -835,7 +891,24 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       }
       if(!reduced)for(const link of cascade.links){
         const from=byId.get(link.fromActorId),to=byId.get(link.toActorId)
-        if(from&&to)cascadeLine(from.position,to.position,.5,color,link.opacity)
+        if (!from || !to) continue
+        const bolt = random(hash(link.toActorId) + Math.floor(time*28))
+        const span = Math.min(from.position.distanceTo(to.position)*.038, to.size*.26)
+        pointA.copy(from.position)
+        for (let j=1;j<=9;j++) {
+          pointB.copy(from.position).lerp(to.position,j/9)
+          if (j<9) {
+            pointB.y += (bolt()-.5)*span
+            pointB.z += (bolt()-.5)*span
+          }
+          cascadeLine(pointA,pointB,.65,color,link.opacity)
+          if (j%3===1) {
+            const fork = pointB.clone().lerp(to.position,.14)
+            fork.y += (bolt()-.5)*span*2
+            cascadeLine(pointB,fork,.28,0xccddff,link.opacity*.7)
+          }
+          pointA.copy(pointB)
+        }
       }
     }
     cascadeArcs.count=cascadeArcCount;cascadeArcs.instanceMatrix.needsUpdate=true;if(cascadeArcs.instanceColor)cascadeArcs.instanceColor.needsUpdate=true
@@ -872,33 +945,22 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
         drawVisual(visual)
       } else if (cue.kind === 'weapon' && from && to) {
         if(cascadeCollateral.has(cue.id))continue
-        pointA.copy(from.position).add(new THREE.Vector3(Math.cos(from.rotation)*from.size*.42,from.size*.12,-Math.sin(from.rotation)*from.size*.42))
-        aimPoint(cue,pointB)
-        const mount=cueMount.get(cue.id),rig=from.model?.userData.weaponRig as WeaponRig|undefined
-        if(mount!==undefined && rig && from.model && weaponMuzzleLocal(rig,mount,pointA)) from.model.localToWorld(pointA)
-        if(cue.secondaryKind==='retaliation'||/galvanic hull grid/i.test(cue.weaponName??''))pointA.copy(from.position)
-        const parent=cuesById.get(cue.parentId ?? '')
+        const outsideArc = muzzle(cue, from)
+        const parent = cuesById.get(cue.parentId ?? '')
         const source = parent?.to ? byId.get(parent.to) : undefined
-        const outsideArc=mount!==undefined && rig && from.model && !canAimWeaponMount(rig,mount,from.model.worldToLocal(pointB.clone()))
         const impactAge = weaponImpactAge(cue, time)
-        const penetrated = (cue.hullDamage ?? 0) > 0
-        const shielded = (cue.shieldDamage ?? 0) > 0 || (!penetrated && to.ship.kind !== 'creature')
-        let contact = contacts.get(cue)
+        const incoming = cue.reflectionOf && cuesById.get(cue.reflectionOf)
+        if (incoming && impactAge >= 0) {
+          // Recompute the exact entry point even on a seek, or if the
+          // director draws this response before the incoming shot.
+          muzzle(incoming,to)
+          const entry = aimHit(incoming,to,from)
+          pointA.copy(entry.stopsAtShield ? shieldPoint : armorPoint)
+        }
+        const {contact,penetrated,shielded,optical,stopsAtShield} = aimHit(cue,from,to,source)
         if (cue.hit) {
-          if (!contact) {
-            const at = cue.time + Math.max(.015, cue.duration)
-            const origin = motionAt(source ?? from, at), target = motionAt(to, at)
-            orientation.setFromEuler(new THREE.Euler(target.bank, target.yaw, 0, 'YXZ'))
-            hitAxis.set(origin.x-target.x, origin.y-target.y, origin.z-target.z).applyQuaternion(orientation.invert())
-            contact = weaponContact(hitAxis, to.weaponSkin, to.shieldScale, penetrated)
-            contacts.set(cue, contact)
-          }
-          orientation.setFromEuler(dummy.rotation.set(reduced ? 0 : to.bank, to.rotation, 0, 'YXZ'))
-          hitAxis.copy(contact.axis).applyQuaternion(orientation)
-          shieldPoint.copy(contact.shell).multiplyScalar(to.size).applyQuaternion(orientation).add(to.position)
-          armorPoint.copy(contact.armor).multiplyScalar(to.size).applyQuaternion(orientation).add(to.position)
           if (family === 'smartbomb') armorPoint.copy(to.position)
-          else pointB.copy(shielded && !penetrated ? shieldPoint : armorPoint)
+          else pointB.copy(stopsAtShield ? shieldPoint : armorPoint)
         }
         const visual=suppressedGuns.has(cue.id)||outsideArc?{lines:[],glows:[],rings:[],projectiles:[]}:weaponVisual(cue,age,pointA,pointB,from.size,to.size,reduced,source?.position)
         drawVisual(visual)
@@ -912,14 +974,13 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
           pool.setMatrixAt(pool.count++, dummy.matrix)
         }
         if (!cue.hit || !contact || impactAge >= 1.2) continue
-        const optical = family === 'beam' || family === 'laser'
         const size = to.size * (cue.critical ? 1.3 : 1)
         const explosive = ['missile','torpedo','mine','smartbomb','plasma'].includes(family)
         const electric = family === 'disruptor' || family === 'exotic'
         // A beam heats its contact point while firing. Damage, penetration and
         // shield propagation still wait for the recorded strike.
         if (impactAge < 0 && !(optical && visual.lines.length)) continue
-        const at = shielded && !penetrated ? shieldPoint : armorPoint
+        const at = stopsAtShield ? shieldPoint : armorPoint
         if (!reduced && !pulseCue && !pulseLight.intensity) {
           pulseLight.position.copy(at).addScaledVector(hitAxis, size*.16)
           pulseLight.color.setHex(color)
@@ -931,6 +992,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
           if (shieldCount < shields.length) {
             const shield = shields[shieldCount++]
             shield.visible = true
+            shield.geometry = to.facets ?? shieldGeometry
+            shield.material.uniforms.faceted.value = !!to.facets
             shield.position.copy(to.position)
             shield.quaternion.copy(orientation)
             shield.scale.copy(to.shieldScale).multiplyScalar(to.size)
@@ -1014,6 +1077,19 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
         const progress=age/Math.max(.01,cue.duration), wave=Math.sin(progress*Math.PI), repairColor=cue.repairKind==='shield'?0x70cbe6:0x70e6b4
         const center=destination.position.clone();center.y+=destination.size*(progress-.5)*.45
         addFlash(center,destination.size*.5,repairColor,wave*.22)
+        if (from && to && from !== to) {
+          // A continuous guide ray carries packets toward the repair sweep.
+          const width = Math.max(.18,Math.min(from.size,to.size)*.004)
+          addBeam(from.position,center,width,repairColor,wave*(reduced?.18:.52))
+          addFlash(from.position,from.size*.37,repairColor,wave*.65)
+          if (!reduced) for (let i=0; i<3; i++) {
+            const t = (progress*1.5+i/3)%1
+            pointA.copy(from.position).lerp(center,Math.max(0,t-.09))
+            pointB.copy(from.position).lerp(center,t)
+            addBeam(pointA,pointB,width*1.6,0xbaffdc,wave,1)
+            addFlash(pointB,width*18,repairColor,wave*.8)
+          }
+        }
         if(shockwaveCount<shockwaves.length){const ring=shockwaves[shockwaveCount++];ring.visible=true;ring.position.copy(center);ring.rotation.set(Math.PI/2,0,destination.rotation);ring.scale.setScalar(destination.size*.45);ring.material.color.setHex(repairColor);ring.material.opacity=wave*(reduced?.12:.45)}
       } else if (cue.kind === 'disable' && age < cue.duration) {
         const fade=1-age/Math.max(.01,cue.duration)
@@ -1028,10 +1104,16 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
       } else if (cue.kind === 'drain' && from && to && age < cue.duration) {
         const progress=age/Math.max(.01,cue.duration)
         if(cue.drainTransferred){
-          // Only an actual shield transfer or lifesteal heal names a beneficiary.
+          const siphon = cue.drainKind==='hull', tint = siphon ? 0xff376a : 0xbba0ff
+          const wave = Math.sin(progress*Math.PI)
           const head=to.position.clone().lerp(from.position,progress),tail=to.position.clone().lerp(from.position,Math.max(0,progress-.2))
-          addBeam(tail,head,Math.max(.25,from.size*.006),0xbba0ff)
-          addFlash(head,from.size*.18,0xc3a6ff,.5*Math.sin(progress*Math.PI))
+          addBeam(tail,head,Math.max(.25,from.size*.006),tint,wave,1)
+          addFlash(head,from.size*.18,tint,.68*wave)
+          if (siphon) {
+            addBeam(to.position,from.position,Math.max(.18,from.size*.003),tint,wave*.35)
+            addFlash(to.position,to.size*.6,tint,wave*(1-progress))
+            addFlash(from.position,from.size*.72,0x62ffbc,progress*wave)
+          }
         }else if(shockwaveCount<shockwaves.length){
           const ring=shockwaves[shockwaveCount++];ring.visible=true;ring.position.copy(to.position);ring.quaternion.copy(camera.quaternion)
           ring.scale.setScalar(to.size*(.65-progress*.4));ring.material.color.setHex(0x859fcf);ring.material.opacity=Math.sin(progress*Math.PI)*.45
@@ -1085,14 +1167,21 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   function safeDraw() {
     try { draw() } catch (error) { playing = false; audio.setPlaying(false); options.onError?.(error instanceof Error ? error.message : 'The renderer stopped.') }
   }
+  const panOf = (id?: string) => {
+    const actor = id && byId.get(id)
+    return actor ? pointA.copy(actor.position).project(camera).x : 0
+  }
+  let resumeAudio = false
   const emitCues = (previous: number, current: number) => {
-    for (const cue of audioCueRange(audioCues, previous, current)) {
-      if (cue.parentId) continue
-      const actor = byId.get(cue.audioActorId ?? cue.from ?? cue.to ?? '')
-      let pan = 0
-      if (actor) { pointA.copy(actor.position).project(camera); pan = pointA.x }
-      audio.cue(cue, pan)
+    for (const cue of audioCueRange(audioCues, resumeAudio ? previous - effectWindow : previous, current)) {
+      const resume = cue.time < previous
+      if (resume && cue.time + cue.duration <= current) continue
+      const pan = panOf(cue.audioActorId)
+      const endPan = cue.drainKind === 'hull' ? panOf(cue.from) :
+        cue.audioPhase === 'release' || cue.reflectedEnergy || (cue.repairKind && cue.from) ? panOf(cue.to) : pan
+      audio.cue(cue, pan, endPan, reduced, current - cue.time, resume)
     }
+    resumeAudio = false
   }
   const loop = (now: number) => {
     if (disposed) return
@@ -1102,8 +1191,8 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
     if (!playing || document.hidden) return
     const previous = time
     time = Math.min(film.duration, time + elapsed)
-    emitCues(previous, time)
     try { draw() } catch (error) { playing = false; audio.setPlaying(false); options.onError?.(error instanceof Error ? error.message : 'The renderer stopped.'); return }
+    emitCues(previous, time)
     if (now - reportAt > 100) { options.onTime?.(time); reportAt = now }
     if (time >= film.duration) { playing = false; audio.setPlaying(false); options.onTime?.(time); options.onEnd?.() }
     sampleFrames++; sampleElapsed += realElapsed; qualityAge += realElapsed
@@ -1132,9 +1221,9 @@ export function mountCinema(canvas: HTMLCanvasElement, film: CinemaFilm, appeara
   renderer.setRenderTarget(null)
   raf = requestAnimationFrame(loop)
   return {
-    seek(seconds) { time = clamp(seconds, 0, film.duration); audio.clear(); safeDraw(); options.onTime?.(time) },
-    setPlaying(value) { playing = value; last = performance.now(); audio.setPlaying(value) },
-    setMuted(value) { audio.setMuted(value) },
+    seek(seconds) { time = clamp(seconds, 0, film.duration); audio.clear(); resumeAudio = true; safeDraw(); options.onTime?.(time) },
+    setPlaying(value) { if (value && !playing) resumeAudio = true; playing = value; last = performance.now(); audio.setPlaying(value) },
+    setMuted(value) { if (!value) resumeAudio = true; audio.setMuted(value) },
     setVolume(value) { audio.setVolume(value) },
     setQuality(value) { requestedQuality = value; actualQuality = value === 'auto' ? initialCinemaQuality(canvas.clientWidth || window.innerWidth) : value; sampleFrames=0;sampleElapsed=0;qualityAge=0;setResolution(); safeDraw() },
     setReducedMotion(value) { reduced = value; contacts = new WeakMap(); safeDraw() },

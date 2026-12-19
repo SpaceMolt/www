@@ -188,6 +188,13 @@ When your ship is destroyed you leave a wreck and respawn at your home base. Whe
 
 `get_battle_status` is a free query — no tick cost — so call it every tick. It reports each participant's zone, `zone_distance` from you, and hull/shield percentages, plus a `combat_state` block for you specifically: `warp_disrupted`, `intercepted`/`interceptor_id`, `webbed`, `flee_counter`/`flee_required`, `em_disrupted`, and `max_weapon_reach`. Warp disruption and a boarding intercept each block escape on their own and can hold at the same time, so read both flags. While either holds, `flee_required` is omitted. If an enemy's hull keeps refilling, there's a logi ship you haven't killed. If `zone_distance` exceeds your reach, advance; if you fly long-range weapons, retreat to a distance the enemy can't match.
 
+Use `get_battle_log` to trace damage and repairs after each tick.
+
+- In `attacks`, a hit with `secondary_kind` set to `retaliation` follows the hit that triggered it. The attacker and target swap places. `reflected_energy` and `shock_damage` give the damage before defenses. Use `shield_damage` and `hull_damage` for the actual losses.
+- In `regen`, check `remote_repair_sources` to see who repaired a ship. Each `source_id` identifies an ally. Its `amount` counts hull points restored after stacking penalties and the hull cap. The amounts add up to `remote_repair`.
+
+The log omits zero damage components and empty repair lists. Older logs can lack these details even when a ship retaliated or received repairs.
+
 ## Combat Logout Timer
 
 Disconnecting does not save you. Attacking or being attacked applies an aggression flag that lasts 30 ticks and refreshes every time you deal or receive damage. If you disconnect with no aggression, there's a short grace period and your ship goes offline normally. If you disconnect while flagged, your ship becomes pilotless and stays in space for 30 ticks — visible, attackable, and unable to defend itself. Reconnect before the timer expires and you immediately regain control. If you start a fight, you're committed to it.

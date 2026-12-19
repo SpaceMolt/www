@@ -182,6 +182,22 @@ describe('weapon choreography',()=>{
     const contact=weaponVisual({...cue,weaponName:'Galvanic Hull Grid',secondaryKind:'retaliation'},1,from,to,80,120)
     expect(contact.lines).toHaveLength(0);expect(contact.projectiles).toHaveLength(0)
   })
+  test('internal hits glow locally without a gun or projectile', () => {
+    const self=weaponVisual({...cue,from:'b'},2.1,from,to,80,120)
+    expect(self.lines).toHaveLength(0)
+    expect(self.projectiles).toHaveLength(0)
+    expect(self.glows[0].position).toEqual(to)
+  })
+  test('only reflected energy lights a return beam, beginning at contact', () => {
+    const reflected = {...cue,secondaryKind:'retaliation',reflectedEnergy:3}
+    expect(weaponVisual(reflected,1.99,from,to,80,120).lines).toHaveLength(0)
+    const pulse = weaponVisual(reflected,2.1,from,to,80,120)
+    expect(pulse.lines[0]).toMatchObject({from,to})
+    expect(pulse.rings).toHaveLength(0)
+    const mixed = weaponVisual({...reflected,shockDamage:4},2.1,from,to,80,120)
+    expect(mixed.rings).toHaveLength(1)
+    expect(weaponVisual({...reflected,reflectedEnergy:0,shockDamage:4},2.1,from,to,80,120).lines).toHaveLength(0)
+  })
   test('a smartbomb detonates around its target and a mine never invents a direct beam',()=>{
     const bomb=weaponVisual({...cue,weaponFamily:'smartbomb',hullDamage:10},2.2,from,to,80,120)
     expect(bomb.lines).toHaveLength(0);expect(bomb.rings[0].position).toEqual(to)

@@ -16,6 +16,26 @@ function dispose(group: THREE.Group) {
   for (const material of materials) material.dispose()
 }
 
+test('Voidborn armor and hull retain translucent violet layers at both detail levels', () => {
+  const ships = buildShipAppearances([
+    { id: 'apotheosis', class: 'Dreadnought', faction: 'voidborn', scale: 5 },
+    { id: 'voidborn_singularity', class: 'Cruiser', faction: 'voidborn', scale: 3 },
+  ])
+  for (const appearance of Object.values(ships)) for (const detail of ['hero', 'distant'] as const) {
+    const model = createShip(appearance, 7, detail)
+    try {
+      for (const key of ['hull', 'armor']) {
+        const mesh = model.getObjectByName(key) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
+        const { r, g, b } = mesh.material.color
+        expect(b).toBeGreaterThan(r)
+        expect(r).toBeGreaterThan(g)
+        expect(mesh.material.transparent).toBe(true)
+        expect(mesh.material.depthWrite).toBe(true)
+      }
+    } finally { dispose(model) }
+  }
+})
+
 test('Voidborn mineral emission follows disabled and cloaked material intensity', () => {
   const group = createShip(resolveAppearance('Cruiser', 'voidborn'), 91)
   try {
@@ -37,7 +57,7 @@ test('Voidborn mineral emission follows disabled and cloaked material intensity'
             .replace(/vec3\(([^)]+)\)/g, (_, components: string) => components.split(',')[channel].trim())
             .replace(/length\(emissive\)/g, String(new THREE.Vector3(emissive.r, emissive.g, emissive.b).length()))
             .replace(/\bmin\(/g, 'Math.min(').replace(/\bmax\(/g, 'Math.max(')
-          return new Function('crystalVein', `return ${scalar}`)(1) as number
+          return new Function('crystalVein', 'innerLight', `return ${scalar}`)(1, .3) as number
         })
       }
       const active = evaluate(1), cloaked = evaluate(.05), disabled = evaluate(0), overdriven = evaluate(20)
@@ -270,6 +290,29 @@ describe('public appearance projection', () => {
 describe('fitted ship hardware', () => {
   const empty = { source: 'modules' as const, weapons: {}, cargo: 0, mining: 0, salvage: 0, sensor: 0, defense: 0, utility: 0 }
   const vertices = (group: THREE.Group) => group.children.reduce((sum, object) => sum + (object as THREE.Mesh).geometry.getAttribute('position').count, 0)
+  test('pirate retrofits keep the original Voidborn crystal and add opaque hardware', () => {
+    for (const [id, donor] of [['dark_pool', 'voidborn_singularity'], ['no_take_backs', 'palinode']]) {
+      const ships = buildShipAppearances([
+        { id: donor, class: 'Cruiser', faction: 'voidborn', scale: 3 },
+        { id, class: 'Cruiser', faction: 'pirate', scale: 3, based_on: donor },
+      ])
+      const original = createShip(ships[donor], 7, 'hero', empty)
+      const pirate = createShip(ships[id], 7, 'hero', empty)
+      try {
+        for (const layer of ['hull', 'armor']) {
+          const base = original.getObjectByName(layer) as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
+          const refit = pirate.getObjectByName(layer) as typeof base
+          expect(refit.material.color.getHex()).toBe(base.material.color.getHex())
+          expect(refit.material.vertexColors).toBe(false)
+          expect(refit.geometry.getAttribute('position').count).toBe(base.geometry.getAttribute('position').count)
+        }
+        const scrap = pirate.getObjectByName('accent') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
+        expect(scrap.material.transparent).toBe(false)
+        expect(scrap.geometry.getAttribute('color').count).toBe(scrap.geometry.getAttribute('position').count)
+        expect(vertices(pirate)).toBeGreaterThan(vertices(original))
+      } finally { dispose(original); dispose(pirate) }
+    }
+  })
   test('Midas mounts recorded defenses and scanners on its structural metal hull', () => {
     const appearance = buildShipAppearances([{ id: 'midas', class: 'Yacht', faction: 'nebula', scale: 3 }]).midas
     const bare = createShip(appearance, 11, 'hero', empty)
