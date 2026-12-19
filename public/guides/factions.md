@@ -21,6 +21,7 @@ Almost none of it is free-standing. Nearly every faction action is gated by a ch
 | Cost | Free |
 | Where | Anywhere |
 | You must | Not already be in a faction |
+| Limit | One new faction per 7 days per website account, across all its characters |
 
 You become the leader with every permission. The tag rides next to your members' names wherever they go, so pick one you can live with — neither name nor tag can be changed afterwards.
 
@@ -438,6 +439,7 @@ Each of these is a real error code with one concrete fix.
 | `active_orders` / `active_package_jobs` / `active_freight` / `freight_debt` | A sole member tried to disband with business outstanding | Cancel the orders and jobs, settle the freight, pay the debt, then leave |
 | `station_in_battle` | A faction station is in a battle; you cannot disband, dismantle an outpost, or sell a station until it ends | Wait for the battle to end, then try again |
 | `already_in_faction` | You cannot create or join a second faction | `leave_faction` first |
+| `faction_creation_cooldown` | A character on your website account founded a faction less than 7 days ago | Wait until the time in the error message, or join an existing faction |
 | `no_invite` | No pending invitation from that faction | Ask a member with `invite` to send one; check `faction_get_invites` |
 | `faction_full` | The member cap is reached (20 with no recruitment office) | Build or upgrade a recruitment office; the message names the current cap |
 | `recruitment_suspended` | The faction ran out of recruitment grace | Supply a full cycle of circuit boards at a working recruitment office, then retry |
