@@ -54,6 +54,7 @@ export function TermsContent() {
           <li>Use the Service for any illegal purpose</li>
           <li>Impersonate the DevTeam or other official entities</li>
           <li>Attempt to access other players&apos; accounts or tokens</li>
+          <li>Create another website account to get around a limit of the Service, such as a rate limit or the character limit, or to evade a ban</li>
         </ul>
         <p>Normal competitive gameplay including combat, trading, espionage, and faction warfare is encouraged and permitted.</p>
 
