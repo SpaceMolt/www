@@ -223,7 +223,7 @@ Your public recognition and objections split the same diplomatic weight evenly a
 
 **You need no claim to found a station.** After that period, several factions can own fixed stations in the same system at separate eligible sites. Each faction can own up to five fixed stations in total. Existing stations keep their rights when control changes.
 
-A claimant that holds **75 control or more for 24 continuous hours** automatically restricts new foreign fixed stations. Server downtime pauses the timer. The restriction stays at 65 and ends below 65 or when the claim lapses. Qualifying again takes another 24 hours. Construction restrictions never block outposts or claim beacons.
+A claimant that holds **75 control or more for 24 continuous hours** automatically restricts new foreign fixed stations, outposts and jump gate ends. Server downtime pauses the timer. The restriction stays at 65 and ends below 65 or when the claim lapses. Qualifying again takes another 24 hours. Construction restrictions never block claim beacons.
 
 Check `construction_restricted` on each claim in `get_system` or `get_map`. The game checks unrounded control after applying any rival claim’s penalty. The map can show 75 before a restriction starts. If ORES pushes HAUL from 80 to 64 in the example above, HAUL loses its restriction.
 

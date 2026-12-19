@@ -442,6 +442,8 @@ facility action=repair facility_id=<id>     # 30% of its original materials and 
 
 The station comes back online at half hull once its facilities are repaired.
 
+**Outposts and gate ends.** When pirates win, an outpost becomes a wreck like a station. When a player wins, the outpost or gate end is gone. A wreck at its site holds everything in its vault, the item rewards of its posted missions, and, for an outpost, a third of the Outpost Kit materials. Mission credit rewards go back to the treasury. Bunker fuel is lost. Garaged ships move to your faction's garage at your empire home base. Players' stored goods and open orders move to the nearest empire station. One `attack` by a player turns an outpost that pirates already wrecked into the same lootable wreck, so repair a wrecked outpost or empty its vault. The other end of a destroyed gate stays, but it is closed until your faction builds a new end.
+
 And the pirates who did it **carry off the same materials you now need to buy back.** The raid pays for itself with your repair bill.
 
 ### What it actually costs
