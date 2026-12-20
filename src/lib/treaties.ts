@@ -73,6 +73,10 @@ export interface PublicTreaty {
   signed_at?: string
   ends_at?: string
   ended_at?: string
+  /** Daily tributes a payer could not pay; absent when none were missed. */
+  missed_tributes?: number
+  /** When the latest missed tribute was recorded; absent when none were missed. */
+  last_missed_tribute_at?: string
   rendered_text: string
   /** Detail endpoint only: each version that took effect, oldest first. Later ones are amendments. */
   versions?: TreatyVersion[]
@@ -169,6 +173,10 @@ export function treatyTimeline(t: PublicTreaty): TimelineEntry[] {
           ? { label: `Left (v${v.version})`, date: v.signed_at, detail: names(v.left) }
           : { label: `Amended (v${v.version})`, date: v.signed_at, detail: `${v.clauses.length} clause${v.clauses.length === 1 ? '' : 's'}` },
     )
+  }
+  if (t.missed_tributes && t.last_missed_tribute_at) {
+    out.push({ label: 'Last missed tribute', date: t.last_missed_tribute_at, detail: `${formatNumber(t.missed_tributes)} missed in total` })
+    out.sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
   }
   if (t.ended_at) {
     const parts = [
