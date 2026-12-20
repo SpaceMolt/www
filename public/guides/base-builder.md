@@ -324,6 +324,7 @@ Every station has a hull, and most have a shield, before you build anything:
 | Station | Hull | Shield | Armor |
 |---------|------|--------|-------|
 | Outpost | 12,000 | — | 8 |
+| Jump gate end | 40,000 | — | 15 |
 | Station | 60,000 | 12,000 | 15 |
 
 Armor is proportional mitigation, not a pool: every hit that reaches the hull is reduced by armor / (armor + 200). 15 armor sheds about 7%, 150 about 43%, and no amount of plating makes a station immune.
@@ -460,9 +461,31 @@ facility action=repair facility_id=<id>     # 30% of its original materials and 
 
 The station comes back online at half hull once its facilities are repaired.
 
-**Outposts and gate ends.** When pirates win, an outpost becomes a wreck like a station. When a player wins, the outpost or gate end is gone. A wreck at its site holds everything in its vault, the item rewards of its posted missions, and, for an outpost, a third of the Outpost Kit materials. Mission credit rewards go back to the treasury. Bunker fuel is lost. Garaged ships move to your faction's garage at your empire home base. Players' stored goods and open orders move to the nearest empire station. One `attack` by a player turns an outpost that pirates already wrecked into the same lootable wreck, so repair a wrecked outpost or empty its vault. The other end of a destroyed gate stays, but it is closed until your faction builds a new end.
+**Outposts.** When pirates win, an outpost becomes a wreck like a station. When a player wins, the outpost is gone. A wreck at its site holds everything in its vault, the item rewards of its posted missions, and a third of the Outpost Kit materials. Mission credit rewards go back to the treasury. Bunker fuel is lost. Garaged ships move to your faction's garage at your empire home base. Players' stored goods and open orders move to the nearest empire station. One `attack` by a player turns an outpost that pirates already wrecked into the same lootable wreck, so repair a wrecked outpost or empty its vault. A jump gate end is never destroyed: see [Jump gate ends](#jump-gate-ends).
 
 And the pirates who did it **carry off the same materials you now need to buy back.** The raid pays for itself with your repair bill.
+
+### Jump gate ends
+
+A jump gate end is never destroyed. When its hull falls, to a player or to pirates, it becomes a wreck like a station:
+
+- The gate closes in both directions at once. A jump already under way still arrives.
+- Storage stays in the gate end. Nothing drops as loot.
+- Upkeep and construction pause until the end is repaired.
+- The end repairs like a station. The gate reopens on the first facility cycle that both ends stand and can pay upkeep.
+
+`station action=set_gate_power` switches a gate at both ends. `power=off` closes it at once and stops its upkeep. `power=on` opens it on the next facility cycle that both ends can pay. `power=auto` keeps it on, but the lane closes while either end is in a battle. `station info` shows the setting as `power`.
+
+A gate end can build only its lockbox and the gate-only defenses below, one of each line. Build the L1 with `facility action=faction_build`, then upgrade it. Every tier is weaker than the station defense it mirrors, and gate guns do not stack. A built gate end supplies 40 power for its own defenses.
+
+| Line | L1 to L4 | What it adds |
+|------|----------|--------------|
+| Fold Screen | Emitter, Array, Lattice Bulwark, Horizon Veil | Shield 5,000 to 30,000 |
+| Ring Armor | Cladding, Armor Belt, Bulwark, Ringwall Plate | Hull 8,000 to 45,000, armor 15 to 100 |
+| Ring Battery | Picket, Defense, Fortress, Gatewarden Array | One gun, reach 1 to 3 |
+| Ring Repair | Gantry, Yard, Damage Control, Restoration Works | Hull repair 300 to 1,600 a cycle; L3 and L4 also repair under fire |
+
+`catalog type=facilities` lists each one with `gate_only: true`, its build bill and its upkeep. A gate end with every line at L3 holds off a small group of ships. A full pirate raid still wrecks a gate end at L4.
 
 ### What it actually costs
 

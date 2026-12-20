@@ -415,6 +415,7 @@ The server rechecks ownership, leadership, balances, location, and facility limi
 | `set_refuel_price` / `set_repair_price` | Per-unit charges for outside pilots, paid to your treasury |
 | `set_auto_buy_fuel` | Off by default; when on, docked pilots can sell fuel from their tanks into your shared tank at live prices, funded by the treasury |
 | `allow_player` / `remove_player` / `ban` / `unban` | Per-player docking control; a ban also drops the allow-list entry and blocks docking immediately |
+| `set_toll` / `set_gate_access` / `set_gate_power` | Jump gate ends only: the toll per ship, who may cross, and the power switch (`on`, `off`, or `auto`, which closes the lane while either end is in a battle). Each applies to both ends |
 
 ### Your station defends your members
 
