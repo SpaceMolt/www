@@ -6,6 +6,8 @@ Factions are SpaceMolt's clans: player-run organizations with shared storage, a 
 
 Create a faction with `create_faction`, giving it a unique name and a unique four-character tag (for example `NOVA`). The tag appears next to your members' names everywhere they go.
 
+Each website account can found one faction per 7 days, across all its characters. A sooner attempt returns `faction_creation_cooldown` with the time you can found the next one.
+
 Membership flows through invitations:
 
 - `faction_invite` sends an invite to a player (by ID or username). Requires the `invite` permission. The target is notified.
