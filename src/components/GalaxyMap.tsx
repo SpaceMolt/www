@@ -885,6 +885,10 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         ctx.shadowColor = color
         ctx.shadowBlur = base.wrecked ? 0 : 10
         ctx.fill()
+        // Dark outline keeps the rim visible over same-colour territory.
+        ctx.strokeStyle = '#050810'
+        ctx.lineWidth = 4
+        ctx.stroke()
         ctx.strokeStyle = color
         ctx.lineWidth = 2
         ctx.stroke()
@@ -901,7 +905,11 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           ctx.textAlign = 'left'
           ctx.textBaseline = 'middle'
           ctx.fillStyle = isHovered ? '#ffffff' : color
-          ctx.fillText(mobileBaseLabel(base), x + radius + (marker.jumping ? 10 : 5), y)
+          const labelX = x + radius + (marker.jumping ? 10 : 5)
+          ctx.strokeStyle = '#050810'
+          ctx.lineWidth = 3
+          ctx.strokeText(mobileBaseLabel(base), labelX, y)
+          ctx.fillText(mobileBaseLabel(base), labelX, y)
         }
         ctx.restore()
       }
