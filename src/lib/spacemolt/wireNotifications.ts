@@ -118,7 +118,7 @@ export function wireNotifications(account: Account, store: UiStore): () => void 
     }),
     account.on('player_kill', (kill) => log('combat', `${str(kill.victim) || 'A player'} was destroyed`)),
     account.on('mining_yield', (yield_) =>
-      log('success', `Mined ${yield_.quantity ?? ''} ${str(yield_.resource_name) || 'resources'}`.trim()),
+      log('success', `${yield_.drone_id ? 'Drone mined' : 'Mined'} ${yield_.quantity ?? ''} ${str(yield_.resource_name) || 'resources'}`.trim()),
     ),
     account.on('scan_detected', (scan) =>
       log('warning', `${str(scan.scanner_username) || 'Someone'} is scanning your ship`),
@@ -175,8 +175,16 @@ export function wireNotifications(account: Account, store: UiStore): () => void 
       log('info', ('message' in push && push.message) || fallback)
     }),
 
-    account.on('drone_update', () => log('info', 'Drone status updated')),
-    account.on('drone_destroyed', () => log('warning', 'A drone was destroyed')),
+    account.on('drone_update', (hit) => log('info', `Drone took ${hit.damage} ${hit.damage_type} damage`)),
+    account.on('drone_destroyed', (drone) => log('warning', `Your ${drone.drone_type} drone was destroyed`)),
+    account.on('drone_adrift', (drone) => log('warning', `Your ${drone.drone_type} drone is adrift: your drone bays lack the bandwidth to fly it`)),
+    account.on('drone_scan', (scan) => {
+      const names = (scan.players ?? []).map((p) => p.username).filter(Boolean)
+      log('info', names.length ? `Drone scan: ${names.join(', ')}` : 'Drone scan: no players here')
+    }),
+    account.on('drone_survey', (survey) =>
+      log('info', `Drone survey of ${survey.poi_name || survey.poi_id}: ${(survey.resources ?? []).map((r) => r.resource_id).join(', ') || 'no resources'}`),
+    ),
     // Sent every tick of a raid, so it stays 'info' (warning/danger entries toast).
     account.on('base_raid_update', (raid) =>
       log('info', `${raid.base_name} under attack by ${raid.attacker_name}: ${raid.damage} damage, ${raid.current_health}/${raid.max_health} left`),
