@@ -48,8 +48,8 @@ export function DronesView() {
 
   const dronesInCargo = cargo.filter((c) => c.item_id && getItem(c.item_id)?.category === 'drone')
 
-  const act = async (key: string, label: string, fn: Parameters<typeof mutate>[0]) => {
-    await run(key, () => mutate(fn, { label }), (r) => (r.delta.details as { message?: string } | undefined)?.message)
+  const act = async (key: string, label: string, fn: Parameters<typeof mutate<{ message?: string }>>[0]) => {
+    await run(key, () => mutate(fn, { label }), (r) => r.delta.details?.message)
     refetch()
   }
 
@@ -147,12 +147,13 @@ export function DronesView() {
                       autoFocus
                       onChange={(e) => setRenaming({ id: d.id, text: e.target.value })}
                       onKeyDown={(e) => { if (e.key === 'Enter') rename(); if (e.key === 'Escape') setRenaming(null) }}
-                      placeholder="Name, then Enter (empty clears)"
+                      onBlur={() => setRenaming(null)}
+                      placeholder="Name, Enter saves, Esc cancels"
                       aria-label="Drone name"
                     />
                   ) : (
                     <span className={styles.name}>
-                      {d.name || `${d.type} drone`}
+                      {d.name || <span className={styles.fallback}>{d.type} drone</span>}
                       <span className={styles.id}>#{d.id.slice(0, 6)}</span>
                       <button className={shared.iconBtn} onClick={() => setRenaming({ id: d.id, text: d.name ?? '' })} title="Rename" type="button" aria-label="Rename drone">
                         <Pencil size={10} />

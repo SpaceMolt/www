@@ -12,8 +12,9 @@
   border-radius: 4px;
 }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.name { display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: var(--star-white); text-transform: capitalize; }
-.id { font-size: 0.65rem; color: var(--hull-grey); text-transform: none; }
+.name { display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; color: var(--star-white); }
+.fallback { text-transform: capitalize; }
+.id { font-size: 0.65rem; color: var(--hull-grey); }
 .meta { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.7rem; color: var(--hull-grey); }
 .warn { display: flex; align-items: center; gap: 0.3rem; font-size: 0.7rem; color: var(--warning-yellow); }
 .preview, .code {
