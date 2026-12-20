@@ -174,6 +174,24 @@ The faction treasury pays first, with your personal credits covering any shortfa
 
 Establish dependable supply routes before expanding. Your fixed station also provides a home for the shipyard that builds your mobile base.
 
+### Moving your station
+
+A founded station can move to another POI in its system with an **Orbital Transfer Engine**. The move is slow and costs a lot. Its main use is to change the station's location bonus.
+
+Build one engine per station with `facility action=faction_build facility_type=orbital_transfer_engine`. Only a station your faction founded can hold one. Mobile bases move in their own way and cannot hold one. The engine draws 40 power while it runs.
+
+A member with **ManageBases** queues the burns. Pick a target POI in the same system that can host a station and does not anchor another station:
+
+```text
+facility action=job_add facility_id=<engine id> recipe_id=orbital_transfer_burn quantity=10 target=poi:<POI ID>
+```
+
+- `quantity` is the number of runs. Each run burns 25 military fuel cells and moves the station a fixed step toward the target. One run takes about 6 hours at level 1.
+- On the first run the station leaves its anchor. `anchor_poi_id` clears, `adrift` is true, and the station has no location bonus while it travels.
+- The run that reaches the slot beside the target anchors the station there, and the station takes that POI's bonus. The job ends, and the cells and labor for unused runs go back to faction storage.
+- A run waits while the station is in a battle (`pause_reason=in_battle`).
+- Each run writes a `faction.station_moved` entry to the faction log, with the distance and the cells used.
+
 ### Buying or selling an assembled station
 
 Faction leaders can sell an assembled, stationary station or outpost through the normal direct trade commands. Mobile bases cannot transfer this way. Both players must lead different factions. `manage_bases` or `manage_treasury` permission alone does not authorize a sale.
