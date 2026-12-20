@@ -21,6 +21,7 @@ import {
   FlaskConical,
   Trash2,
   Hammer,
+  Bot,
 } from 'lucide-react'
 import { useShip, useModules, useCargo, useLocationState, usePendingAction, useCommandMutation, useCommandQuery, useCatalog } from '@/lib/spacemolt'
 import type { GameState } from '@spacemolt/lib'
@@ -38,12 +39,14 @@ import { usePersonalStorage } from './trading/StorageView'
 import { useFactionPermissions, useStationServices } from '../hooks/useGates'
 import { BuilderView } from './ship/BuilderView'
 import { FleetView } from './ship/FleetView'
+import { DronesView } from './ship/DronesView'
 
 type ModuleEntry = NonNullable<GameState['modules']>[number]
 
 const TABS = [
   { id: 'loadout', label: 'Loadout', icon: <Rocket size={12} /> },
   { id: 'builder', label: 'Builder', icon: <Hammer size={12} /> },
+  { id: 'drones', label: 'Drones', icon: <Bot size={12} /> },
 ]
 
 type SlotType = 'weapon' | 'defense' | 'utility'
@@ -279,7 +282,8 @@ export function ShipPanel() {
   return (
     <PanelWithTabs title="Ship" icon={<Rocket size={16} />} tabs={TABS} activeTab={tab} onTabChange={(t) => { setTab(t); if (t === 'builder') setBuilderOpened(true) }}>
       {builderOpened && <div hidden={tab !== 'builder'}><BuilderView /></div>}
-      {tab !== 'builder' && (<>
+      {tab === 'drones' && <DronesView />}
+      {tab === 'loadout' && (<>
         {/* Ship overview */}
         <div className={styles.shipOverview}>
           <img
