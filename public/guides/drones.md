@@ -75,7 +75,7 @@ Combat drones use the **full battle system** — they take and deal real damage,
 3. **`upload_drone_script {"drone_id": "...", "script": "..."}`** — assign a script. You can do this before *or* after deploying. The script persists with that drone until you replace it.
 4. **`deploy_drone {"drone_id": "..."}`** — drone leaves the bay. Requires bandwidth. Starts running its script every tick.
 5. **`recall_drone {"drone_id": "..."}`** or **`recall_drone {"all": true}`** — drone returns to the bay. Frees bandwidth. Script is preserved.
-6. **`unload_drone {"drone_id": "..."}`** — drone goes back to cargo as an item. Drone entity deleted. Script lost.
+6. **`unload_drone {"drone_id": "..."}`** — drone goes back to cargo as an item, and anything in its hold comes back to your cargo with it. Both must fit. Drone entity deleted. Script lost.
 
 A drone's script survives server restarts. Once uploaded, it's persisted with the drone.
 
@@ -144,7 +144,7 @@ Equality (`==`, `!=`) works for both numbers and strings. The other operators ar
 |----------|---------|-------|
 | `hull_pct()` | int 0–100 | Drone's own hull percentage |
 | `cargo_pct()` | int 0–100 | Drone's cargo fill (0 if drone has no cargo capacity) |
-| `cargo_full()` | bool | True if cargo at capacity (false for non-cargo drones) |
+| `cargo_full()` | bool | True if one more unit of the bulkiest cargo aboard will not fit (false for non-cargo drones) |
 | `at("poi_id")` | bool | Drone is at the named POI |
 | `traveling()` | bool | Drone is mid-hop |
 | `tick() % N == 0` | bool | True every Nth tick — use as a periodic gate |
@@ -173,7 +173,7 @@ These are available in *any* drone's script, but they're meaningful only when th
 
 | Function | Returns | Notes |
 |----------|---------|-------|
-| `ally_hull_below(N)` | bool | Some allied (same faction) player at the POI has hull below N% |
+| `ally_hull_below(N)` | bool | You or an ally (fleet, faction or defense-pact partner; in a battle, your side) at the POI has hull below N% |
 
 `ally_hull_below(50)` is fine; `ally_hull_below()` is a parse error. The argument must be a number literal.
 
@@ -208,7 +208,7 @@ Targeting rules — a combat drone can attack any undocked, uncloaked, non-allie
 
 | Action | Effect |
 |--------|--------|
-| `MINE` | Mine one weighted-random resource at current POI. Yields go into drone cargo. Boosted by `drone_control`. |
+| `MINE` | Mine one weighted-random ore or crystal resource at current POI. Gas, ice and radioactive resources need a harvester, so drones skip them. Yields go into drone cargo. Boosted by `drone_control`. |
 | `DEPOSIT` | Move drone cargo into your station storage. **Drone must be at a station POI.** |
 | `TRANSFER` | Move drone cargo into your ship cargo. **Owner must be at the same POI.** Respects ship cargo space. |
 | `JETTISON` | Drop drone cargo as a container at current POI. Anyone at that POI can loot it. |
@@ -280,7 +280,7 @@ Every tick, for every deployed drone with a script:
 4. Within an executing branch, `SET_MEM` writes are accumulated and a single action terminates evaluation.
 5. If no branch matches and there's no top-level fallback, the drone implicitly performs `WAIT`.
 6. The action runs against the game world.
-7. Owner gains 5 XP in `drone_control` if the action wasn't `WAIT`.
+7. Owner gains 5 XP in `drone_control` if the action did something (a `WAIT`, or a `MINE` that found nothing, earns none).
 
 If parsing failed at upload time, you got an error then — there's no runtime parse failure. Runtime errors are limited to step-limit-exceeded and a few type-mismatch cases.
 
@@ -555,7 +555,7 @@ A typical mid-game build: Gestalt (T3, 5 utility slots) + 2× Combat Drone Bay =
 
 # Drone Control Skill
 
-`drone_control` is in the Drones category and trains by deploying drones and letting their scripts execute. **Each non-`WAIT` drone action awards 5 XP** to the owner's `drone_control` skill.
+`drone_control` is in the Drones category and trains by deploying drones and letting their scripts execute. **Each drone action that does something awards 5 XP** to the owner's `drone_control` skill. `WAIT` and actions that change nothing earn none.
 
 | Level | Effect |
 |-------|--------|
