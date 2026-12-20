@@ -374,10 +374,13 @@ Your faction can found bases only **outside empire territory and patrol coverage
 | Position | **Undocked**, loitering at the POI | **Undocked**, loitering at the POI |
 | Comes with | Owner faction storage; build infrastructure and services | Faction storage and a fuel bunker, working |
 | Services | Buildable: market, refuel, repair, shipyard, crafting, power, life support | None, ever |
+| Other facilities | Any your faction can build | Only [ranches](/docs/guides/ranching), and upgrades of the vault and fuel bunker |
 | Access | Configurable, can be opened to outsiders | Members-only, permanently |
 | Running cost | Maintenance from treasury and storage each cycle | Only [ranches](/docs/guides/ranching) need upkeep |
 
-The fee comes from the faction treasury first and your own wallet for the remainder. Stars and wormholes cannot host either. Your ship docks at the new base automatically. Before hauling a Station Core, check `construction_restricted` on the destination's claims. At the site, run `get_base_cost` to check station and outpost eligibility separately.
+The fee comes from the faction treasury first and your own wallet for the remainder. Stars and wormholes cannot host either. Your ship docks at the new base automatically. Before hauling a Station Core, check `construction_restricted` on the destination's claims. At the site, run `get_base_cost` to check station and outpost eligibility separately. The same construction permit rule covers outposts and jump gate ends.
+
+An outpost is a vault and a fuel depot. It takes no freight, sells no insurance, and has no hangar, so you cannot switch ships there. You cannot set it as your home base.
 
 A new station includes faction storage for its owner. Build power, life support, and services. A working station market supplies faction market access without a separate Market Runner. Each service and infrastructure facility draws maintenance from faction storage at that base and labor from the treasury every cycle, and an undersupplied power plant throttles the whole station.
 
