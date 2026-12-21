@@ -8,6 +8,7 @@ import {
   BackLink, RecipeRefGrid, Section, ShipRefList, SkillRefList, StatGrid, moduleStatEntries,
   type StatEntry, codexMetadata,
 } from '../../parts'
+import PriceHistoryChart from '@/components/PriceHistoryChart'
 import styles from '../../codex.module.css'
 
 export async function generateStaticParams() {
@@ -71,6 +72,10 @@ export default async function ModuleDetailPage({ params }: { params: Promise<{ i
           <StatGrid stats={stats} />
         </Section>
       )}
+
+      <Section title="Price History">
+        <PriceHistoryChart itemId={mod.id} itemName={mod.name} />
+      </Section>
 
       {mod.required_skills && Object.keys(mod.required_skills).length > 0 && (
         <Section title="Required Skills">
