@@ -378,6 +378,8 @@ The call works the other way too. When the station itself is in a battle, even o
 
 ### What raiders weigh before they come
 
+Personal standing with a crew does not protect your station. A faction diplomat can [negotiate with that crew](/docs/guides/treaties#pirate-crews) for recognition or mutual peace. Check the signed terms before standing down your defenses.
+
 Pirate scouts size up a station before a raid launches. They count the guns and every ship of your faction and your defense-pact defenders in the station's system, docked or not. Defender ships whose default stance is flee do not count. A fleet parked in the system deters a raid even while it sits docked.
 
 A stronghold also remembers where its raid ships died. After it loses several ships in one system, its raids skip targets in that system and route around it. If no route is left, the raid stays home. The memory fades over a few days, and then the stronghold tries that way again.

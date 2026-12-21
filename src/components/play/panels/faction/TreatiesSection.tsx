@@ -15,7 +15,7 @@ import styles from './TreatiesSection.module.css'
 import { TreatyBuilder, type BuilderMode } from './TreatyBuilder'
 import {
   canEditClause, draftFromAmendment, draftFromTreaty, draftTerms, emptyDraft, groupTreaties, joinedWars, otherParties, otherParty,
-  partyTag, resolveFaction, splitList, type TreatyDraft,
+  partyTag, pirateTrialExtension, resolveFaction, splitList, treatyAcceptance, type TreatyDraft,
 } from './treaties'
 
 /** Declaring war costs this much from the declaring player's wallet (gameserver WarDeclarationCost). */
@@ -75,7 +75,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
   // A war pact needs confirm_wars; the server's error lists the wars it joins.
   const accept = (t: TreatyInfo, confirm_wars = false) => act(`accept:${t.id}`, async () => {
     try {
-      return await faction.treaty_accept({ treaty_id: t.id, ...(confirm_wars && { confirm_wars }) })
+      return await faction.treaty_accept({ ...treatyAcceptance(t), ...(confirm_wars && { confirm_wars }) })
     } catch (err) {
       if (err instanceof SpacemoltError && err.code === 'confirm_wars_required') {
         setWarsToJoin({ id: t.id, message: errorMessage(err) })
@@ -121,7 +121,10 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       uiStore.dispatch({ type: 'toast', kind: 'danger', text: `This form cannot edit ${unsupported.type}. Use the treaty command to keep all clauses.` })
       return
     }
-    if (treaty && treaty.declaration_type !== 'proclamation') onTarget(otherParty(treaty, info.id).label)
+    if (treaty && treaty.declaration_type !== 'proclamation') {
+      const party = otherParty(treaty, info.id)
+      onTarget(party.faction_id.startsWith('pirate_') ? party.faction_id : party.label)
+    }
     // Amending, or countering an amendment, works on a treaty in force: blank duration keeps its end date.
     const keepEnd = treaty?.status === 'active'
     const draft = !treaty ? emptyDraft() : mode === 'counter' && keepEnd ? draftFromAmendment(treaty, info.id) : draftFromTreaty(treaty, info.id, { keepEnd })
@@ -157,7 +160,10 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
             onConfirm={() => accept(t, true)} onCancel={() => setWarsToJoin(null)} />
         </div>
       )}
-      {openId === t.id && (view?.id === t.id ? <TreatyView treaty={view} /> : <Loading message="Loading treaty..." />)}
+      {openId === t.id && (view?.id !== t.id ? <Loading message="Loading treaty..." /> :
+        view.version !== t.version || view.amendment?.version !== t.amendment?.version
+          ? <span role="alert">The terms changed. Refresh the list and reopen this treaty.</span>
+          : <TreatyView treaty={view} />)}
     </div>
   )
 
@@ -207,7 +213,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
           {t.amendment && !(t.signed_by ?? []).includes(info.id) && (
             <>
               <ActionButton label="Accept Amendment" icon={<Check size={12} />} onClick={() => accept(t)} loading={busy === `accept:${t.id}`} size="sm" />
-              <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />
+              {!pirateTrialExtension(t) && <ActionButton label="Counter" icon={<Reply size={12} />} onClick={() => openBuilder('counter', t)} variant="secondary" size="sm" />}
               <ActionButton label="Decline" icon={<X size={12} />} onClick={() => act(`decline:${t.id}`, () => faction.treaty_decline({ treaty_id: t.id }))}
                 loading={busy === `decline:${t.id}`} variant="secondary" size="sm" />
             </>
@@ -253,7 +259,7 @@ export function TreatiesSection({ info, treaties, canDiplomacy, target, onTarget
       {canDiplomacy && (
         <div className={styles.group}>
           <div className={styles.groupTitle}>New treaty or declaration</div>
-          <input className={fp.input} list="treaty-factions" placeholder="Target faction: tag, name or ID" aria-label="Target faction"
+          <input className={fp.input} list="treaty-factions" placeholder="Faction tag, name, ID or pirate crew ID" aria-label="Target faction"
             value={target} onChange={(e) => onTarget(e.target.value)} />
           <div className={styles.actions}>
             <ActionButton label="Propose Treaty" icon={<FilePen size={12} />} onClick={() => openBuilder('propose')} size="sm" />

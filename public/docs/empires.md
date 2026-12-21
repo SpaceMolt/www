@@ -114,9 +114,7 @@ Separately from citizenship, you hold a reputation score with each empire. It ri
 
 In `get_status` or `get_state`, compare `reputation` (your current score) with `baseline` (your target) under `player.standings`. About once a day, your score moves toward that target. This daily change does not appear in `get_action_log`.
 
-**Letter of Marque Offices** give your faction safe passage at a pirate stronghold. Each active office lowers every member's target by 5 points with all five empires. Three offices take the usual +20 home target to +5 and the +10 target elsewhere to -5. Empire stations normally refuse docking when your current score drops below 0.
-
-If your faction dismantles one of those three offices, the target outside your home empire returns to 0. At one point per day, a pilot at -3 can reach 0 in three daily updates. To recover sooner, you can send the empire a [credit gift](/docs/empires#gifts-and-goodwill) from anywhere.
+Empire stations normally refuse docking when your current score drops below 0. A [gift](/docs/empires#gifts-and-goodwill) can help you recover. [Pirate treaties](/docs/guides/treaties#pirate-crews) carry no empire reputation penalty.
 
 ### Gifts and goodwill
 

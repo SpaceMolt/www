@@ -7,7 +7,7 @@ import { territorialRights } from '@/lib/treaties'
 import { shared } from '../../shared'
 import fp from '../FactionPanel.module.css'
 import styles from './TreatiesSection.module.css'
-import { LAW_TYPES, lawDraft, mineItemIDs, splitList, type LawDraft } from './treaties'
+import { CREW_RIGHTS, LAW_TYPES, lawDraft, mineItemIDs, splitList, type LawDraft } from './treaties'
 
 export function LawCodeEditor({ laws, onChange }: { laws: LawDraft[]; onChange: (laws: LawDraft[]) => void }) {
   return (
@@ -44,17 +44,18 @@ export function LawCodeEditor({ laws, onChange }: { laws: LawDraft[]; onChange: 
   )
 }
 
-export function TerritorialRightEditor({ permit, onChange }: { permit: LawDraft; onChange: (l: LawDraft) => void }) {
+export function TerritorialRightEditor({ crew, permit, onChange }: { crew: boolean; permit: LawDraft; onChange: (l: LawDraft) => void }) {
   return (
     <>
       <label className={fp.field}>
         <span className={styles.meta}>Right across all current and future claims of the grantor</span>
         <select className={fp.select} value={permit.type} onChange={e => onChange(lawDraft(e.target.value as MapLaw))}>
-          {LAW_TYPES.map(type => <option key={type} value={type}>{territorialRights[type]}</option>)}
+          {crew && !CREW_RIGHTS.includes(permit.type) && <option value={permit.type} disabled>Choose a crew right</option>}
+          {(crew ? CREW_RIGHTS : LAW_TYPES).map(type => <option key={type} value={type}>{territorialRights[type]}</option>)}
         </select>
       </label>
       <Scope law={permit} permit change={fields => onChange({ ...permit, ...fields })} />
-      <span className={styles.meta}>Only entry and extraction rights let pilots cross closed borders. Other claimants still apply their laws.</span>
+      <span className={styles.meta}>{crew ? 'Only entry lets the crew cross closed borders.' : 'Only entry and extraction rights let pilots cross closed borders.'} Other claimants still apply their laws.</span>
     </>
   )
 }

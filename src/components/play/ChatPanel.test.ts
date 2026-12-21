@@ -24,6 +24,18 @@ describe('ChatPanel DM inbox', () => {
     expect(list.map((c) => [c.name, c.id, c.last.id])).toEqual([['ana', 'p-ana', '3'], ['Bo', 'Bo', '2']])
   })
 
+  it('keeps crew mail distinct from pilots with the same display name', () => {
+    const messages = [
+      msg({ id: 'crew', sender_id: 'pirate_kael', sender: 'Kael' }),
+      msg({ id: 'pilot', sender_id: 'p1', sender: 'Kael' }),
+      msg({ id: 'out', sender_id: 'me', target_id: 'me:pirate_kael', target_name: 'Kael' }),
+    ]
+    const list = buildConversations(messages, 'me')
+    expect(list.map(c => c.id).sort()).toEqual(['crew:pirate_kael', 'p1'])
+    expect(buildConversations(messages.slice(2), 'me')[0].id).toBe('crew:pirate_kael')
+    expect(recentContacts(messages, 'me')).toEqual(['crew:pirate_kael', 'Kael'])
+  })
+
   it('lists recent contacts without the player and without duplicates', () => {
     const contacts = recentContacts([
       msg({ channel: 'local', sender: 'Cy', sender_id: 'p-cy' }),

@@ -10,7 +10,7 @@ import { shared } from '../../shared'
 import fp from '../FactionPanel.module.css'
 import styles from './TreatiesSection.module.css'
 import {
-  CLAUSES, CLAUSE_TYPES, INTEL_SCOPES, SAMPLES, SERVICES,
+  CLAUSES, CLAUSE_TYPES, CREW_GRANTORS, INTEL_SCOPES, SAMPLES, SERVICES,
   newClause, showsField, splitList, territorialGrant, validateDraft, warId,
   type ClauseDraft, type ClauseField, type ClauseType, type Grantor, type TreatyDraft,
 } from './treaties'
@@ -78,6 +78,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
   // Amending an embargo changes only its stated reason.
   const reasonOnly = declarationType === 'embargo'
   // Every other party: the treaty's, or the target and the extra targets typed; an amendment adds its invitees.
+  const crew = !proclamation && !grantOnly && targetId.startsWith('pirate_')
   const others = [...(parties.length || proclamation ? parties : [targetId].filter(Boolean)), ...splitList(draft.others)]
   // A removed grantor must never become the remaining party. Keep the
   // original choices in the draft while the user edits the party list.
@@ -92,6 +93,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
     CLAUSES[c.type].grantor !== 'none' && grantorPicker(c, others).missing)
   const solo = proclamation && others.length === 0
   const types = CLAUSE_TYPES.filter(t => {
+    if (crew) return !!CREW_GRANTORS[t]
     if (t === 'claim' || t === 'object_claim') return solo
     if (t === 'law_code') return solo && !draft.clauses.some(c => c.type === 'law_code')
     if (proclamation) return t === 'free_text'
@@ -109,7 +111,12 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
 
   const submit = () => {
     const terms = { ...draft, clauses }
-    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(terms, { grantOnly, proclamation, parties: others.length + 1, author: [usId, usTag] })]
+    const found = reasonOnly ? [] : [...(proclamation || target.trim() ? [] : ['Pick a target faction.']), ...validateDraft(terms, { crew, grantOnly, proclamation, parties: others.length + 1, author: [usId, usTag] })]
+    if (crew && draft.others.trim()) found.push('Use one crew and your faction only. Clear the other factions.')
+    if (crew && clauses.some(c => !types.includes(c.type) && c.type !== 'free_text')) found.push("Remove clauses outside the crew's list.")
+    if (crew && clauses.some(c => c.type === 'free_text' && (c.grantor !== 'both' || !initial.clauses.some(i => i.type === 'free_text' && i.text === c.text)))) {
+      found.push('Keep the original trial review wording or remove the clause.')
+    }
     setErrors(found)
     if (found.length === 0) onSubmit(terms)
   }
@@ -131,7 +138,8 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
         </div>
       )}
 
-      {othersLabel && (
+      {crew && <span className={styles.meta}>The crew grants docking at its stronghold or recognition of your claims. Peace is mutual. Your faction grants passage and pays. {keepEnd ? 'Amendments keep the original end date.' : 'Leave days blank for an indefinite accord or choose 3 to 90 days.'} Submitting signs your offer.</span>}
+      {othersLabel && (!crew || draft.others) && (
         <div className={fp.field}>
           <label className={fp.label} htmlFor="treaty-others">{othersLabel}</label>
           <input id="treaty-others" className={fp.input} list="treaty-factions" value={draft.others} onChange={(e) => set({ others: e.target.value })} />
@@ -145,7 +153,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
         </div>
       )}
 
-      {mode === 'propose' && (
+      {mode === 'propose' && !crew && (
         <div className={styles.inline}>
           <span className={styles.meta}>Start from a sample:</span>
           {SAMPLES.map((s) => (
@@ -177,7 +185,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
                 <input type="checkbox" checked={draft.public} disabled={keepEnd && initial.public} onChange={(e) => set({ public: e.target.checked })} /> Public once signed
               </label>
             )}
-            <input className={fp.input} type="number" min={0} max={3650} placeholder={keepEnd ? 'Days from now (blank = keep the end date, 0 = indefinite)' : proclamation ? 'Days (blank = until revoked)' : 'Days (blank = indefinite)'} aria-label="Duration in days"
+            <input className={fp.input} type="number" min={0} max={crew ? 90 : 3650} disabled={crew && keepEnd} placeholder={crew && keepEnd ? 'Keep the end date' : keepEnd ? 'Days from now (blank = keep the end date, 0 = indefinite)' : proclamation ? 'Days (blank = until revoked)' : 'Days (blank = indefinite)'} aria-label="Duration in days"
               value={draft.duration} onChange={(e) => set({ duration: e.target.value })} />
           </div>
         </>
@@ -190,7 +198,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
 
       {!reasonOnly && <div className={fp.label}>Clauses ({draft.clauses.length}/30)</div>}
       {!reasonOnly && clauses.map((c, i) => (
-        <ClauseEditor key={i} index={i} clause={c} oneSided={grantOnly || proclamation} others={others} ourStations={ourStations} theirStations={theirStations}
+        <ClauseEditor key={i} index={i} clause={c} crew={crew} oneSided={grantOnly || proclamation} others={others} ourStations={ourStations} theirStations={theirStations}
           wars={wars} onChange={(fields) => setClause(i, fields)} onRemove={() => set({ clauses: draft.clauses.filter((_, j) => j !== i) })} />
       ))}
       <div className={styles.inline} hidden={reasonOnly}>
@@ -198,7 +206,7 @@ export function TreatyBuilder({ mode, initial, usId, usName, usTag, declarationT
           {types.map((t) => <option key={t} value={t}>{CLAUSES[t].label}</option>)}
         </select>
         <ActionButton label="Add Clause" icon={<Plus size={12} />} variant="secondary" size="sm"
-          onClick={() => set({ clauses: [...draft.clauses, newClause(nextType, grantOnly ? { grantor: 'us' } : {})] })} />
+          onClick={() => set({ clauses: [...draft.clauses, newClause(nextType, grantOnly ? { grantor: 'us' } : crew ? { grantor: CREW_GRANTORS[nextType]! } : {})] })} />
       </div>
 
       {errors.length > 0 && <ul className={styles.errors} role="alert">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
@@ -217,6 +225,7 @@ interface ClauseEditorProps {
   index: number
   clause: ClauseDraft
   /** Grants and proclamations: the author alone speaks, so no grantor picker. */
+  crew: boolean
   oneSided: boolean
   /** The other parties' tags; with two or more, each can be a grantor and clauses can name recipients. */
   others: string[]
@@ -228,7 +237,7 @@ interface ClauseEditorProps {
 }
 
 /** One clause: exactly the fields its type takes. */
-function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirStations, wars, onChange, onRemove }: ClauseEditorProps) {
+function ClauseEditor({ index, clause: c, crew, oneSided, others, ourStations, theirStations, wars, onChange, onRemove }: ClauseEditorProps) {
   const spec = CLAUSES[c.type]
   const many = others.length > 1
   const directed = territorialGrant(c.type)
@@ -240,7 +249,8 @@ function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirSt
     <div className={styles.clause}>
       <div className={styles.clauseHead}>
         <span>{index + 1}. {spec.label}</span>
-        {!oneSided && spec.grantor !== 'none' && (
+        {crew && <span className={styles.meta}>{grantorLabel(c.grantor, false)}</span>}
+        {!crew && !oneSided && spec.grantor !== 'none' && (
           <select className={fp.roleSelect} aria-label="Grantor" value={grantor.value}
             onChange={e => onChange(e.target.value === 'both' ? { grantor: 'both', recipients: '' } : { grantor: e.target.value })}>
             {grantor.missing && <option disabled value={grantor.value}>{grantor.value} · Choose a grantor</option>}
@@ -259,7 +269,7 @@ function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirSt
         </select>
       ) : (
         <>
-          <input className={fp.input} list={listId} placeholder="Base ID (blank = all their stations)" aria-label="Station base ID"
+          <input className={fp.input} list={listId} placeholder={crew ? 'Stronghold base ID (required)' : 'Base ID (blank = all their stations)'} aria-label="Station base ID"
             value={c.base_id} onChange={(e) => onChange({ base_id: e.target.value })} />
           <datalist id={listId}>
             {theirStations.map((s) => <option key={s.base_id} value={s.base_id}>{s.name}</option>)}
@@ -289,7 +299,7 @@ function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirSt
         </>
       )}
       {c.type === 'law_code' && <LawCodeEditor laws={c.laws} onChange={laws => onChange({ laws })} />}
-      {c.type === 'territorial_access' && <TerritorialRightEditor permit={c.permit} onChange={permit => onChange({ permit })} />}
+      {c.type === 'territorial_access' && <TerritorialRightEditor crew={crew} permit={c.permit} onChange={permit => onChange({ permit })} />}
       {many && !directed && !oneSided && spec.grantor !== 'none' && c.grantor !== 'both' && (
         <input className={fp.input} list="treaty-factions" aria-label="Recipients"
           placeholder={spec.grantor === 'required' ? 'Paid to: one tag' : 'Recipients: tags, comma-separated (blank = every other party)'}
@@ -355,8 +365,8 @@ function ClauseEditor({ index, clause: c, oneSided, others, ourStations, theirSt
         </select>
       )}
 
-      {show('text') && (
-        <textarea className={fp.textarea} rows={2} maxLength={2000} aria-label="Clause text"
+      {show('text') && (!crew || c.type === 'free_text' || c.text) && (
+        <textarea className={fp.textarea} rows={2} maxLength={2000} aria-label="Clause text" readOnly={crew && c.type === 'free_text'}
           placeholder={c.type === 'free_text' ? 'The term, in your words' : 'Optional wording'} value={c.text} onChange={(e) => onChange({ text: e.target.value })} />
       )}
     </div>

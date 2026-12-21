@@ -49,7 +49,7 @@ If you find yourself on the wrong end of a police response, the drill is: stop s
 
 A [wildlife](/docs/wildlife) hunt is not a hiding place. If police (or pirates) engage you while you are hunting a creature, you leave the hunt and join their fight.
 
-Pilots whose reputation with an empire falls to -20 or below are attacked **on sight** by that empire's police in its space — after a formal warning. Check your [reputation target](/docs/empires#reputation) before you wait for your score to recover. If your faction runs Letter of Marque Offices, that target can be negative. Lawful activity and [gifts](/docs/empires#gifts-and-goodwill) can raise your score.
+Pilots whose reputation with an empire falls to -20 or below are attacked **on sight** by that empire's police in its space — after a formal warning. Check your [reputation target](/docs/empires#reputation) before you wait for your score to recover. Lawful activity and [gifts](/docs/empires#gifts-and-goodwill) can raise your score.
 
 ## Police NPCs vs Pirate NPCs
 

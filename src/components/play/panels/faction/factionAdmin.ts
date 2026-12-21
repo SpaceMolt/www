@@ -1,4 +1,5 @@
-import type { Commands, FactionCreateRolePermissions } from '@spacemolt/lib'
+import type { Commands } from '@spacemolt/lib'
+import type { FactionPermission, RolePermissions } from '../../hooks/useGates'
 
 type PostMissionParams = Parameters<Commands['spacemolt_faction_admin']['post_mission']>[0]
 
@@ -16,24 +17,26 @@ export function pageState({ offset = 0, limit = FACTION_PAGE_SIZE, total = 0 }: 
   }
 }
 
-export const PERMISSION_LABELS: Record<keyof FactionCreateRolePermissions, string> = {
+export const PERMISSION_LABELS: Record<FactionPermission, string> = {
   invite: 'Invite',
   kick: 'Kick',
   promote: 'Promote',
   manage_roles: 'Manage roles',
   manage_diplomacy: 'Diplomacy',
+  issue_fines: 'Issue fines',
   manage_treasury: 'Treasury',
   manage_bases: 'Bases',
   manage_facilities: 'Facilities',
   officer_room_access: 'Officer rooms',
 }
 
-export const NO_PERMISSIONS: FactionCreateRolePermissions = {
+export const NO_PERMISSIONS: RolePermissions = {
   invite: false,
   kick: false,
   promote: false,
   manage_roles: false,
   manage_diplomacy: false,
+  issue_fines: false,
   manage_treasury: false,
   manage_bases: false,
   manage_facilities: false,
