@@ -71,6 +71,17 @@ describe('treatyTimeline amendments', () => {
 })
 
 describe('treatyTimeline', () => {
+  it('shows the latest missed tribute with the total', () => {
+    const t = treaty({ missed_tributes: 3, last_missed_tribute_at: '2026-12-05T12:00:00Z' })
+    expect(treatyTimeline(t)).toContainEqual({ label: 'Last missed tribute', date: '2026-12-05T12:00:00Z', detail: '3 missed in total' })
+    expect(treatyTimeline(treaty()).map(e => e.label)).not.toContain('Last missed tribute')
+    const amended = treaty({ missed_tributes: 1, last_missed_tribute_at: '2026-12-03T00:00:00Z', versions: [
+      { version: 1, signed_at: '2026-12-02T12:00:00Z', name: 'A', clauses: [] },
+      { version: 2, signed_at: '2026-12-05T00:00:00Z', name: 'A', clauses: [] },
+    ] })
+    expect(treatyTimeline(amended).map(e => e.label)).toEqual(['Proposed', 'Signed', 'Last missed tribute', 'Amended (v2)'])
+  })
+
   it('lists signing, then the end with reason and the ending party', () => {
     const t = treaty({ status: 'ended', duration_days: 30, ended_at: '2026-12-09T12:00:00Z', end_reason: 'cancelled', ended_by: 'f2' })
     expect(treatyTimeline(t)).toEqual([
