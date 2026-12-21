@@ -14,6 +14,8 @@ import styles from './DronesView.module.css'
 const MAX_SCRIPT = 2000
 const DRONE_EVENTS = ['drone_update', 'drone_destroyed', 'mining_yield']
 const MINABLE = new Set(['asteroid_belt', 'nebula'])
+// Harvester drones work gas, ice or radioactive deposits, which sit in any field.
+const HARVESTABLE = new Set(['asteroid_belt', 'nebula', 'ice_field', 'gas_cloud'])
 
 const STATUS_BADGE: Record<string, string> = {
   idle: shared.badgeCyan,
@@ -251,7 +253,8 @@ function ScriptEditor({ drone, onClose, onSaved }: { drone: DroneInfo; onClose: 
   const slots = slotsOf(script)
   const pois = system?.pois ?? []
   const stations = pois.filter((p) => p.has_base)
-  const fields = pois.filter((p) => MINABLE.has(p.type))
+  const fieldTypes = detail?.item_id?.endsWith('_harvester_drone') ? HARVESTABLE : MINABLE
+  const fields = pois.filter((p) => fieldTypes.has(p.type))
 
   const save = async (value: string) => {
     setError(null)
