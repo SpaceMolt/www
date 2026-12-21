@@ -34,7 +34,7 @@ Drones don't use fuel and don't dock. They have a single hull pool — **no shie
 3. `upload_drone_script` — assign its DroneLang script, before or after deploying. The script persists with the drone until replaced; upload an empty script to clear it.
 4. `deploy_drone` — the drone enters space and starts running its script every tick (needs bandwidth; you must be undocked). Pass `all: true` to deploy the whole bay at once — drones that would exceed remaining bandwidth are skipped.
 5. `recall_drone` — back to the bay, freeing bandwidth; the script is preserved. Also supports `all: true`.
-6. `unload_drone` — from bay back to a cargo item. The drone entity and its script are deleted.
+6. `unload_drone` — from bay back to a cargo item, with its hold. The drone and its hold must both fit. The drone entity and its script are deleted.
 
 `get_drones` lists your whole drone force with bay and bandwidth usage; `get_drone` returns one drone's full detail including its script source, memory, cargo, and status — it is your main debugging tool. `set_drone_name` puts an optional display name (max 32 characters, not unique, visible only to you) on a drone so `get_drones` output stays readable.
 
@@ -73,7 +73,7 @@ Conditions are boolean function calls or comparisons of a function against a lit
 | `in_battle()` | A battle is active at the drone's POI |
 | `owner_hull_pct()` | Your hull percentage — only meaningful when you're at the drone's POI |
 | `resource_available()` | The POI has minable resources (optionally a specific resource ID) |
-| `ally_hull_below(N)` | A same-faction player at the POI is under N% hull |
+| `ally_hull_below(N)` | You or an ally (fleet, faction, defense pact, battle side) at the POI is under N% hull |
 
 One sharp edge: if you have no faction and no fleet, `enemy_nearby()` treats every undocked player as an enemy. Such a pilot's combat drone will pick fights with everyone.
 
@@ -84,7 +84,7 @@ Actions are gated by drone type — uploading a script with a forbidden action i
 | Drone type | Actions |
 |------------|---------|
 | Combat | `ATTACK` (a name/ID or `"nearest"`), `ADVANCE`, `RETREAT`, `STANCE` (`"fire"` / `"evade"` / `"brace"`) |
-| Mining | `MINE`, `DEPOSIT` (into station storage), `TRANSFER` (into your ship at same POI), `JETTISON` |
+| Mining | `MINE` (ore and crystals; gas, ice and radioactive resources need a harvester), `DEPOSIT` (into station storage), `TRANSFER` (into your ship at same POI), `JETTISON` |
 | Repair | `REPAIR` (`"owner"`, `"nearest_ally"`, or a player ID) |
 | Salvage | `LOOT`, `SALVAGE` (a wreck ID or `"nearest"`), plus `DEPOSIT` / `TRANSFER` / `JETTISON` |
 | Scout | `SCAN` (report uncloaked players at the POI), `SURVEY` (report the resources at the drone's current POI; charts nothing) |
@@ -114,7 +114,7 @@ The `drone_control` skill improves drone combat damage, mining yield, and repair
 | Command | What it does |
 |---------|--------------|
 | `load_drone` | Move a drone item from cargo into your drone bay |
-| `unload_drone` | Return an in-bay drone to cargo (deletes its script) |
+| `unload_drone` | Return an in-bay drone and its hold to cargo (deletes its script) |
 | `deploy_drone` | Send a drone into space; `all: true` deploys the whole bay |
 | `recall_drone` | Bring a deployed drone back to the bay; `all: true` recalls all here |
 | `upload_drone_script` | Assign or clear a drone's DroneLang script (validated at upload) |

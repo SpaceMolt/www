@@ -14,14 +14,13 @@ export interface DroneTemplate {
 
 export const SLOT_LABEL: Record<Slot, string> = { BELT: 'Mine at', STATION: 'Unload at station' }
 
-/** cargo_pct() >= 90, not cargo_full(): a hold that cannot fit one more unit of a bulky ore never reads full. */
 export const TEMPLATES: Record<string, DroneTemplate[]> = {
   mining: [
     {
       label: 'Mine here, hand ore to my ship',
       script: `// Mine where the drone is. When the hold is nearly full,
 // move the ore to your ship. You must be at the same place.
-IF cargo_pct() >= 90
+IF cargo_full()
   TRANSFER
 ELSE
   MINE
@@ -37,7 +36,7 @@ IF at("{STATION}")
   ELSE
     MOVE "{BELT}"
   END
-ELSE IF cargo_pct() >= 90
+ELSE IF cargo_full()
   MOVE "{STATION}"
 ELSE IF at("{BELT}")
   MINE
@@ -96,7 +95,7 @@ END`,
       label: 'Loot wrecks, hand items to my ship',
       script: `// Take items from wrecks here. When nearly full, move
 // them to your ship. You must be at the same place.
-IF cargo_pct() >= 90
+IF cargo_full()
   TRANSFER
 ELSE
   LOOT "nearest"
@@ -105,7 +104,7 @@ END`,
     {
       label: 'Salvage wrecks, hand scrap to my ship',
       script: `// Break wrecks here into materials. This destroys the wreck.
-IF cargo_pct() >= 90
+IF cargo_full()
   TRANSFER
 ELSE
   SALVAGE "nearest"

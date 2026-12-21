@@ -13,7 +13,7 @@ import styles from './DronesView.module.css'
 
 const MAX_SCRIPT = 2000
 const DRONE_EVENTS = ['drone_update', 'drone_destroyed', 'mining_yield']
-const MINABLE = new Set(['asteroid_belt', 'ice_field', 'gas_cloud', 'nebula'])
+const MINABLE = new Set(['asteroid_belt', 'nebula'])
 
 const STATUS_BADGE: Record<string, string> = {
   idle: shared.badgeCyan,
@@ -193,10 +193,8 @@ export function DronesView() {
                       <button
                         className={shared.subtleBtn}
                         onClick={() => act(`unload-${d.id}`, 'unload_drone', (cmd) => cmd.spacemolt_drone.unload({ id: d.id }))}
-                        disabled={disabled || d.cargo_pct > 0}
-                        title={d.cargo_pct > 0
-                          ? 'Unloading would destroy the ore it carries. Deploy it and TRANSFER or DEPOSIT first.'
-                          : 'Return the drone to cargo as an item. Its script is lost.'}
+                        disabled={disabled}
+                        title="Return the drone and its hold to cargo. Its script is lost."
                         type="button"
                       >
                         <ArrowDownToLine size={11} /> Unload
