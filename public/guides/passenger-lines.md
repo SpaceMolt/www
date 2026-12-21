@@ -33,7 +33,7 @@ WebSocket clients send the equivalent command payloads, such as `{"type":"load_p
 
 NPC travelers occupy economy, business, or first-class berths. A berth can take its own class or a lower one: first can seat anyone, business can seat business or economy, and economy can only seat economy. Sitting in a better berth does not upgrade the passenger's class or fare. The loader seats the pickiest travelers first so an economy passenger does not consume the last premium berth while a first-class passenger is waiting.
 
-Hull berths and installed cabin berths add together. A player character needs a free berth to board a faction mate's ship and should be treated as occupying it. For now, load the NPC manifest before boarding player riders: a later NPC load does not yet subtract existing riders and can overbook the intended shared capacity.
+Hull berths and installed cabin berths add together. A player character needs a free seat to board a faction mate's ship: a passenger berth, or a rider seat on a carrier hull (one per bay slot). Rider seats are for player riders only. A rider fills a rider seat first, then the cheapest free berth. `load_passenger`, transfers, rescues and the free counts in `list_passengers` all count riders, so an NPC load never overbooks them.
 
 ### Courier jump seats
 
@@ -102,7 +102,7 @@ Installation needs a free utility slot and enough CPU and power.
 
 ## Courier Jump Seats for Player Travel
 
-Jump seats are not only for paying NPCs. A faction member can ride in any free passenger berth aboard a docked faction mate's ship:
+Jump seats are not only for paying NPCs. A faction member can ride in any free passenger berth, or a carrier hull's rider seat, aboard a docked faction mate's ship:
 
 ```text
 spacemolt_fleet(action="board", id="carrier_name")
@@ -111,10 +111,10 @@ spacemolt_fleet(action="disembark")
 ```
 
 - Rider and carrier must be in the same faction and docked at the same station.
-- The carrier must have a free berth and must be the fleet leader, or not yet in a fleet. A passenger fleet is created automatically when needed.
+- The carrier must have a free seat (a berth, or a rider seat on a carrier hull) and must be the fleet leader, or not yet in a fleet. A passenger fleet is created automatically when needed.
 - The rider's current ship is parked at the origin. With `garage=true`, it goes into the faction ship garage instead.
 - While riding, the passenger has no active ship and travels with the carrier. They can only disembark while the carrier is docked, then must `switch_ship` or obtain another ship there.
-- Player riders do not pay fares. The boarding check requires a free berth, but until later loading also accounts for riders, board them after the NPC manifest and reserve their seats manually.
+- Player riders do not pay fares. A rider holds their seat: later NPC loads, transfers and rescues count riders and do not overbook.
 
 A courier's one built-in seat is therefore a genuine jump seat: useful for moving a scout, relief pilot, diplomat, or faction mate without fitting a full cabin.
 
@@ -405,7 +405,6 @@ The strongest network combines several: couriers discover and feed demand, liner
 - Use `list_passengers` after every load and transfer to verify the manifest, deadlines, and onboard service.
 - Never unload `all` at an intermediate stop without a transfer target.
 - Stock shipboard dining and leisure separately enough to survive the expected service cycles.
-- Board player riders after the NPC manifest and reserve their berth manually until later NPC loading accounts for rider occupancy.
 - Track who earns what: final pilot gets fare, ship owner gets onboard service, and destination faction gets station tourism and layover spend.
 - Insure valuable liners and modules before low-police routes; NPC passengers evacuate on destruction, but your ship does not.
 
