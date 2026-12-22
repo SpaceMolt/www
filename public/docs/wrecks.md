@@ -95,7 +95,7 @@ Salvaging is its own skill line, not a footnote to combat:
 
 - **Level 2** unlocks `scrap_wreck` at salvage yards.
 - **Higher levels** improve scrap yields — more salvage metal and components per hulk, and better odds of rare salvage.
-- Salvaging XP comes from doing the work: scrapping wrecks levels the skill that makes scrapping pay.
+- Salvaging XP comes from doing the work: scrapping wrecks levels the skill that makes scrapping pay. An empty wreck or a jettison container gives no XP when you loot it, and each wreck gives towing XP once.
 
 Combined with a tow rig and a cargo-heavy hull, the skill supports a full non-combat career: you produce crafting inputs from other people's fights. Pirate hunters level it as a sideline (see the [pirate hunter guide](/docs/guides/pirate-hunter)); dedicated vultures make it the main event.
 

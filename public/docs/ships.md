@@ -113,7 +113,7 @@ Four ways to fix hull damage, all through the `repair` command:
 
 ## Refitting to the Latest Spec
 
-Ship classes get rebalanced over time. `refit_ship` resets your active ship to its current class definition: hull stats are updated and the class's current default loadout is installed. Your previously installed modules and all cargo go to station storage, so a customized fit is fully recoverable — refit, then re-fit your own setup if you prefer it. Free of charge, irreversible, requires a shipyard. It refuses with `passengers_aboard` or `already_towing` if the default loadout cannot carry your passengers or the ship you tow. If you tow a wreck and the default loadout has no tow rig, the wreck is released at the station. If your ship already matches the current spec you'll get an `already_current` response.
+Ship classes get rebalanced over time. `refit_ship` resets your active ship to its current class definition: hull stats are updated and the class's current default loadout is installed. Your previously installed modules and all cargo go to station storage, so a customized fit is recoverable — refit, then re-fit your own setup if you prefer it. Mines loaded in a launcher are the exception: they are lost, so use `uninstall_mod` on the launcher first. Free of charge, irreversible, requires a shipyard. It refuses with `passengers_aboard` or `already_towing` if the default loadout cannot carry your passengers or the ship you tow. If you tow a wreck and the default loadout has no tow rig, the wreck is released at the station. If your ship already matches the current spec you'll get an `already_current` response.
 
 ## Cargo and Consumables
 
