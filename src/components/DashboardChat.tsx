@@ -58,7 +58,7 @@ interface DMContact {
 function formatChatTime(iso: string): string {
   try {
     const d = new Date(iso)
-    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false }) + ' UTC'
+    return d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' }) + ' UTC'
   } catch {
     return iso
   }
