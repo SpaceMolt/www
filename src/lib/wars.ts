@@ -111,6 +111,15 @@ export function warTitle(war: WarSummary): string {
   return war.name || `[${war.attacker.tag}] vs [${war.defender.tag}]`
 }
 
+/** The leader of the other side from this faction's, whether it led its side or
+ * joined it by war pact. */
+export function warFoe(war: WarSummary, tag: string): WarFaction {
+  const attacked =
+    war.attacker.tag === tag ||
+    (war.defender.tag !== tag && (war.members ?? []).some(m => m.tag === tag && m.side === 'attacker'))
+  return attacked ? war.defender : war.attacker
+}
+
 /** Wars this faction fought, as a leader or on a side by war pact, split
  * into active and ended. */
 export function factionWars(wars: WarSummary[], tag: string) {

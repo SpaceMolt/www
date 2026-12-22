@@ -13,7 +13,7 @@ import {
 import { formatCompact, formatDate, formatNumber, timeAgo } from '@/lib/format'
 import { type PublicFactionProfile, safeAccent } from '@/lib/publicProfile'
 import { kindLabel, partyTag, type PublicTreaty, treatyStatus } from '@/lib/treaties'
-import { type factionWars, warStatus } from '@/lib/wars'
+import { type factionWars, warFoe, warStatus } from '@/lib/wars'
 import { FactionLink, PlayerLink } from './ProfileLink'
 import styles from './FactionProfile.module.css'
 
@@ -170,7 +170,7 @@ export function FactionProfile({
                 <ul className={styles.warList}>
                   {profile.wars.map((w) => {
                     const war = wars.active.find(
-                      (a) => a.attacker.tag === w.target_tag || a.defender.tag === w.target_tag,
+                      (a) => [a.attacker.tag, a.defender.tag].sort().join() === [profile.tag, w.target_tag].sort().join(),
                     )
                     return (
                       <li key={w.target_tag} className={styles.warRow}>
@@ -202,7 +202,7 @@ export function FactionProfile({
                 </h3>
                 <ul className={styles.warList}>
                   {wars.past.map((w) => {
-                    const foe = w.attacker.tag === profile.tag ? w.defender : w.attacker
+                    const foe = warFoe(w, profile.tag)
                     return (
                       <li key={w.id}>
                         <Link href={`/wars/${encodeURIComponent(w.id)}`} className={styles.warRow}>
@@ -210,7 +210,7 @@ export function FactionProfile({
                             [{foe.tag}] {foe.name}
                           </span>
                           <span className={styles.warMeta}>
-                            {w.attacker.tag === profile.tag ? 'declared' : 'defended'} · {warStatus(w)}
+                            {w.attacker.tag === profile.tag ? 'declared' : w.defender.tag === profile.tag ? 'defended' : 'joined'} · {warStatus(w)}
                           </span>
                         </Link>
                       </li>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { factionWars, outcomeLabel, warStatus, warTitle, type WarSummary } from './wars'
+import { factionWars, outcomeLabel, warFoe, warStatus, warTitle, type WarSummary } from './wars'
 
 const zero = { ships: 0, value: 0 }
 const losses = { attacker: zero, defender: zero, ally: zero, innocent: zero, pirate: zero, police: zero, other_npc: zero }
@@ -29,6 +29,18 @@ describe('factionWars', () => {
     })
     expect(factionWars([ally('defender')], 'RED').active.map(w => w.id)).toEqual(['d'])
     expect(factionWars([ally('none')], 'RED').active).toEqual([])
+  })
+})
+
+describe('warFoe', () => {
+  it('names the enemy leader for a leader and for a war-pact ally', () => {
+    const w: WarSummary = {
+      ...war('a', 'RED', 'BLU'),
+      members: (['attacker', 'defender'] as const).map(side => (
+        { id: side, name: side, tag: side === 'attacker' ? 'GRN' : 'YEL', side, via: 'war_pact', joined_at: '', losses: zero }
+      )),
+    }
+    expect(['RED', 'BLU', 'GRN', 'YEL'].map(tag => warFoe(w, tag).tag)).toEqual(['BLU', 'RED', 'BLU', 'RED'])
   })
 })
 
