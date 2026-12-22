@@ -23,7 +23,7 @@ import {
   Hammer,
   Bot,
 } from 'lucide-react'
-import { useShip, useModules, useCargo, useLocationState, usePendingAction, useCommandMutation, useCommandQuery, useCatalog } from '@/lib/spacemolt'
+import { useShip, useModules, useCargo, useLocationState, usePendingAction, useCommandMutation, useCommandQuery, useCatalog, useSkills } from '@/lib/spacemolt'
 import type { GameState } from '@spacemolt/lib'
 import { usePlay } from '../PlayProvider'
 import { ProgressBar } from '../ProgressBar'
@@ -34,7 +34,7 @@ import { getItem as getCatalogRawItem, isModule } from '@/data/catalog'
 import type { RawCatalogItem } from '@/data/catalog'
 import styles from './ShipPanel.module.css'
 import { imageUrl } from '@/data/images'
-import { canRefit, isUsableConsumable, usesQuantity, useItemResultText } from './shipModules'
+import { canRefit, effectiveDraw, isUsableConsumable, usesQuantity, useItemResultText } from './shipModules'
 import { usePersonalStorage } from './trading/StorageView'
 import { useFactionPermissions, useStationServices } from '../hooks/useGates'
 import { BuilderView } from './ship/BuilderView'
@@ -75,6 +75,7 @@ export function ShipPanel() {
   const mutate = useCommandMutation()
   const { uiStore } = usePlay()
   const { data: catalog } = useCatalog()
+  const engineering = useSkills()?.engineering?.level ?? 0
   const [tab, setTab] = useState('loadout')
   // Once opened, the Builder stays mounted so a running Apply keeps going while you look at the Loadout tab.
   const [builderOpened, setBuilderOpened] = useState(false)
@@ -172,6 +173,11 @@ export function ShipPanel() {
   const powerUsed = ship.power_used ?? 0
   // The raw module draw, before the Engineering discount. Typed here until @spacemolt/lib carries the fields.
   const { module_cpu: moduleCPU, module_power: modulePower } = ship as { module_cpu?: number; module_power?: number }
+  // What the whole fit would draw with this module added, as install_mod checks it.
+  const drawWith = (mod: RawCatalogItem) => ({
+    cpu: effectiveDraw((moduleCPU ?? cpuUsed) + (mod.cpu_usage ?? 0), engineering),
+    power: effectiveDraw((modulePower ?? powerUsed) + (mod.power_usage ?? 0), engineering),
+  })
   const loadPct = (load: number, cap: number) => (cap > 0 ? Math.floor((load * 100) / cap) : 0)
   const refitOk = canRefit(isDocked, modules)
   const consumables = cargo.filter((item) => item.item_id && isUsableConsumable(getCatalogRawItem(item.item_id)))
@@ -209,12 +215,9 @@ export function ShipPanel() {
       : slotType === 'defense'
         ? [defenseMods.length, defenseSlots]
         : [utilityMods.length, utilitySlots]
-    const cpu = modEntry.cpu_usage ?? 0
-    const power = modEntry.power_usage ?? 0
-    const cpuFree = cpuCapacity - cpuUsed
-    const powerFree = powerCapacity - powerUsed
-    if (cpu > cpuFree) return { ok: false, reason: `Needs ${cpu} CPU, ${cpuFree} free` }
-    if (power > powerFree) return { ok: false, reason: `Needs ${power} power, ${powerFree} free` }
+    const { cpu, power } = drawWith(modEntry)
+    if (cpu > cpuCapacity) return { ok: false, reason: `Fit would need ${cpu} CPU, ship has ${cpuCapacity}` }
+    if (power > powerCapacity) return { ok: false, reason: `Fit would need ${power} power, ship has ${powerCapacity}` }
     if (slotsUsed >= slotsTotal) return { ok: false, reason: `No ${slotType === 'mining' || slotType === 'utility' ? 'utility' : slotType} slots free` }
     return { ok: true }
   }
@@ -501,6 +504,7 @@ export function ShipPanel() {
           error={modError}
           cpuAvailable={cpuCapacity - cpuUsed}
           powerAvailable={powerCapacity - powerUsed}
+          fits={(mod) => { const { cpu, power } = drawWith(mod); return cpu <= cpuCapacity && power <= powerCapacity }}
         />
       )}
       </>)}
@@ -515,7 +519,7 @@ function CompatBadge({ status }: { status: { ok: boolean; reason?: string } | nu
     : <span className={styles.compatNo} title={status.reason}><AlertTriangle size={10} /> {status.reason}</span>
 }
 
-function InstallModuleModal({ slotType, modules, onInstall, onClose, cpuAvailable, powerAvailable, busy, error }: {
+function InstallModuleModal({ slotType, modules, onInstall, onClose, cpuAvailable, powerAvailable, fits, busy, error }: {
   slotType: SlotType
   busy: boolean
   modules: InstallableModule[]
@@ -523,6 +527,7 @@ function InstallModuleModal({ slotType, modules, onInstall, onClose, cpuAvailabl
   onClose: () => void
   cpuAvailable: number
   powerAvailable: number
+  fits: (mod: RawCatalogItem) => boolean
   error: string | null
 }) {
   const slotLabel = slotType === 'utility' ? 'Utility / Mining' : slotType.charAt(0).toUpperCase() + slotType.slice(1)
@@ -546,9 +551,7 @@ function InstallModuleModal({ slotType, modules, onInstall, onClose, cpuAvailabl
         <div className={styles.installList}>
           {modules.map((mod) => {
             const cat = mod.catalogEntry
-            const fitsResources = cat
-              ? ((cat.cpu_usage ?? 0) <= cpuAvailable && (cat.power_usage ?? 0) <= powerAvailable)
-              : true
+            const fitsResources = cat ? fits(cat) : true
             return (
               <div key={`${mod.source}-${mod.item_id}`} className={styles.installItem}>
                 <div className={styles.installInfo}>

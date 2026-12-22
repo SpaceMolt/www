@@ -12,6 +12,16 @@ export function canRefit(isDocked: boolean, modules: ModuleEntry[]): boolean {
   return isDocked || modules.some((m) => m.stats?.refit_capability === true)
 }
 
+/**
+ * CPU or power a fit draws from its raw module total: Engineering takes 1% off per level
+ * (gameserver EffectiveModuleStat). The server rounds the total once, not each module.
+ */
+export function effectiveDraw(raw: number, engineering: number): number {
+  if (raw <= 0) return raw
+  const level = Math.min(99, Math.max(0, engineering))
+  return Math.max(1, Math.floor((raw * (100 - level) + 50) / 100))
+}
+
 /** Effect types HandleUseItem applies. Ammo, probes, beacons and countermeasures are refused. */
 const USABLE_EFFECTS = new Set(['repair', 'shield', 'buff', 'emergency_jump', 'fuel', 'power'])
 /** Effect types that honour `quantity`; the rest always consume one. */
