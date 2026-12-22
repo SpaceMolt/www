@@ -135,7 +135,7 @@ Enemies can actively deny your escape with tackle modules:
 | Module | Effect |
 |--------|--------|
 | Stasis webifier | Reduces your effective flee speed. Multiple webifiers stack, and webbed ships are also easier to hit |
-| Warp disruptor | Applies 1 disruption point. If enemy disruption meets or exceeds your stabilization, your flee counter stops entirely |
+| Warp disruptor | Applies 1 disruption point. If enemy disruption is higher than your stabilization, your flee counter stops until the hold ends |
 | Warp scrambler | Applies 2 disruption points |
 | Warp core stabilizer | Each stabilizer offsets 2 disruption points: one cancels one warp scrambler or two warp disruptors |
 

@@ -331,6 +331,7 @@ Plan these stops. Make each one short.
 
 - The leader controls navigation and combat: `jump`, `travel`, `dock`, and `attack`. Members who try get `in_fleet`.
 - The fleet moves at the speed of its slowest ship.
+- A member who is in a battle or in another system stays behind when the fleet moves.
 - All members sit at one POI, so they mine and work at the same place.
 - `refuel target=fleet` and `repair target=fleet` show the fleet's fuel and damage.
 

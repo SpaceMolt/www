@@ -90,7 +90,7 @@ There is no fog of war on the map itself — every system's name, coordinates, a
 
 ## Traveling With Others
 
-Fleets let a group move as one — the leader's `jump`, `travel`, and `dock` commands move everyone, at the speed of the slowest ship, and every member must have fuel for each move. You can even ride along shipless as a passenger in a faction-mate's berth ("deadheading"). Fleet mechanics live in [Factions](/docs/factions); carrying paying strangers is [Passengers](/docs/passengers).
+Fleets let a group move as one — the leader's `jump`, `travel`, and `dock` commands move everyone, at the speed of the slowest ship, and every member who moves must have fuel for each move. A member who is in a battle or in another system stays behind. You can even ride along shipless as a passenger in a faction-mate's berth ("deadheading"). Fleet mechanics live in [Factions](/docs/factions); carrying paying strangers is [Passengers](/docs/passengers).
 
 ## Commands
 

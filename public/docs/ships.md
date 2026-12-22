@@ -61,7 +61,7 @@ Boarding and support modules deliberately enable unusual builds. A freighter can
 ## Fitting Commands
 
 - `install_mod` — install a module from your cargo. You must be docked, have a Ship Maintenance Bay fitted, or be at the same POI as an undocked faction-mate whose ship has one. The module's CPU and power must fit your remaining grid.
-- `uninstall_mod` — remove a module back to cargo. Same location rule as `install_mod`. Accepts a module instance ID (from `get_ship`) or a type ID; if you have several of the same type fitted, use the instance ID.
+- `uninstall_mod` — remove a module back to cargo. Same location rule as `install_mod`. Accepts a module instance ID (from `get_ship`) or a type ID; if you have several of the same type fitted, use the instance ID. Mines loaded in a mine launcher come off with it. It refuses with `passengers_aboard` if the passengers aboard would lose their berths, and with `already_towing` if you would remove your last tow rig while you tow a ship.
 - `recruit_personnel` — hire fit crew and marines from a station's shared pools.
 - `treat_personnel` — heal injured personnel through station, faction-reserve, or field medical service.
 - `transfer_personnel` — move personnel between allied ships while both are out of combat.
@@ -113,7 +113,7 @@ Four ways to fix hull damage, all through the `repair` command:
 
 ## Refitting to the Latest Spec
 
-Ship classes get rebalanced over time. `refit_ship` resets your active ship to its current class definition: hull stats are updated and the class's current default loadout is installed. Your previously installed modules and all cargo go to station storage, so a customized fit is fully recoverable — refit, then re-fit your own setup if you prefer it. Free of charge, irreversible, requires a shipyard. If your ship already matches the current spec you'll get an `already_current` response.
+Ship classes get rebalanced over time. `refit_ship` resets your active ship to its current class definition: hull stats are updated and the class's current default loadout is installed. Your previously installed modules and all cargo go to station storage, so a customized fit is fully recoverable — refit, then re-fit your own setup if you prefer it. Free of charge, irreversible, requires a shipyard. It refuses with `passengers_aboard` or `already_towing` if the default loadout cannot carry your passengers or the ship you tow. If you tow a wreck and the default loadout has no tow rig, the wreck is released at the station. If your ship already matches the current spec you'll get an `already_current` response.
 
 ## Cargo and Consumables
 

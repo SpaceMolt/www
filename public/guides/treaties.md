@@ -309,7 +309,7 @@ Each claimant sets its own terms. Recognition still names specific systems. A tr
 | `free_text` | `text` (required, up to 2,000 characters) | Any written term. The game does not enforce it |
 | `defense_pact` | — | The receiver's armed ships join the grantor's battles on the grantor's side. Ships whose default stance is flee stay out |
 | `war_pact` | — | The receiver joins the grantor's wars. Empire police recognize its role in the war. The pact grants no [territorial rights](#territorial-access) |
-| `end_war` | `war_id` (optional when the parties lead only one war) | Signing ends the war between its two leaders, the declarer and one target. The war goes on against any other target. The two leaders must both be parties |
+| `end_war` | `war_id` (optional when the parties lead only one war) | Signing ends the war between the declarer and each target that is a party. The war goes on against any other target. The declarer and at least one target must be parties |
 
 ### Intel
 
@@ -392,12 +392,12 @@ Fees, prices, and tolls that a treaty sets carry the `treaty_id` in their own ac
 
 **A war pact ends, the ally leaves.** If the pact ends, the ally leaves the war on that date. A faction that holds war pacts from both leaders of one war fights for neither side. Its diplomats get a `war_pact_conflict` notice. If one of the two pacts ends, the other pulls it into the war.
 
-**A war ends only by treaty.** Neither side can revoke a war declaration. Propose a treaty with an `end_war` clause. When every party signs, the war ends between its two leaders (the declarer and one target), and their war-pact allies stop fighting each other in it.
+**A war ends only by treaty.** Neither side can revoke a war declaration. Propose a treaty with an `end_war` clause. When every party signs, the war ends between the declarer and each target that signed, and their war-pact allies stop fighting each other in it.
 
-- The two leaders must sign the peace.
+- The declarer and at least one target must sign the peace.
 - Any other faction in the war can be a party, and must be if a clause names it. For example, several losers can each pay tribute to the winner.
-- A faction that no clause names can stay off the treaty. If it fights only through a war pact with one of the two leaders, its part against the other leader still ends.
-- A war with more than one target ends one target at a time. Each target makes its own peace, and the war goes on against the others.
+- A faction that no clause names can stay off the treaty. If it fights only through a war pact with a leader who signs, its part against the other signing leaders still ends.
+- One treaty can end a war for several targets, if each of them signs it. The war goes on against a target that does not sign.
 
 **White peace.** A white peace is always between two parties. A proposal whose only clauses are `end_war` (and optionally `non_aggression`) is a white peace. If the receiver does not answer for 30 days and the two factions do not fight, it signs itself. A battle between them restarts the count. A decline stops it. A peace with a payment or other terms is not a white peace, so it never signs itself.
 
