@@ -49,7 +49,7 @@ The same `remaining`, `remaining_display`, `max_remaining`, and `depletion_perce
 
 Deposits are shared. Every miner (and every mining drone) working a node draws down the same `remaining` pool, so a busy belt in a starter system can run thin during peak hours.
 
-Depleted nodes regenerate gradually over time. Regeneration is proportional to the node's capacity, and the refill window is keyed to the resource's rarity — common ores refill fastest, while rarer materials take much longer to come back. Even the smallest deposits recover eventually, so a belt that reads `depleted` today is worth rechecking later. If a location is picked clean now, your best move is usually the next belt over, not waiting.
+Depleted nodes regenerate gradually over time. Regeneration is proportional to the node's capacity, and the refill window is keyed to the resource's rarity — rare and exotic deposits refill fastest, while common and uncommon ores take the longest to come back. Even the smallest deposits recover eventually, so a belt that reads `depleted` today is worth rechecking later. If a location is picked clean now, your best move is usually the next belt over, not waiting.
 
 ## Deep-Core Deposits
 
