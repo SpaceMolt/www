@@ -176,6 +176,7 @@ const POI_TYPE_ICONS: Record<string, { icon: string; color: string }> = {
   sun: { icon: 'S', color: '#FFD700' },
   asteroid_belt: { icon: 'A', color: '#8B4513' },
   asteroid: { icon: 'a', color: '#A0522D' },
+  ice_field: { icon: 'I', color: '#bfe6ff' },
   nebula: { icon: 'N', color: '#9B59B6' },
   gas_cloud: { icon: 'G', color: '#1ABC9C' },
   relic: { icon: 'R', color: '#F39C12' },
