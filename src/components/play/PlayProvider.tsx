@@ -15,7 +15,7 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react'
 import { usePlayerIdentity } from '@/lib/analytics/usePlayerIdentity'
 import { useAccountStore, usePlayer } from '@/lib/spacemolt'
-import { createUiStore, seedFromLogin, wireNotifications, useUiSlice, type UiState, type UiStore } from '@/lib/spacemolt'
+import { createUiStore, wireLoginSync, wireNotifications, useUiSlice, type UiState, type UiStore } from '@/lib/spacemolt'
 import { useVisiblePoll } from '@/lib/useVisiblePoll'
 import { wireBattleRecovery } from '@/lib/spacemolt/battleRecovery'
 
@@ -55,11 +55,12 @@ export function PlayProvider({ onSwitchPlayer, players, onSelectPlayer, children
   usePlayerIdentity(player?.id)
 
   useEffect(() => {
-    seedFromLogin(uiStore, store.account.loginPayload)
     const unwire = wireNotifications(store.account, uiStore)
+    const stopLoginSync = wireLoginSync(store, uiStore)
     const stopBattleRecovery = wireBattleRecovery(store, uiStore)
     return () => {
       stopBattleRecovery()
+      stopLoginSync()
       unwire()
       uiStore.dispatch({ type: 'reset' })
     }

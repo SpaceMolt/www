@@ -5,19 +5,22 @@
  * need richer presentation read the typed payloads themselves.
  */
 import type { Account, GetTradesResponse, LoggedInPayload } from '@spacemolt/lib'
+import type { AccountStore } from './accountStore'
 import type { EventKind, TradeOffer, UiStore } from './uiStore'
 
 const str = (value: unknown): string => (typeof value === 'string' ? value : '')
 
-export function seedFromLogin(store: UiStore, login: LoggedInPayload | null): void {
+function seedFromLogin(store: UiStore, login: LoggedInPayload | null): void {
   if (!login) return
   if (Array.isArray(login.recent_chat)) {
-    store.dispatch({ type: 'seed_chat', messages: login.recent_chat })
+    store.dispatch({ type: 'seed_chat', messages: [...login.recent_chat, ...store.getState().chatMessages] })
   }
   if (Array.isArray(login.pending_trades)) {
     store.dispatch({
       type: 'seed_trades',
-      trades: login.pending_trades.map((trade) => ({ trade_id: trade.id, ...trade })),
+      trades: login.pending_trades
+        .filter((trade) => trade.offerer_id !== login.player?.id)
+        .map((trade) => ({ trade_id: trade.id, ...trade })),
     })
   }
 }
@@ -30,10 +33,26 @@ export function mergeTradeSnapshot(current: TradeOffer[], incoming: GetTradesRes
   return incoming.map((entry) => current.find((t) => t.trade_id === entry.trade_id) ?? { offerer_id: '', ...entry })
 }
 
-/** Resync pending trades after a reconnect (pushes sent while offline are lost). */
+/** Resync pending trades with the server's list. */
 async function resyncTrades(account: Account, store: UiStore): Promise<void> {
   const snapshot = (await account.commands.spacemolt_transfer.get_trades()).structuredContent
   if (snapshot) store.dispatch({ type: 'seed_trades', trades: mergeTradeSnapshot(store.getState().pendingTrades, snapshot.incoming) })
+}
+
+/**
+ * Seed chat and trades once logged in, and re-read trades after each reconnect: pushes sent while
+ * offline are lost. Waits for 'ready', since the server refuses commands before login.
+ */
+export function wireLoginSync(accountStore: AccountStore, store: UiStore): () => void {
+  let seeded = false
+  const onPhase = () => {
+    if (accountStore.getPhase() !== 'ready') return
+    if (!seeded) seedFromLogin(store, accountStore.account.loginPayload)
+    seeded = true
+    resyncTrades(accountStore.account, store).catch(() => {})
+  }
+  onPhase()
+  return accountStore.subscribe('phase', onPhase)
 }
 
 const TREATY_EVENT_KIND: Record<string, EventKind> = {
@@ -123,6 +142,16 @@ export function wireNotifications(account: Account, store: UiStore): () => void 
     account.on('scan_detected', (scan) =>
       log('warning', `${str(scan.scanner_username) || 'Someone'} is scanning your ship`),
     ),
+    account.on('hazard_warning', (hazard) => log('danger', hazard.message)),
+    account.on('pathfinder_storm', (storm) => log('warning', storm.message)),
+    account.on('location_update', (update) => {
+      log('warning', update.message)
+      account.refresh().catch(() => {})
+    }),
+    account.on('faction_kick', (kick) => {
+      log('danger', `${kick.kicked_by} removed you from ${kick.faction_name}`)
+      account.refresh().catch(() => {})
+    }),
     account.on('pilotless_ship', () => log('warning', 'Your ship is adrift without a pilot')),
     account.on('skill_level_up', (skill) =>
       log('success', `Skill ${str(skill.skill_id)} reached level ${skill.new_level}`),
@@ -197,10 +226,7 @@ export function wireNotifications(account: Account, store: UiStore): () => void 
     account.on('facility_rent_warning', (warning) => log('warning', warning.message)),
     account.on('pirate_radio', (radio) => log('chat', `Pirate radio: ${str(radio.message)}`)),
     account.on('pirate_destroyed', () => log('combat', 'Pirate destroyed')),
-    account.on('reconnected', () => {
-      log('info', 'Reconnected to the server')
-      resyncTrades(account, store).catch(() => {})
-    }),
+    account.on('reconnected', () => log('info', 'Reconnected to the server')),
     account.on('exchange_fill', (fill) => {
       const buy = fill.type === 'buy_filled'
       // ponytail: drop the cast once @spacemolt/lib regenerates with `counterparty` (after the gameserver deploy).

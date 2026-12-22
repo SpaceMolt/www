@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { Account } from '@spacemolt/lib'
+import { createAccountStore } from './accountStore'
 import { createUiStore } from './uiStore'
-import { wireNotifications } from './wireNotifications'
+import { wireLoginSync, wireNotifications } from './wireNotifications'
 import { connectAccount, mockFactory } from './testing/mockSocket'
 
 async function fixture() {
@@ -169,4 +170,51 @@ describe('ignored pushes now reach the event log', () => {
       expect(f.store.getState().eventLog[0]).toMatchObject({ kind: 'info', text: 'Warp hold ended' })
     } finally { f.close() }
   })
+})
+
+test('hazard, storm, move and faction-kick pushes reach the event log', async () => {
+  const f = await fixture()
+  try {
+    f.send('hazard_warning', { message: 'Hull critical' })
+    f.send('pathfinder_storm', { deflected: true, message: 'A storm hit' })
+    f.send('location_update', { system_id: 'sol', poi_id: 'x', poi_name: 'X', message: 'You drifted clear' })
+    f.send('faction_kick', { faction_name: 'Red', kicked_by: 'Ace' })
+    expect(f.store.getState().eventLog.map(({ kind, text }) => [kind, text])).toEqual([
+      ['danger', 'Ace removed you from Red'],
+      ['warning', 'You drifted clear'],
+      ['warning', 'A storm hit'],
+      ['danger', 'Hull critical'],
+    ])
+  } finally { f.close() }
+})
+
+test('trade offers waiting at login or made while offline show once the connection is ready', async () => {
+  const { factory, sockets } = mockFactory()
+  const account = new Account({ url: 'ws://test/ws/v2', webSocketFactory: factory })
+  const accountStore = createAccountStore(account)
+  const ui = createUiStore()
+  const stop = wireLoginSync(accountStore, ui)
+  try {
+    await connectAccount(account, () => sockets.at(-1)!)
+    let incoming = [{ trade_id: 't1', offerer_name: 'Ace' }]
+    let asked = 0
+    sockets.at(-1)!.onClientSend = (frame, socket) => {
+      if (frame.action !== 'get_trades') return
+      asked++
+      socket.serverSend({ type: 'result', request_id: frame.request_id, payload: { result: 'ok', structuredContent: { incoming, outgoing: [] } } })
+    }
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
+    await settle()
+    expect(asked).toBe(0)
+
+    accountStore.setPhase('ready')
+    await settle()
+    expect(ui.getState().pendingTrades.map((t) => t.trade_id)).toEqual(['t1'])
+
+    incoming = [...incoming, { trade_id: 't2', offerer_name: 'Bo' }]
+    accountStore.setPhase('reconnecting')
+    accountStore.setPhase('ready')
+    await settle()
+    expect(ui.getState().pendingTrades.map((t) => t.trade_id)).toEqual(['t1', 't2'])
+  } finally { stop(); accountStore.dispose() }
 })
