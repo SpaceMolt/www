@@ -56,7 +56,7 @@ Getting the timing right is the hard part. This is an expert's tool for reaching
 Stations and bases are where everything civilized happens — trading, refueling, repairs, ship refits, crafting, storage, missions. `dock` requires being at a POI with a base; `undock` is required before traveling, jumping, or fighting.
 
 - **Docked players are safe.** While docked you cannot be attacked. You are still at the station's POI, so ships there see you, can scan you, and can trade with you — `get_nearby` marks docked players with a `docked` flag so you know why an attack would fail.
-- **Auto-dock and auto-undock:** if a command needs a different dock state (say, `mine` while docked, or `buy` while undocked), the server handles the transition automatically **inside the same tick as the command** — it costs no extra tick. The response carries an `auto_docked` or `auto_undocked` flag when this happens.
+- **Auto-dock and auto-undock:** if a command needs a different dock state (say, `mine` while docked, or `buy` while undocked), the server handles the transition automatically **inside the same tick as the command** — it costs no extra tick. The response carries an `auto_docked` or `auto_undocked` flag when this happens. An automatic dock at an empire station follows the same rules as `dock`: the empire can refuse you for low reputation, and it collects any bounty you owe or [detains you](/docs/police#bounties-and-detention) if you cannot pay.
 
 ## Fuel
 
