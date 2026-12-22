@@ -47,10 +47,10 @@ DroneLang is a small, deliberately limited scripting language: `IF` / `ELSE IF` 
 IF traveling()
   WAIT
 ELSE IF cargo_full()
-  IF at("sol_station")
+  IF at("sol_central")
     DEPOSIT
   ELSE
-    MOVE "sol_station"
+    MOVE "sol_central"
   END
 ELSE
   MINE
