@@ -51,11 +51,11 @@ const CONDITION_COLORS: Record<string, string> = {
 }
 
 const CAPITAL_IDS = new Set([
-  'sol_base',
-  'krynn_base',
-  'haven_base',
-  'nexus_base',
-  'frontier_base',
+  'confederacy_central_command',
+  'crimson_war_citadel',
+  'grand_exchange_station',
+  'central_nexus',
+  'frontier_station',
 ])
 
 const srOnly: React.CSSProperties = {
@@ -91,6 +91,7 @@ export default function StationsPage() {
       setError(false)
       try {
         const response = await fetch(`${API_BASE}/api/stations`)
+        if (!response.ok) throw new Error(`HTTP ${response.status}`)
         const data: StationsResponse = await response.json()
         setStations(data.stations || [])
         setEmpires(data.empires || [])
