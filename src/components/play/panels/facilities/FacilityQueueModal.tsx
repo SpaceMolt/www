@@ -215,7 +215,7 @@ export function FacilityQueueModal({ facility, onClose }: FacilityQueueModalProp
               <button
                 type="button"
                 className={shared.subtleBtn}
-                onClick={() => handleReorder(job.job_id, Math.max(1, job.position - 1))}
+                onClick={() => handleReorder(job.job_id, job.position - 1)}
                 disabled={busyId === job.job_id || i === 0}
                 title="Move up in queue"
               >
