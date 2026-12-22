@@ -10,16 +10,16 @@ const route: RouteStep[] = [
 ]
 
 /** Fake account + runner that records each mutation as "action:id". */
-function fake({ fuel, stationInSystem }: { fuel: number; stationInSystem: string }) {
+function fake({ fuel, stationInSystem, everywhere }: { fuel: number; stationInSystem?: string; everywhere?: boolean }) {
   const calls: string[] = []
   const state = { fuel, system: 'a', poi: 'a_belt' }
   const account = {
-    get ship() { return { fuel: state.fuel } },
+    get ship() { return { fuel: state.fuel, max_fuel: 10 } },
     get location() { return { poi_id: state.poi } },
     commands: {
       spacemolt: {
         get_system: async () => ({
-          structuredContent: { system: { pois: state.system === stationInSystem ? [{ id: `${state.system}_base`, name: 'Base', has_base: true }] : [] } },
+          structuredContent: { system: { pois: everywhere || state.system === stationInSystem ? [{ id: `${state.system}_base`, name: 'Base', has_base: true }] : [] } },
         }),
       },
     },
@@ -41,7 +41,7 @@ describe('jumpTarget', () => {
 })
 
 describe('walkRoute', () => {
-  const opts = { fuelPerJump: 2, shipSpeed: 1, stopReason: () => null }
+  const opts = { fuelPerJump: 2, shipSpeed: 1, stationSystems: new Set<string>(), stopReason: () => null }
 
   it('takes the wormhole hop through its entrance POI', async () => {
     const { account, run, calls } = fake({ fuel: 10, stationInSystem: 'none' })
@@ -55,6 +55,19 @@ describe('walkRoute', () => {
     expect(await walkRoute(account, run, route, { ...opts, onRefuel: (w) => stops.push(w) })).toBeNull()
     expect(calls).toEqual(['travel:a_base', 'refuel', 'jump:b', 'jump:b_wormhole'])
     expect(stops).toEqual(['Base'])
+  })
+
+  it('makes few stops on a route longer than the tank, and never skips the last station in reach', async () => {
+    const long: RouteStep[] = Array.from({ length: 10 }, (_, n) => ({ system_id: `s${n}`, name: `S${n}`, jumps: n }))
+    const stops = async (stationSystems: Set<string>, fuel: number) => {
+      const { account, run, calls } = fake({ fuel, everywhere: true })
+      expect(await walkRoute(account, run, long, { ...opts, stationSystems })).toBeNull()
+      return calls.filter((c, n) => c === 'refuel' || (c.startsWith('jump') && calls[n - 1] === 'refuel'))
+    }
+    // It stops once the tank is half empty, not at every system.
+    expect(await stops(new Set(long.map((s) => s.system_id)), 10)).toEqual(['refuel', 'jump:s4', 'refuel', 'jump:s7'])
+    // No station ahead: top up now, even with a good tank.
+    expect((await stops(new Set(), 8))[0]).toBe('refuel')
   })
 
   it('burns fuel cells only when the next jump is out of reach, and reports a dry tank', async () => {

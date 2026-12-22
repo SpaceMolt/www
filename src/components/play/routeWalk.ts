@@ -66,6 +66,8 @@ async function refuelAtStation(account: Account, run: RunMutation): Promise<stri
 interface WalkOptions {
   fuelPerJump: number
   shipSpeed: number
+  /** Systems with a station, so a well-filled tank can wait for a later stop. */
+  stationSystems: ReadonlySet<string>
   /** Returns a reason to stop (abort request, combat), or null to keep going. */
   stopReason: () => string | null
   onJumpStart?: (jumpIndex: number) => void
@@ -76,20 +78,24 @@ interface WalkOptions {
 /**
  * Jump along a find_route route (first step = current system). Takes wormhole
  * hops via their entrance POI and stops to refuel when the tank cannot cover
- * the rest of the route. Returns null on arrival or the reason it stopped.
+ * the rest of the route, unless it is over half full and reaches a later
+ * station. Returns null on arrival or the reason it stopped.
  */
 export async function walkRoute(
   account: Account,
   run: RunMutation,
   route: RouteStep[],
-  { fuelPerJump, shipSpeed, stopReason, onJumpStart, onJumpDone, onRefuel }: WalkOptions,
+  { fuelPerJump, shipSpeed, stationSystems, stopReason, onJumpStart, onJumpDone, onRefuel }: WalkOptions,
 ): Promise<string | null> {
   for (let i = 1; i < route.length; i++) {
     const stop = stopReason()
     if (stop) return stop
 
     const fuel = account.ship?.fuel ?? 0
-    if (fuel < fuelPerJump * (route.length - i)) { // tank cannot cover the rest
+    const maxFuel = account.ship?.max_fuel ?? Infinity
+    const canWait = fuel >= maxFuel ||
+      (fuel > maxFuel / 2 && route.slice(i).some((step, n) => stationSystems.has(step.system_id) && fuel >= fuelPerJump * (n + 1)))
+    if (fuel < fuelPerJump * (route.length - i) && !canWait) { // tank cannot cover the rest
       try {
         const station = await refuelAtStation(account, run)
         if (station) onRefuel?.(station)
