@@ -10,6 +10,7 @@ import {
 import styles from './LiveFeed.module.css'
 import { subscribeToEvents, subscribeToStatus } from '@/lib/sharedEventSource'
 import { timeAgo } from '@/lib/format'
+import { humanizeID } from '@/lib/battle/format'
 
 interface EventData {
   [key: string]: string | number | undefined
@@ -94,7 +95,7 @@ function pp(name: string | number | undefined, pi?: Record<string, PlayerMeta>):
 
 const SZ = 14
 
-const eventConfig: Record<string, EventConfigEntry> = {
+export const eventConfig: Record<string, EventConfigEntry> = {
   player_joined: {
     icon: <Hand size={SZ} />,
     format: (d, pi) => `${pp(d.username, pi)} joined the ${sp('eventEmpire', d.empire)}`,
@@ -115,11 +116,11 @@ const eventConfig: Record<string, EventConfigEntry> = {
   },
   faction_created: {
     icon: <Flag size={SZ} />,
-    format: (d, pi) => `${pp(d.leader, pi)} created faction ${sp(F, `[${escapeHtml(d.faction_tag)}] ${escapeHtml(d.faction_name)}`)}`,
+    format: (d, pi) => `${pp(d.leader, pi)} created faction ${sp(F, `[${d.faction_tag}] ${d.faction_name}`)}`,
   },
   faction_war: {
     icon: <Swords size={SZ} />,
-    format: (d) => `${sp(F, d.aggressor)} declared war on ${sp(F, d.defender)}`,
+    format: (d) => `${sp(F, d.aggressor_faction_name)} declared war on ${sp(F, d.defender_faction_name)}`,
   },
   trade: {
     icon: <Coins size={SZ} />,
@@ -225,7 +226,7 @@ const eventConfig: Record<string, EventConfigEntry> = {
   },
   ship_captured: {
     icon: <Anchor size={SZ} />,
-    format: (d, pi) => `${pp(d.captor, pi)} captured ${pp(d.former_owner, pi)}'s ${sp(I, d.ship_class)} in ${sp(S, d.system_name)}`,
+    format: (d, pi) => `${pp(d.captor, pi)} captured ${pp(d.former_owner, pi)}'s ${sp(I, humanizeID(String(d.ship_class ?? '')))} in ${sp(S, d.system_name)}`,
   },
   battle_highlight: {
     icon: <Swords size={SZ} />,
@@ -244,6 +245,7 @@ const eventConfig: Record<string, EventConfigEntry> = {
       const parties = names.map((n) => sp(F, n)).reduce((acc, n, i, all) => (i === 0 ? n : `${acc}${i === all.length - 1 ? ' and ' : ', '}${n}`), '')
       if (d.event === 'proclaimed') return `${parties} proclaimed ${link}`
       if (d.event === 'joined') return `${link} gained a party; now ${parties}`
+      if (d.event === 'joined_war') return `${sp(F, d.faction1_name)} joined ${sp(F, d.faction2_name)} in war against ${sp(F, d.enemy_faction_name)} under ${link}`
       if (d.event === 'party_left') return `A party left ${link}; now ${parties}`
       return `${parties} ${d.event === 'signed' || d.event === 'amended' ? d.event : 'ended'} ${link}`
     },
