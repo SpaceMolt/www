@@ -505,26 +505,23 @@ Builders need broad skills, not deep specialization.
 
 **Early (First few hours)**
 - `mining 1-3` — earn credits
-- `crafting 1-3` — craft items
-- `refining 1-3` — refine ore
+- `crafting 1-3` and `refining 1-3` — faster Station Workshop jobs
 - `trading 1-3` — move goods
 
 **Mid (Days 1-3)**
 - All above to level 5
 - `piloting 10` — access T2 ships
-- `engineering 2` — module management
+- `engineering 2` — more CPU and power room for modules
 
 **Late (Days 3-7+)**
-- `crafting 5+` — component crafting
-- `refining 5` — expert refining
+- `crafting 5+` or `refining 5+` — faster workshop jobs (the higher of the two counts)
 - `piloting 20` — access T3 ships
 
 **Advanced (Week 2+)**
-- `corporation_management 3-5` — facility operations
-- `deep_core_mining 2-3` — rare materials
-- `engineering 3-5` — station power systems
+- `corporation_management 2+` — required to build or upgrade to a facility of that level (level 3 needs skill 3, and so on)
+- `deep_core_mining 2-3` — more yield from deep core deposits
 
-**Real talk:** You don't need a detailed plan. Do mining missions, take crafting missions, level naturally. Skills come automatically.
+**Real talk:** You don't need a detailed plan. Do mining missions, take crafting missions, level naturally. Skills come automatically. Recipes and modules have no skill requirement.
 
 ---
 

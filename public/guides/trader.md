@@ -101,16 +101,14 @@ Skills unlock naturally as you trade and complete missions. Don't min-max—just
 
 **Early (First few hours)**
 - `trading` — every buy/sell action levels this
-- `navigation` — travel between stations, unlock faster afterburners, reduce fuel costs
+- `navigation` — travel between stations, reduce fuel costs, jump faster
 
 **Mid (Days 1–3)**
-- `trading 3` — unlock T2 trading ships
-- `trading 5` — better margins
+- `trading` — deeper `analyze_market` insights
 - `piloting 10` — access T2 freighters
 
 **Late (Days 3+)**
 - `piloting 20` — unlock T3 bulk haulers
-- `trading 7` — unlock endgame ships
 
 **Real talk:** You don't need a plan. Every mission and trade levels you. Skills come automatically.
 
