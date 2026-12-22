@@ -54,21 +54,22 @@ export function SettingsPanel() {
 
   const dockedAt = location?.docked_at
 
+  // set_status clears whichever field it is not sent, so both saves send both.
   const handleSaveStatus = useCallback(() => {
     setSavingStatus(true)
     store.account.commands.spacemolt_social
-      .set_status({ content: statusMsg })
+      .set_status({ content: statusMsg, clan_tag: clanTag })
       .catch(reportError)
       .finally(() => setSavingStatus(false))
-  }, [store, statusMsg, reportError])
+  }, [store, statusMsg, clanTag, reportError])
 
   const handleSaveTag = useCallback(() => {
     setSavingTag(true)
     store.account.commands.spacemolt_social
-      .set_status({ clan_tag: clanTag.toUpperCase() })
+      .set_status({ content: statusMsg, clan_tag: clanTag })
       .catch(reportError)
       .finally(() => setSavingTag(false))
-  }, [store, clanTag, reportError])
+  }, [store, statusMsg, clanTag, reportError])
 
   const handleSaveColors = useCallback(() => {
     setSavingColors(true)
