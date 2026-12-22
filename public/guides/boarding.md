@@ -139,7 +139,7 @@ Meet a stationary prize at the same POI and use `spacemolt_salvage(action="servi
 - `refuel` — transfer fuel while retaining one unit aboard your own ship; omitted quantity uses the safe maximum.
 - `repair` — consume repair items; omitted quantity uses one. Any repair item works. Pass `item_id` to pick which one to spend; leave it off and the cheapest repair item in your hold (lowest market value) is used.
 
-Only the claimant can use `service_prize`, with one exception. Once the claimant's faction runs an operational Prize Recovery Yard at any of its stations, any faction member can `refuel` or `repair` that prize from their own ship. A yard under construction or damaged does not unlock it, and `stop`, `resume`, `redirect`, and final delivery stay claimant-only. Anyone else gets error `prize_unavailable`.
+Only the claimant can use `service_prize`, with one exception. Once the claimant's faction runs an operational Prize Recovery Yard at any of its stations, any faction member can `refuel` or `repair` that prize from their own ship. A yard under construction or damaged does not unlock it, and `stop`, `resume`, `redirect`, and final delivery stay claimant-only. Anyone else gets error `prize_unavailable`. An unclaimed prize also returns `prize_unavailable`, and the message tells you to use `claim_prize` first.
 
 A prize tender is a viable fleet role: spare crew, fuel, repair kits, and enough speed to catch a stalled capture. The tender does not need to be the ship that performed the assault.
 
