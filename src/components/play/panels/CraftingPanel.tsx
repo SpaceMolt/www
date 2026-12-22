@@ -27,7 +27,7 @@ import { recipesById, formatItemId } from '@/data/catalog'
 import { hasImage, imageUrl } from '@/data/images'
 import { canCraftRecipe, availableQuantity, type ItemQty } from '@/lib/crafting'
 import { estimateJobProgress } from './craftProgress'
-import { buyPlan, combineItems, inputStoreFor, maxCraftable, missingFromCargo, runsFor, type BuyLine } from './craftPlan'
+import { buyPlan, combineItems, inputStoreFor, maxCraftable, missingFromCargo, runsFor, venueArgs, venueLabel, WORKSHOP, type BuyLine } from './craftPlan'
 import { mergeLiveBook } from './trading/tradingLogic'
 import { FacilityVenuePicker } from './facilities/FacilityVenuePicker'
 import { useFactionPermissions, useStationServices } from '../hooks/useGates'
@@ -39,7 +39,7 @@ const HIDDEN_CATEGORIES = new Set(['facility only', 'ship passive'])
 type CraftMode = 'craft' | 'recycle'
 type Preset = '' | 'fast' | 'cheap' | 'prefer_own' | 'workshop'
 type Store = '' | 'storage' | 'faction'
-type BatchJob = { recipe_id: string; quantity: number; facility_id?: string }
+type BatchJob = { recipe_id: string; quantity: number } & ReturnType<typeof venueArgs>
 
 // `{ station_facilities: unknown }` uniquely identifies the facility-list
 // variant within the FacilityResponse union.
@@ -88,11 +88,19 @@ export function CraftingPanel() {
   const [selectedJobs, setSelectedJobs] = useState<Set<string>>(new Set())
   const [cancelling, setCancelling] = useState(false)
 
-  // Venue (facility) selection per recipe — undefined = auto-route (Station
-  // Workshop unless a facility is a better fit). Facility list is fetched
+  // Venue selection per recipe: a facility id, WORKSHOP, or undefined = the
+  // server auto-routes. Facility list is fetched
   // once per dock so the picker can show real backlog/pricing.
   const [selectedVenue, setSelectedVenue] = useState<Record<string, string>>({})
   const [venuePickerRecipeId, setVenuePickerRecipeId] = useState<string | null>(null)
+
+  // Venue choices and quotes belong to one station: drop them after docking at another.
+  const [venueBase, setVenueBase] = useState(dockedAt)
+  if (dockedAt && dockedAt !== venueBase) {
+    setVenueBase(dockedAt)
+    setSelectedVenue({})
+    setQuotes({})
+  }
 
   const toast = useCallback((kind: 'danger' | 'success', text: string) => {
     uiStore.dispatch({ type: 'toast', kind, text })
@@ -106,7 +114,7 @@ export function CraftingPanel() {
     ...(deliverTo && { deliver_to: deliverTo }),
   }), [preset, source, deliverTo])
 
-  // Facility list (own/faction/public) — needed for the venue picker's
+  // Facility list (own/faction/rental) — needed for the venue picker's
   // backlog/pricing info. Read-only, docked-scoped panel-local query.
   const { data: facilityListData } = useCommandQuery(
     async (account) => {
@@ -119,7 +127,12 @@ export function CraftingPanel() {
   const facilities = useMemo(() => ({
     own: facilityListData?.player_facilities ?? [],
     faction: facilityListData?.faction_facilities ?? [],
-    public: facilityListData?.public_facilities ?? [],
+    // Station-owned and treaty facilities take renters too.
+    public: [
+      ...(facilityListData?.station_facilities ?? []),
+      ...(facilityListData?.public_facilities ?? []),
+      ...(facilityListData?.ally_facilities ?? []),
+    ],
   }), [facilityListData])
 
   // When docked, fetch station storage — crafting escrows inputs from station
@@ -202,7 +215,7 @@ export function CraftingPanel() {
   }, [])
 
   const handleCraft = useCallback(async (recipeId: string, mode: CraftMode) => {
-    const args = { id: recipeId, quantity: getQty(recipeId), facility_id: selectedVenue[recipeId], ...route }
+    const args = { id: recipeId, quantity: getQty(recipeId), ...route, ...venueArgs(selectedVenue[recipeId]) }
     setBusyId(recipeId)
     try {
       const result = mode === 'recycle'
@@ -229,7 +242,7 @@ export function CraftingPanel() {
     setBusyId(recipeId)
     try {
       const resp = await store.account.query('spacemolt', mode, {
-        id: recipeId, quantity: getQty(recipeId), dry_run: true, facility_id: selectedVenue[recipeId], ...route,
+        id: recipeId, quantity: getQty(recipeId), dry_run: true, ...route, ...venueArgs(selectedVenue[recipeId]),
       })
       setQuotes(prev => ({ ...prev, [recipeId]: (resp.structuredContent as CraftQuote | undefined) ?? { error: 'Quote failed' } }))
     } catch (err) {
@@ -287,7 +300,7 @@ export function CraftingPanel() {
   const handleQueueBatch = useCallback(async () => {
     setBusyId('batch')
     try {
-      const result = await mutate((c) => c.spacemolt.craft({ jobs: batch.map((j) => ({ ...j, ...route })) }), { label: 'craft_batch' })
+      const result = await mutate((c) => c.spacemolt.craft({ jobs: batch.map((j) => ({ ...route, ...j })) }), { label: 'craft_batch' })
       const details = result.delta.details as BulkCraftResponse | undefined
       const results = details?.results ?? []
       const failed = details?.summary.failed ?? 0
@@ -686,6 +699,7 @@ export function CraftingPanel() {
                     const missing = isExpanded ? missingFromCargo(recipe, runs, inputItems, cargoItems) : []
                     const plan = isExpanded && canBuy ? buyPlan(recipe, runs, held, asksFor) : []
                     const planCost = sumCost(plan)
+                    const makes = (f: Facility) => f.recipe_id === recipe.id
                     const cardClass = craftable ? styles.recipeCardCraftable : buyable ? styles.recipeCardBuyable : styles.recipeCardLocked
                     return (
                       <div
@@ -800,7 +814,13 @@ export function CraftingPanel() {
                                 onClick={() => setVenuePickerRecipeId(recipe.id)}
                                 title="Choose which facility (or Station Workshop) queues this craft"
                               >
-                                <Factory size={11} /> {venueName(selectedVenue[recipe.id], facilities)}
+                                <Factory size={11} /> {venueLabel(
+                                  // The workshop-only route applies to recipes with no choice of their own.
+                                  selectedVenue[recipe.id] ?? (preset === 'workshop' ? WORKSHOP : undefined),
+                                  !!recipesById[recipe.id]?.facility_only,
+                                  [...facilities.own, ...facilities.faction].filter(makes),
+                                  facilities.public.filter(makes),
+                                )}
                               </button>
                               <div className={styles.qtyStepper}>
                                 <button
@@ -852,7 +872,7 @@ export function CraftingPanel() {
                                 <button
                                   type="button"
                                   className={styles.quoteBtn}
-                                  onClick={() => setBatch(prev => [...prev, { recipe_id: recipe.id, quantity: qty, facility_id: selectedVenue[recipe.id] }])}
+                                  onClick={() => setBatch(prev => [...prev, { recipe_id: recipe.id, quantity: qty, ...venueArgs(selectedVenue[recipe.id]) }])}
                                   title="Add to a batch and queue many crafts in one action"
                                 >
                                   <ListPlus size={11} /> Batch
@@ -912,14 +932,15 @@ export function CraftingPanel() {
         {venuePickerRecipeId && (
           <FacilityVenuePicker
             recipeName={recipesById[venuePickerRecipeId]?.name || venuePickerRecipeId}
+            facilityOnly={!!recipesById[venuePickerRecipeId]?.facility_only}
             ownFacilities={facilities.own.filter(f => f.recipe_id === venuePickerRecipeId)}
             factionFacilities={facilities.faction.filter(f => f.recipe_id === venuePickerRecipeId)}
             publicFacilities={facilities.public.filter(f => f.recipe_id === venuePickerRecipeId)}
             selected={selectedVenue[venuePickerRecipeId]}
-            onSelect={(facilityId) => {
+            onSelect={(venue) => {
               setSelectedVenue(prev => {
                 const next = { ...prev }
-                if (facilityId) next[venuePickerRecipeId] = facilityId
+                if (venue) next[venuePickerRecipeId] = venue
                 else delete next[venuePickerRecipeId]
                 return next
               })
@@ -955,14 +976,6 @@ interface FacilityLists {
   own: Facility[]
   faction: Facility[]
   public: Facility[]
-}
-
-/** Resolve a selected facility_id to a display label for the venue button. */
-function venueName(facilityId: string | undefined, facilities: FacilityLists): string {
-  if (!facilityId) return 'Station Workshop'
-  const all = [...facilities.own, ...facilities.faction, ...facilities.public]
-  const match = all.find(f => f.facility_id === facilityId)
-  return match ? (match.custom_name || match.name) : 'Station Workshop'
 }
 
 /**
