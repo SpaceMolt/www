@@ -124,7 +124,10 @@ export interface TickDamage {
 
 export interface BattleTimeline {
   entries: BattleLogEntry[]
+  /** Each participant's latest ship. Use participantAt() for the ship at a given tick. */
   participants: Map<string, ParticipantMeta>
+  /** Every ship each participant brought, oldest first: a pilot can rejoin after a loss or an escape. */
+  lives: Map<string, ParticipantMeta[]>
   sides: SideMeta[]
   sideIndexById: Map<number, number>
   events: BattleEvent[]
@@ -138,6 +141,12 @@ export interface BattleTimeline {
   captureTargets: Map<string, string>
   /** Consequence-free arena match: kills are knockouts and captures change no hands. */
   isArena: boolean
+}
+
+/** The ship a participant flies at a tick, or last flew before it. With a side, only ships that fought for it. */
+export function participantAt(timeline: BattleTimeline, id: string, tickIndex: number, sideId?: number): ParticipantMeta | undefined {
+  const lives = (timeline.lives.get(id) ?? []).filter(life => sideId === undefined || life.sideId === sideId)
+  return lives.findLast(life => life.firstTickIndex <= tickIndex) ?? lives[0]
 }
 
 const EVENT_COLORS: Record<BattleEventKind, string> = {
@@ -269,6 +278,7 @@ export function buildTimeline(
   mobileBaseClasses: ReadonlyMap<string, string> = new Map(),
 ): BattleTimeline {
   const participants = new Map<string, ParticipantMeta>()
+  const lives = new Map<string, ParticipantMeta[]>()
   const names = new Map<string, string>()
   const events: BattleEvent[] = []
   const tickDamage: TickDamage[] = []
@@ -331,7 +341,9 @@ export function buildTimeline(
     for (const snap of entry.snapshots) {
       snapMap.set(snap.player_id, snap)
       let meta = participants.get(snap.player_id)
-      if (!meta) {
+      // Back with a live hull after an exit: a new ship, not the one that left.
+      if (!meta || (meta.fate !== 'fighting' && snap.hull > 0)) {
+        const earlier = lives.get(snap.player_id) ?? []
         const terminal = terminalParticipants.get(snap.player_id)
         const actorKind = snap.kind || terminal?.kind || 'unknown'
         // A mobile base fights as a station (it never moves) but it is a
@@ -342,8 +354,11 @@ export function buildTimeline(
         const kind = ship && actorKind === 'station' ? 'ship' : detectKind(snap, actorKind)
         const repeater = isRepeaterHull(shipClassId) ? shipClassId : undefined
         const sideIndex = sideIndexById.get(snap.side_id) ?? 0
-        const slot = sideSlotCounter.get(snap.side_id) ?? 0
-        sideSlotCounter.set(snap.side_id, slot + 1)
+        let slot = earlier.find(life => life.sideId === snap.side_id)?.slot
+        if (slot === undefined) {
+          slot = sideSlotCounter.get(snap.side_id) ?? 0
+          sideSlotCounter.set(snap.side_id, slot + 1)
+        }
         meta = {
           id: snap.player_id,
           name: snap.username || snap.player_id.slice(0, 8),
@@ -371,13 +386,9 @@ export function buildTimeline(
           fate: 'fighting',
         }
         participants.set(snap.player_id, meta)
+        lives.set(snap.player_id, [...earlier, meta])
       }
       meta.lastTickIndex = tickIndex
-      if (meta.fate === 'escaped') {
-        // Back in the snapshots after escaping: a rejoin, not a ghost.
-        meta.fate = 'fighting'
-        meta.fateTickIndex = undefined
-      }
       if (snap.kind && meta.actorKind === 'unknown') meta.actorKind = snap.kind
       if (snap.is_npc !== undefined) meta.isNPC = snap.is_npc
       if (snap.is_boss !== undefined) meta.isBoss = snap.is_boss
@@ -387,12 +398,13 @@ export function buildTimeline(
 
     // --- events + damage ---
     for (const j of entry.joins ?? []) {
+      const rejoined = (lives.get(j.player_id) ?? []).some(life => life.fate !== 'fighting')
       events.push({
         tickIndex,
         tick: entry.tick,
         kind: 'join',
         color: EVENT_COLORS.join,
-        text: `${j.username || name(j.player_id)} warped into the battle`,
+        text: `${j.username || name(j.player_id)} ${rejoined ? 'rejoined' : 'warped into'} the battle`,
         actorId: j.player_id,
       })
     }
@@ -694,8 +706,8 @@ export function buildTimeline(
   // Side metadata (labels from faction tag, else lead participant).
   const summarySides = new Map((summary?.sides ?? []).map(s => [s.side_id, s]))
   const sides: SideMeta[] = sortedSideIds.map((sideId, index) => {
-    const ids = [...participants.values()]
-      .filter(p => p.sideId === sideId)
+    const ids = [...lives.values()]
+      .flatMap(ships => ships.find(p => p.sideId === sideId) ?? [])
       .sort((a, b) => a.slot - b.slot)
       .map(p => p.id)
     const info = summarySides.get(sideId)
@@ -719,6 +731,7 @@ export function buildTimeline(
   return {
     entries,
     participants,
+    lives,
     sides,
     sideIndexById,
     events,

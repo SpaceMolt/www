@@ -212,6 +212,19 @@ describe('ship facing', () => {
     for (const gap of gaps) expect(gap).toBeGreaterThan(60 / 360)
   })
 
+  it('draws the ship a pilot flew at that tick, before and after they rejoin', () => {
+    const died = entry([snap({ player_id: 'p1', side_id: 1, ship_class: 'axiom' }), snap({ player_id: 'p3', side_id: 2 })])
+    died.kills = [{ victim_id: 'p1', victim_username: 'Vex', killer_id: 'p3', killer_username: 'Ace' }]
+    const back = entry([snap({ player_id: 'p1', side_id: 1, ship_class: 'civitas' }), snap({ player_id: 'p3', side_id: 2 })])
+    const timeline = buildTimeline([died, entry([snap({ player_id: 'p3', side_id: 2 })]), back], null)
+
+    expect(sampleShips(timeline, 0, 0, true).get('p1')?.meta.shipClassId).toBe('axiom')
+    expect(sampleShips(timeline, 0.9, 0, true).get('p1')?.alive).toBe(false)
+    const rejoined = sampleShips(timeline, 2, 0, true).get('p1')
+    expect(rejoined?.meta.shipClassId).toBe('civitas')
+    expect(rejoined?.alive).toBe(true)
+  })
+
   it('removes the former owner without an explosion after an intact capture', () => {
     const captured = entry([snap({ player_id: 'target', username: 'Target', side_id: 2, ship_class: 'axiom' })])
     captured.captures = [{

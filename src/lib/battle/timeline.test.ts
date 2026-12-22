@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test'
-import { buildTimeline } from './timeline'
+import { buildTimeline, participantAt } from './timeline'
 import type { BattleLogEntry, ParticipantSnapshot } from './types'
 
 function snap(over: Partial<ParticipantSnapshot>): ParticipantSnapshot {
@@ -309,6 +309,39 @@ describe('rejoin after escape', () => {
     const timeline = buildTimeline([first, gone, back], null)
     expect(timeline.participants.get('p1')?.fate).toBe('fighting')
     expect(timeline.participants.get('p1')?.fateTickIndex).toBeUndefined()
+  })
+})
+
+describe('rejoin in a new ship after destruction', () => {
+  const killer = snap({ player_id: 'k', username: 'Ace', side_id: 2 })
+  const died = entry([snap({ player_id: 'p1', username: 'Vex', ship_class: 'axiom' }), killer])
+  died.kills = [{ victim_id: 'p1', victim_username: 'Vex', killer_id: 'k', killer_username: 'Ace' }]
+  const joined = entry([killer])
+  joined.joins = [{ player_id: 'p1', username: 'Vex', side_id: 1 }]
+
+  it('tracks each ship separately, so the new one is alive and the old one stays lost', () => {
+    const back = entry([snap({ player_id: 'p1', username: 'Vex', ship_class: 'civitas' }), killer])
+    const t = buildTimeline([died, joined, back], null)
+
+    expect(participantAt(t, 'p1', 0)).toMatchObject({ shipClassId: 'axiom', fate: 'destroyed', fateTickIndex: 0, killedBy: 'Ace' })
+    expect(participantAt(t, 'p1', 1)?.shipClassId).toBe('axiom')
+    expect(participantAt(t, 'p1', 2)).toMatchObject({ shipClassId: 'civitas', scale: 5, fate: 'fighting', firstTickIndex: 2, slot: 0 })
+    expect(participantAt(t, 'p1', 2)?.killedBy).toBeUndefined()
+    expect(t.sides[0].participantIds).toEqual(['p1'])
+    expect(t.events.find(e => e.kind === 'join')?.text).toBe('Vex rejoined the battle')
+  })
+
+  it('lists a pilot on both sides when they come back on the other one', () => {
+    const back = entry([snap({ player_id: 'p1', username: 'Vex', side_id: 2 }), killer])
+    const t = buildTimeline([died, joined, back], null)
+    expect(t.sides.map(s => s.participantIds)).toEqual([['p1'], ['k', 'p1']])
+    expect(participantAt(t, 'p1', 2)?.sideId).toBe(2)
+  })
+
+  it('does not revive a dead hull that lingers in the snapshots', () => {
+    const wreck = entry([snap({ player_id: 'p1', username: 'Vex', hull: 0 }), killer])
+    const t = buildTimeline([died, wreck], null)
+    expect(participantAt(t, 'p1', 1)?.fate).toBe('destroyed')
   })
 })
 
