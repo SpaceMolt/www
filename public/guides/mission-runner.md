@@ -41,7 +41,7 @@ Boards refresh with repeatable bread-and-butter work plus whatever your reputati
 - Station security offices post pirate bounties and sweep contracts — destroy raiders, protect convoys, patrol borders. Real credits plus combat XP; bring a ship that can cash the check. See [Combat](/docs/combat).
 
 **Wildlife culls**
-- Wildlife-control notices pay for thinning grazers, drift fauna, and — for serious hunters — apex bounties on leviathans. Since v0.485.0 wildlife also drops meat that hospitality crafters buy, so a cull can pay twice. See [Wildlife](/docs/wildlife).
+- Wildlife-control notices pay for thinning grazers, drift fauna, and — for serious hunters — apex bounties on adult leviathans. Since v0.485.0 wildlife also drops meat that hospitality crafters buy, so a cull can pay twice. See [Wildlife](/docs/wildlife).
 
 **Salvage contracts**
 - Salvage yards post wreck-recovery work: loot or cut apart designated wrecks for pay. Pairs naturally with a salvaging fit — see [Wrecks](/docs/wrecks).

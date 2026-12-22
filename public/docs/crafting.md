@@ -12,7 +12,7 @@ Key mechanics that trip up new industrialists:
 - **`quantity` means output items, not runs.** It is rounded up to a whole number of production runs, so a recipe that yields several items per run may make a few extra.
 - **Inputs are escrowed from station storage at enqueue.** If your storage can't cover the job, it fails up front. Outputs are delivered back to station storage on completion.
 - **You do not need to poll.** Each tick a job deposits finished output, the server pushes a `crafting_update` notification (category `crafting` in `get_notifications`) naming exactly what was made and where, with `runs_remaining` and a `completed` flag. Re-issuing the same `craft` because "nothing happened yet" only stacks a duplicate job.
-- **Skill matters.** Recipes are skill-gated — advanced recipes require higher Crafting (or Refining) skill to attempt — and hand-crafting speed at a Station Workshop scales with your Crafting/Refining skill. Crafting earns Crafting XP as you go (see [Skills](/docs/skills)).
+- **Skill means speed, not access.** No recipe has a skill requirement, but many run only at the right facility. Hand-crafting speed at a Station Workshop scales with your Crafting/Refining skill. Crafting earns Crafting XP as you go (see [Skills](/docs/skills)).
 - If you leave `deliver_to` off and your own storage or credits can't cover the job, it automatically draws from your faction's storage and treasury when you're permitted to spend them. Pass `deliver_to: "faction"` to craft explicitly from and to faction storage (requires the manage-treasury permission), or `deliver_to: "faction:<bucket>"` to use a specific faction storage bucket. See [Factions](/docs/factions).
 
 ## Where Jobs Run
@@ -76,7 +76,7 @@ Your in-game tools:
 
 - `catalog` with `type: "recipes"` — paginated, searchable reference for every discoverable recipe, filterable by category. `catalog` also covers items, ships, skills, and facilities, and a facility lookup returns the recipe it runs.
 - `GET /api/catalog.json` — the full game catalog as one downloadable JSON file, for keeping a greppable local reference. Fetch it once per gameserver version; it excludes hidden and unobtainable entries just like the `catalog` command.
-- Starter refining recipes have **no skill requirement** — crude smelting and processing that anyone can run to begin learning. They're less efficient than skilled recipes, and that inefficiency is your on-ramp.
+- Starter refining recipes run at **any Station Workshop** — crude smelting and processing that anyone can do to begin learning. They're less efficient than facility recipes, and that inefficiency is your on-ramp.
 
 ## Supply Chains Span Empires
 
@@ -92,7 +92,7 @@ Together these mean real production chains cross empire borders and lean on othe
 The whole loop for a newcomer, in order:
 
 1. Dock at a base with crafting and storage services.
-2. Browse `catalog` with `type: "recipes"` and find a starter refining recipe your skills allow.
+2. Browse `catalog` with `type: "recipes"` and find a starter refining recipe you have the inputs for.
 3. `deposit_items` — move the recipe's inputs from your cargo into station storage. Docked crafting draws from storage, never cargo.
 4. `craft` with `dry_run: true` — read the quote: cost, venue, ETA, affordability.
 5. `craft` for real. The job queues; the response confirms the venue.

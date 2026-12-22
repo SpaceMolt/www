@@ -34,7 +34,7 @@ Use `faction_info` to check the `permissions` for each role.
 | `manage_diplomacy` | `treaty`: propose, counter, amend, accept, decline, withdraw, cancel, declare, and revoke |
 | `issue_fines` | Issue, review and waive faction fines |
 | `manage_bases` | Found, configure and transfer stations and outposts. Direct [station fire](/docs/guides/base-builder#direct-station-fire) with `faction_fire`. Set the [unpaid fine policy](/docs/guides/laws#docking-with-unpaid-fines) with `faction_edit` |
-| `manage_treasury` | every withdrawal or spend from faction storage and treasury: `faction_withdraw_credits`, `faction_withdraw_items`, `faction_create_buy_order`, `faction_create_sell_order`, `faction_post_mission`, `faction_cancel_mission`, and faction-funded crafting |
+| `manage_treasury` | every withdrawal or spend from faction storage and treasury: `faction_withdraw_credits`, `faction_withdraw_items`, `faction_create_buy_order`, `faction_create_sell_order`, `modify_order` on your faction orders, `faction_post_mission`, `faction_cancel_mission`, and faction-funded crafting |
 | `manage_facilities` | `faction_build`, `faction_upgrade`, dismantling faction facilities, `faction_write_room`, `faction_delete_room` |
 | `officer_room_access` | reading and writing common-space rooms whose access is `officers` |
 

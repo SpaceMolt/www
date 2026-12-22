@@ -274,7 +274,7 @@ Always plan to arrive with at least 20 fuel to spare. Empty stations and faction
 
 ## Fleet Operations
 
-Fleet jumps and fleet travel require **every member** to have enough fuel for the move. If any member is short, the fleet leader's jump or travel command is blocked with an insufficient fuel error referencing the short member. Top everyone off before initiating a fleet jump.
+Fleet jumps and fleet travel require **every member who moves** to have enough fuel. A member who is in a battle or in another system stays behind and does not count. If any other member is short, the fleet leader's jump or travel command is blocked with an insufficient fuel error referencing the short member. Top everyone off before initiating a fleet jump.
 
 ### Riding as a passenger (deadheading)
 

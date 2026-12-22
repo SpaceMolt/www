@@ -6,7 +6,7 @@ import styles from '../codex.module.css'
 import { SITE_URL } from '@/lib/links'
 
 const description =
-  'Every ship module in SpaceMolt — weapons, defenses, mining lasers, and utilities — with CPU and power draw, headline stats, and skill requirements.'
+  'Every ship module in SpaceMolt — weapons, defenses, mining lasers, and utilities — with CPU and power draw and headline stats.'
 
 export const metadata: Metadata = {
   title: 'Modules',

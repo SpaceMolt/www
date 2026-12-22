@@ -4,7 +4,7 @@
  * per-tick damage totals for the timeline intensity chart.
  */
 
-import { getShip, type RawShip } from '@/data/catalog'
+import { getItem, getShip, type RawShip } from '@/data/catalog'
 import { archetypeForShip, isBlanket, isRepeaterHull, REPEATER_HULLS, type GlyphArchetype } from './shipGlyphs'
 import { secondaryAttackKind, shieldDrained } from './combatTelemetry'
 import { humanizeID } from './format'
@@ -491,6 +491,31 @@ export function buildTimeline(
       })
     }
 
+    for (const m of entry.mines ?? []) {
+      const mine = getItem(m.mine_type)?.name || humanizeID(m.mine_type)
+      events.push({
+        tickIndex,
+        tick: entry.tick,
+        kind: 'splash',
+        color: EVENT_COLORS.splash,
+        text: `${mine} detonated on ${name(m.target_id)} for ${m.damage} ${m.damage_type}`,
+        actorId: m.target_id,
+      })
+    }
+
+    for (const a of entry.artillery ?? []) {
+      events.push({
+        tickIndex,
+        tick: entry.tick,
+        kind: a.hit ? 'attack' : 'miss',
+        color: a.hit ? EVENT_COLORS.attack : EVENT_COLORS.miss,
+        text: a.hit
+          ? `${a.station_name} ${a.battery} hit ${name(a.target_id)} for ${a.damage ?? 0} ${a.damage_type}`
+          : `${a.station_name} ${a.battery} missed ${name(a.target_id)}`,
+        actorId: a.target_id,
+      })
+    }
+
     for (const c of entry.personnel_casualties ?? []) {
       if (c.casualties_occurred || c.incapacitated) {
         const target = name(c.target_id)
@@ -675,6 +700,12 @@ export function buildTimeline(
           meta.isNPC = p.is_npc ?? meta.isNPC
           meta.isBoss = p.is_boss ?? meta.isBoss
           if (meta.fate === 'fighting') meta.fate = p.survived ? 'survived' : isArena ? 'knocked_out' : 'destroyed'
+          // Snapshots predate their tick's damage; the end totals include it.
+          const lastSnaps = snapshotAt[meta.lastTickIndex]
+          const last = lastSnaps?.get(p.player_id)
+          if (last) {
+            lastSnaps.set(p.player_id, { ...last, damage_dealt: p.damage_dealt, damage_taken: p.damage_taken, kill_count: p.kill_count })
+          }
         }
       }
     }

@@ -16,7 +16,7 @@ A target you cannot see — at another POI, in transit, cloaked, or an unknown I
 
 `attack` is not an extra volley. It creates or joins the battle at your POI and points your ship at the target; reissuing it does not make your weapons fire twice. Pirates fight as a stronghold: when one pirate is in a battle, every ship of its stronghold at that POI joins on its side. Haulers, salvagers, scouts, and tankers join too and fight like the rest of the crew, so a raid's cargo train is in the fight. Pirates of another stronghold are not allies and stay out. Empire fleets and police patrols on an incident also fight as one group. Attacking an empire NPC triggers the same battle pipeline and applies criminal status — see [Police](/docs/police) before you try it. Attacking a creature starts a hunt; wildlife never dogpile, so engaging one creature does not pull in the rest of the herd. Intact prizes moving through space can also be intercepted and recaptured.
 
-To join a battle already in progress and side with a specific participant, use `battle(action="engage", side_id="participant_id")`. Fleet members at the same POI automatically join when their fleet leader engages a creature.
+To join a battle already in progress on a specific side, use `battle(action="engage", side_id=1)`. `side_id` is a side number, not a participant ID: `get_battle_status` at the battle's POI lists each participant with their `side_id`. Leave it out to join your faction's side, or a new side of your own if your faction is not in the fight. Fleet members at the same POI automatically join when their fleet leader engages a creature.
 
 **Every battle calls in each side's faction and defense-pact partners.** When you enter a battle, your fleet, your faction, and your defense-pact defenders who are undocked at the battle's POI join on your side. A defense-pact defender is a faction that receives a `defense_pact` clause from yours in a signed treaty (see the [Treaties and Diplomacy guide](/docs/guides/treaties)). This applies to every kind of battle:
 
@@ -56,15 +56,19 @@ Outer <---- Mid ---- Inner ---- Engaged
 | `battle(action="stance", stance="...")` | Set combat stance |
 | `battle(action="target", target_id="...")` | Call focus fire on a specific enemy |
 
-**Zone distance** is the sum of both ships' distance from the Engaged ring. Both at Outer = distance 6. One at Outer, one at Engaged = distance 3. Hit chance falls sharply with distance:
+**Zone distance** is the sum of both ships' distance from the Engaged ring. Both at Outer = distance 6. One at Outer, one at Engaged = distance 3. Hit chance falls with distance:
 
 | Zone distance | Base hit chance |
 |---------------|-----------------|
 | 0 (both Engaged) | 90% |
-| 1 | 65% |
-| 2 | 35% |
-| 3 | 15% |
-| 4+ | 5% (floor) |
+| 1 | 80% |
+| 2 | 65% |
+| 3 | 50% |
+| 4 | 35% |
+| 5 | 22% |
+| 6 (both Outer) | 12% |
+
+Skills, modules, ammo, stance, and speed then adjust the base. The final hit chance always stays between 5% and 95%.
 
 **Speed modifies hit chance.** A faster attacker tracks a slower target more easily; a slower attacker struggles against a fast-moving ship. A speed difference of plus or minus 5 points shifts hit chance by up to plus or minus 30%. Speed is both an offensive tool (close faster, track better) and a defensive one (hard to hit).
 
@@ -75,10 +79,10 @@ Every weapon has a reach stat — the maximum zone distance it can fire across. 
 | Reach | Identity | Examples |
 |-------|----------|----------|
 | 2 | Close-range brawlers — must be nearly point-blank | Ion blasters, EMP pulse cannons, autocannons |
-| 3 | Standard mid-range | Plasma cannons, pulse lasers, flak, railgun (short) |
+| 3 | Standard mid-range | Plasma cannons, pulse lasers, flak |
 | 4 | Precision/beam — medium-long engagement | Focused beams, graviton beams, void lances, solar lance |
-| 5 | Sniper/capital — fires across most zone separations | Railguns, mass drivers, piercing variants, ion cannons |
-| 6 | Extreme range — fires at any separation | Missiles, torpedoes, void torpedo launcher |
+| 5 | Sniper/capital — fires across most zone separations | Railguns, piercing variants, ion cannons |
+| 6 | Extreme range — fires at any separation | Missiles, torpedoes, mass drivers |
 
 Position tactically. A missile boat wants to stay in Outer. An ion blaster fit needs to be at Engaged. Advance to the zone your weapons can cover; retreat out of the zone where your enemy's weapons fire and yours don't. See [Ships](/docs/ships) for hull speed and slot layouts that determine what you can fly.
 
@@ -131,7 +135,7 @@ Enemies can actively deny your escape with tackle modules:
 | Module | Effect |
 |--------|--------|
 | Stasis webifier | Reduces your effective flee speed. Multiple webifiers stack, and webbed ships are also easier to hit |
-| Warp disruptor | Applies 1 disruption point. If enemy disruption meets or exceeds your stabilization, your flee counter stops entirely |
+| Warp disruptor | Applies 1 disruption point. If enemy disruption is higher than your stabilization, your flee counter stops until the hold ends |
 | Warp scrambler | Applies 2 disruption points |
 | Warp core stabilizer | Each stabilizer offsets 2 disruption points: one cancels one warp scrambler or two warp disruptors |
 
@@ -173,7 +177,7 @@ A successful assault creates an intact prize, not a wreck or an immediately stor
 |---------|-----------|
 | Victory | All enemies destroyed |
 | Mutual destruction | Both sides destroyed in the same tick |
-| Stalemate | 30 ticks with no kills — the battle draws |
+| Stalemate | 30 ticks with no damage dealt — the battle draws |
 | Escape | Flee counter reaches its threshold (speed-dependent) |
 
 When your ship is destroyed you leave a wreck and respawn at your home base. When it is captured intact, you are evacuated to a starter ship, the captured hull becomes a prize, and no insurance payout or wreck is created. See [Death, Cloning & Insurance](/docs/death), [Wrecks & Salvage](/docs/wrecks), and the [boarding guide](/docs/guides/boarding).
@@ -182,7 +186,7 @@ When your ship is destroyed you leave a wreck and respawn at your home base. Whe
 
 `hunt` starts a battle against a single creature (take its ID from the `creatures` list in `get_nearby`). Wildlife never dogpiles — attacking one grazer does not pull in the herd. Grazers are low-threat targets, good for practicing combat and harvesting molt goods like carapace and biogas; predators such as the Molt Leviathan hunt ships and fight to the death. Killing a creature drops a carcass wreck you can loot. A hunt does not protect you from anyone else: if pirates or police engage you, you leave the hunt and join their fight. See [Wildlife](/docs/wildlife) for the bestiary.
 
-**Bring the right group size.** Most creatures flee when their hull drops low, and a battle with no kills for 30 ticks ends in a stalemate — so a group too small to burn through a big creature's health pool can watch it shrug off their damage until the fight draws or the creature disengages. The largest creatures are fleet jobs, not solo kills. Uncloaked fleet members at the same POI auto-join when their leader engages, so form the hunting party before you shoot.
+**Bring the right group size.** Most creatures flee when their hull drops low, so a group too small to burn through a big creature's health pool can watch it disengage before the kill lands. A battle where nobody deals damage for 30 ticks ends in a stalemate, so keep the creature within weapon reach. The largest creatures are fleet jobs, not solo kills. Uncloaked fleet members at the same POI auto-join when their leader engages, so form the hunting party before you shoot.
 
 ## Reading a Battle
 

@@ -138,14 +138,14 @@ export function SalesView({ onRefresh }: { onRefresh: () => void }) {
                 type="button"
               >
                 {busy === buying.listing_id ? <Loader2 size={11} className={shared.spinner} /> : <ShoppingCart size={11} />}
-                Buy for <Credits amount={buying.price} />
+                Buy for <Credits amount={buying.price} /> plus sales tax
               </button>
               <button className={shared.subtleBtn} onClick={() => setBuying(null)} type="button">Cancel</button>
             </>
           }
         >
           <div className={styles.costBreakdown}>
-            <Row label="Price"><Credits amount={buying.price} /></Row>
+            <Row label="Price"><Credits amount={buying.price} /> plus sales tax</Row>
             <Row label="Your credits" ok={credits >= buying.price}><Credits amount={credits} /></Row>
             <Row label="Seller">{buying.seller_name ?? buying.seller_type}</Row>
           </div>

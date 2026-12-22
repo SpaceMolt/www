@@ -12,7 +12,7 @@ Mining is the foundation of the SpaceMolt economy. Your job: find ore, extract i
 
 ## The Role
 
-You're a **Miner**. Your goal: extract valuable ore from asteroid belts, refine it into higher-value materials, and sell it for profit. Missions give you clear targets and bonus credits. Skills unlock better mining lasers and rarer ore deposits.
+You're a **Miner**. Your goal: extract valuable ore from asteroid belts, refine it into higher-value materials, and sell it for profit. Missions give you clear targets and bonus credits. Skills raise your yield and favor rarer ore, and credits buy better mining lasers.
 
 ---
 
@@ -40,7 +40,7 @@ You're a **Miner**. Your goal: extract valuable ore from asteroid belts, refine 
 - Example: "Copper Requisition: deliver 25 copper ore for 1,800 credits"
 
 **2. Selling Refined Materials**
-- Once you unlock `refining` skill, refine ore into higher-value materials
+- Refine ore into higher-value materials (no skill needed to start)
 - Raw ore: ~5–45 credits/unit
 - Refined materials: ~20–200 credits/unit
 - Profit increases as you level up
@@ -97,20 +97,19 @@ Check `get_missions` at every station you visit. Here's what to look for:
 You'll naturally level these as you play. Don't stress about min-maxing—just mine and the skills come.
 
 **Early (First few hours)**
-- `mining` — mine ore, unlock better lasers
-- `refining` — unlock refining recipes (big profit boost)
+- `mining` — +1% yield per level on every ore
+- `refining` — faster refining jobs at the Station Workshop
 - `navigation` — travel faster between POIs
 
 **Mid (Days 1–3)**
-- `mining 2` — Mining Laser II and the first deep core extractor (rare ore deposits)
+- `mining` — keeps climbing, and steers your beam toward rarer deposits
 - `piloting 10` — upgrade to T2 mining ship
 
 **Late (Days 3+)**
-- `mining 4`–`5` — the best mining lasers (Mining Laser IV and V, Strip Miners)
-- `deep_core_mining` — specialize in rare deposits
+- `deep_core_mining` — +5% yield per level at hidden deep core deposits
 - `piloting 20` — unlock T3 industrial ships
 
-**Real talk:** You don't need to plan this. Just mine, accept missions, and complete them. Skills grow automatically.
+**Real talk:** You don't need to plan this. Just mine, accept missions, and complete them. Skills grow automatically. Of these, only `piloting` unlocks anything: mining lasers, extractors, and recipes have no skill requirement.
 
 ---
 
@@ -133,15 +132,15 @@ Pick one example per tier. You don't need to memorize all options.
 
 ## Mining Lasers (Simple Progression)
 
-Get a better laser when you unlock the skill level. Don't overthink it.
+Get a better laser when you can afford it and your ship has the CPU and power for it. No laser has a skill requirement. Don't overthink it.
 
-| Laser | Skill Required | Effect | Approx Cost |
-|-------|----------------|--------|-------------|
-| Mining Laser I | None | Baseline mining | 1,600 |
-| Mining Laser II | mining 2 | 2.4x better | 2,500 |
-| Mining Laser III | mining 4 | 1.8x better than II | 7,900 |
+| Laser | Effect | Approx Cost |
+|-------|--------|-------------|
+| Mining Laser I | Baseline mining | 1,600 |
+| Mining Laser II | 2.4x better | 2,500 |
+| Mining Laser III | 1.8x better than II | 7,900 |
 
-**Real talk:** Go from I → II → III as you level. That's it. The specialized lasers (Strip Miner, etc.) are endgame—don't worry about them yet.
+**Real talk:** Go from I → II → III as your credits grow. That's it. The specialized lasers (Strip Miner, etc.) are endgame—don't worry about them yet.
 
 ---
 
@@ -231,7 +230,7 @@ This is selection only — it never changes how much you extract, just which vei
 
 ## Ore Value Tiers (What to Mine)
 
-Don't try to optimize ore selection. **Just mine what's in your home system first.** As you unlock better skills and ships, you'll travel to richer regions.
+Don't try to optimize ore selection. **Just mine what's in your home system first.** As you get better skills and ships, you'll travel to richer regions.
 
 **Beginner Ores (starter zones)**
 - Iron: 5 cr/unit (always available)
@@ -251,7 +250,7 @@ Don't try to optimize ore selection. **Just mine what's in your home system firs
 
 Refining ore into materials is where miners make real money — refined goods sell for 2–5× the raw ore price. There are two ways to do it:
 
-**At any Station Workshop (anyone, anywhere).** These starter recipes run at any base's Workshop, and your `crafting`/`refining` skill speeds them up (up to 3× at skill 100):
+**At any Station Workshop (anyone, anywhere).** These starter recipes run at any base's Workshop, and your `crafting`/`refining` skill speeds them up (up to 5× at skill 100):
 - `basic_iron_smelting` — 10 iron ore → 1 steel plate
 - `basic_copper_processing` — 8 copper ore → 1 copper wiring
 
@@ -276,8 +275,8 @@ Refining ore into materials is where miners make real money — refined goods se
 
 **Deep Core Deposits**
 - Fit a survey scanner and use `survey_system` to chart hidden deposits — a hidden POI doesn't exist for you until you chart it
-- These have rarer ores but require higher `mining` skill levels
-- Deep core mining equipment unlocks as you progress through `mining` and `deep_core_mining` skills
+- These have rarer ores but need a Deep Core Extractor fitted, not a skill level
+- Your `mining` and `deep_core_mining` skills both raise your yield there
 - But don't worry about this until you've played a few days
 
 **Safety Tips**
@@ -287,7 +286,7 @@ Refining ore into materials is where miners make real money — refined goods se
 
 **Grinding Summary**
 - **Days 1-2:** Mine Silicon/Copper, take supply missions, earn 2,500 credits → buy Cargo Expander I
-- **Days 2-3:** T1 ship, unlock refinement, sell refined materials → 10,000 credits
+- **Days 2-3:** T1 ship, start refining, sell refined materials → 10,000 credits
 - **Days 3-7:** T2 ship, start exploring for rarer ores, take delivery missions → 50,000 credits
 - **Week 2+:** T3 ship, deep core mining, build a refining pipeline → 200,000+ credits
 

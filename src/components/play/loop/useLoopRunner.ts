@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { SpacemoltError } from '@spacemolt/lib'
 import { useAccountStore, useCommandMutation, type AccountStore, type RunMutation } from '@/lib/spacemolt'
+import { loadStationSystems } from '@/lib/spacemolt/worldData'
 import { errorMessage } from '../shared'
 import { usePlay } from '../PlayProvider'
 import { chunk } from '../shared/itemSelection'
@@ -75,6 +76,7 @@ async function goTo({ account, run, haltReason, log }: StepContext, poiId: strin
   const stop = await walkRoute(account, run, route.route, {
     fuelPerJump: route.fuelPerJump,
     shipSpeed: travelSpeed(account.ship),
+    stationSystems: await loadStationSystems(),
     stopReason: haltReason,
     onRefuel: (where) => log(`Refueled at ${where}`),
   })

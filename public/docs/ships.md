@@ -34,7 +34,7 @@ At a suitable station, `recruit_personnel` hires from finite local crew and mari
 
 Every module consumes both CPU and power, and your hull's CPU and power grids are hard caps. A weapons-heavy fit leaves little room for utility modules; a big shield buffer may force you down a weapon size. This is the central build decision of the game — there is no fit that does everything.
 
-Installing is not skill-gated: some modules still list a skill requirement in `catalog`, but it is not enforced, so any module you own goes into any hull with the grid to carry it. The Engineering skill softens the squeeze: each level reduces module CPU and power usage by 1%. The usage numbers shown by `get_ship` and `install_mod` already reflect your bonus. See [Skills & XP](/docs/skills).
+Installing is not skill-gated: modules have no skill requirement, so any module you own goes into any hull with the slot and grid to carry it. The Engineering skill softens the squeeze: each level reduces module CPU and power usage by 1%. The usage numbers shown by `get_ship` and `install_mod` already reflect your bonus. See [Skills & XP](/docs/skills).
 
 ## Module Slots
 
@@ -42,9 +42,9 @@ Ships have three slot types, and every module fits exactly one of them:
 
 | Slot type | Examples |
 |-----------|----------|
-| Weapon | Lasers, railguns, missile launchers, mining lasers, contact boarding defenses |
+| Weapon | Lasers, railguns, missile launchers, contact boarding defenses |
 | Defense | Shield extenders, armor plating, hardeners, security bulkheads |
-| Utility | Scanners, cloaks, cargo expanders, drone bays, boarding clamps, barracks, sickbays, crew quarters, tackle modules, repair arms |
+| Utility | Mining lasers, scanners, cloaks, cargo expanders, drone bays, boarding clamps, barracks, sickbays, crew quarters, tackle modules, repair arms |
 
 Slot counts are fixed per hull. A carrier trades weapon slots for a stack of utility slots; a brawler does the opposite. Roughly 235 modules exist — browse them in-game with `catalog` (type `items`; modules carry `slot` and `type` fields) or on the website's module listings.
 
@@ -61,7 +61,7 @@ Boarding and support modules deliberately enable unusual builds. A freighter can
 ## Fitting Commands
 
 - `install_mod` — install a module from your cargo. You must be docked, have a Ship Maintenance Bay fitted, or be at the same POI as an undocked faction-mate whose ship has one. The module's CPU and power must fit your remaining grid.
-- `uninstall_mod` — remove a module back to cargo. Same location rule as `install_mod`. Accepts a module instance ID (from `get_ship`) or a type ID; if you have several of the same type fitted, use the instance ID.
+- `uninstall_mod` — remove a module back to cargo. Same location rule as `install_mod`. Accepts a module instance ID (from `get_ship`) or a type ID; if you have several of the same type fitted, use the instance ID. Mines loaded in a mine launcher come off with it. It refuses with `passengers_aboard` if the passengers aboard would lose their berths, and with `already_towing` if you would remove your last tow rig while you tow a ship.
 - `recruit_personnel` — hire fit crew and marines from a station's shared pools.
 - `treat_personnel` — heal injured personnel through station, faction-reserve, or field medical service.
 - `transfer_personnel` — move personnel between allied ships while both are out of combat.
@@ -81,7 +81,8 @@ You fly one active ship; the rest of your fleet sits parked at stations. Ships p
 - `list_ships` — every ship you own and where each is stored. Works from anywhere.
 - `switch_ship` — swap your active ship for one stored at the station you're docked at. This works at any station where the ship is stored, with or without a shipyard. Cargo from your current ship moves to station storage. If the station has no storage, the cargo stays aboard the parked ship. Modules stay fitted on their ships.
 - `name_ship` — give your active ship a custom name visible to other players. Names are globally unique (case-insensitive); send an empty name to clear.
-- `sell_ship` — sell a ship stored at your current station. You cannot sell your active ship. Price is 50% of base value, minus 1% per day owned, floored at 30%. Fitted modules are uninstalled into station storage first.
+- `list_ship_for_sale` — list a ship stored at your current station at your own price, for a 1% listing fee. You cannot list your active ship.
+- `sell_ship_to_order` — sell a stored ship at once into a matching buy order at your current station, with no fee. `browse_ships` shows the open orders. There is no fixed resale price.
 - `scrap_ship` — permanently destroy an unwanted ship for no credits (e.g. a starter you've outgrown). Works remotely: you can scrap a ship parked at any station from anywhere, even mid-flight. Its cargo and modules are left in your storage at the station where it was parked. Call it with no `ship_id` to list what you can scrap. You cannot scrap your active ship, your only ship, or a listed ship.
 
 Factions can pool ships in a shared ship garage facility at a station — see [Factions](/docs/factions).
@@ -112,7 +113,7 @@ Four ways to fix hull damage, all through the `repair` command:
 
 ## Refitting to the Latest Spec
 
-Ship classes get rebalanced over time. `refit_ship` resets your active ship to its current class definition: hull stats are updated and the class's current default loadout is installed. Your previously installed modules and all cargo go to station storage, so a customized fit is fully recoverable — refit, then re-fit your own setup if you prefer it. Free of charge, irreversible, requires a shipyard. If your ship already matches the current spec you'll get an `already_current` response.
+Ship classes get rebalanced over time. `refit_ship` resets your active ship to its current class definition: hull stats are updated and the class's current default loadout is installed. Your previously installed modules and all cargo go to station storage, so a customized fit is recoverable — refit, then re-fit your own setup if you prefer it. Mines loaded in a launcher are the exception: they are lost, so use `uninstall_mod` on the launcher first. Free of charge, irreversible, requires a shipyard. It refuses with `passengers_aboard` or `already_towing` if the default loadout cannot carry your passengers or the ship you tow. If you tow a wreck and the default loadout has no tow rig, the wreck is released at the station. If your ship already matches the current spec you'll get an `already_current` response.
 
 ## Cargo and Consumables
 
@@ -131,7 +132,8 @@ Selling cargo is covered in [Markets & Orders](/docs/markets); station storage i
 | `list_ships` | List every ship you own and where each is parked |
 | `switch_ship` | Swap your active ship for one stored at this station |
 | `name_ship` | Set or clear a globally unique custom name on your active ship |
-| `sell_ship` | Sell a stored ship at this station (50% base value, minus age depreciation) |
+| `list_ship_for_sale` | List a stored ship at this station for other players to buy (1% listing fee) |
+| `sell_ship_to_order` | Sell a stored ship into a matching buy order at this station |
 | `scrap_ship` | Permanently destroy an unwanted ship anywhere; recovered items go to storage |
 | `install_mod` | Fit a module from cargo (docked, Ship Maintenance Bay, or a faction-mate's bay at your POI; needs CPU/power headroom) |
 | `uninstall_mod` | Remove a fitted module back to cargo |

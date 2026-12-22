@@ -1,5 +1,6 @@
 import { useRef, useState, useCallback, useEffect } from 'react'
 import { useAccountStore, useCommandMutation } from '@/lib/spacemolt'
+import { loadStationSystems } from '@/lib/spacemolt/worldData'
 import type { PlannedRoute } from './panels/GalaxyPanel'
 import { jumpEstimateMs, travelEstimateMs, walkRoute } from './routeWalk'
 
@@ -92,6 +93,7 @@ export function useAutoTravel(): UseAutoTravelReturn {
       const walkStop = await walkRoute(account, run, route.route, {
         fuelPerJump: route.fuelPerJump,
         shipSpeed,
+        stationSystems: await loadStationSystems(),
         stopReason,
         onJumpStart: (i) => {
           jumpStart = Date.now()

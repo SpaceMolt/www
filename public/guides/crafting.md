@@ -36,17 +36,17 @@ This works like a market listing: the resources leave your storage immediately b
 
 | Venue | What it is | Speed | Cost |
 |-------|-----------|-------|------|
-| **Station Workshop** | The built-in hand-craft bench at any station with crafting service | Slow; scales with your skill (×1 → ×3) | Free — just your materials |
+| **Station Workshop** | The built-in hand-craft bench at any station with crafting service | Slow; scales with your skill (×1 → ×5) | Free — just your materials |
 | **Your own facility** | A production facility you (or your faction) built | Fast; ×3 per tier | Labor + rent you already pay |
 | **Public rental** | Another player's facility opened to the public | Fast; the owner's tier | Labor + per-run rental fee |
 
-The Station Workshop is the **broke-player / low-volume fallback.** It's always available but slow, and your crafting/refining skill is the *only* thing that speeds it up (from ×1 at skill 0 to ×3 at skill 100). For any serious volume — even basics like steel plate or fuel cells — you'll want to own a facility or rent one.
+The Station Workshop is the **broke-player / low-volume fallback.** It's always available but slow, and your crafting/refining skill is the *only* thing that speeds it up (from ×1 at skill 0 to ×5 at skill 100). For any serious volume — even basics like steel plate or fuel cells — you'll want to own a facility or rent one.
 
 ### Throughput and tiers
 
 Every recipe has a base **crafting time** proportional to the value of what it produces (more valuable output = longer to make). A venue's **speed factor** divides that time:
 
-- **Station Workshop:** speed `1 + 2 × (skill/100)` — so ×1 to ×3 depending on your crafting/refining skill
+- **Station Workshop:** speed `1 + 4 × (skill/100)` — so ×1 to ×5 depending on your crafting/refining skill
 - **Facility tier 1 / 2 / 3 / 4:** speed **×1 / ×3 / ×9 / ×27** (facility speed does *not* use skill)
 
 So a tier-4 facility runs 27× faster than a tier-1 of the same chain. That's the whole point of upgrading: a warp core that takes ten minutes per unit at tier 1 takes about twenty seconds at tier 4.

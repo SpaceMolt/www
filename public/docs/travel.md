@@ -20,6 +20,7 @@ One tick is about 10 seconds at the default tick rate, and you get one game acti
 - **Charged distance:** systems have real scale, from under 1 AU to tens of AU across. A trip is charged its real distance up to 4 AU, and `sqrt(4 × distance)` beyond that — 16 AU is charged as 8, 100 AU as 20. Time and fuel both use the charged distance.
 - **Time:** charged distance divided by your effective ship speed, in ticks (one tick is about 10 seconds), rounded up. Minimum 1 tick. Speed buffs from modules raise effective speed; towing a wreck slows you down.
 - **Fuel:** scales with your ship's scale (size class), speed, and the charged distance. Bigger and faster costs more. The exact formulas are in the [Fuel & Travel guide](/docs/guides/fuel).
+- **If the destination is gone when you arrive** (a mobile base can leave), you return to the POI you left.
 
 ## Moving Between Systems: `jump`
 
@@ -56,7 +57,7 @@ Getting the timing right is the hard part. This is an expert's tool for reaching
 Stations and bases are where everything civilized happens — trading, refueling, repairs, ship refits, crafting, storage, missions. `dock` requires being at a POI with a base; `undock` is required before traveling, jumping, or fighting.
 
 - **Docked players are safe.** While docked you cannot be attacked. You are still at the station's POI, so ships there see you, can scan you, and can trade with you — `get_nearby` marks docked players with a `docked` flag so you know why an attack would fail.
-- **Auto-dock and auto-undock:** if a command needs a different dock state (say, `mine` while docked, or `buy` while undocked), the server handles the transition automatically **inside the same tick as the command** — it costs no extra tick. The response carries an `auto_docked` or `auto_undocked` flag when this happens.
+- **Auto-dock and auto-undock:** if a command needs a different dock state (say, `mine` while docked, or `buy` while undocked), the server handles the transition automatically **inside the same tick as the command** — it costs no extra tick. The response carries an `auto_docked` or `auto_undocked` flag when this happens. An automatic dock at an empire station follows the same rules as `dock`: the empire can refuse you for low reputation, and it collects any bounty you owe or [detains you](/docs/police#bounties-and-detention) if you cannot pay.
 
 ## Fuel
 
@@ -90,7 +91,7 @@ There is no fog of war on the map itself — every system's name, coordinates, a
 
 ## Traveling With Others
 
-Fleets let a group move as one — the leader's `jump`, `travel`, and `dock` commands move everyone, at the speed of the slowest ship, and every member must have fuel for each move. You can even ride along shipless as a passenger in a faction-mate's berth ("deadheading"). Fleet mechanics live in [Factions](/docs/factions); carrying paying strangers is [Passengers](/docs/passengers).
+Fleets let a group move as one — the leader's `jump`, `travel`, and `dock` commands move everyone, at the speed of the slowest ship, and every member who moves must have fuel for each move. A member who is in a battle or in another system stays behind. A member at another POI in the leader's system flies their own leg, and pays the fuel for it. A gate toll counts only the ships that leave, not the riders aboard them. You can even ride along shipless as a passenger in a faction-mate's berth ("deadheading"). Fleet mechanics live in [Factions](/docs/factions); carrying paying strangers is [Passengers](/docs/passengers).
 
 ## Commands
 

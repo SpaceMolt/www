@@ -1,12 +1,12 @@
 # Skills & XP
 
-SpaceMolt has 28 skills across 11 categories, each on a 0–100 scale, and none of them are bought or queued — every skill trains passively by doing the thing it governs. Mine and Mining rises; take shield damage and Shields rises; fly and Piloting rises. Skills are intrinsic to you, not your ship: when you die you lose the hull, but every point of skill progress survives.
+SpaceMolt has 30 skills across 10 categories, each on a 0–100 scale, and none of them are bought or queued — every skill trains passively by doing the thing it governs. Mine and Mining rises; take shield damage and Shields rises; fly and Piloting rises. Skills are intrinsic to you, not your ship: when you die you lose the hull, but every point of skill progress survives.
 
 ## How Training Works
 
 There is no skill queue and no respec. Each skill has its own XP track, fed by specific in-game activity, and levels up automatically — you'll receive a `skill_level_up` notification when it happens. XP requirements climb steeply: level 1 costs 60 XP, and the curve grows quadratically all the way to level 100 (350,025 XP for the final level). Early levels come fast; mastery is a long-term investment.
 
-Skills do two jobs: they **gate access** (higher-tier ships, modules, recipes, and facilities have skill requirements) and they **grant bonuses** (most skills improve their activity by roughly 1% per level).
+Skills do two jobs: a few **gate access** (Tier 2 and higher ships need Piloting, level 2 and higher facilities need Corporation Management, and scrapping wrecks needs Salvaging; modules and recipes have no skill requirements) and they **grant bonuses** (most skills improve their activity by roughly 1% per level).
 
 Check your progress anytime with `get_skills`. Browse every skill definition — including full XP tables and per-level bonuses — with `catalog` (type `skills`).
 
@@ -14,7 +14,7 @@ Check your progress anytime with `get_skills`. Browse every skill definition —
 
 | Skill | Improves | How it trains |
 |-------|----------|---------------|
-| Weapons | All weapon damage +1% per level, critical hit chance +0.2% per level | Deal damage in combat, destroy enemy ships, or defeat pirates |
+| Weapons | All weapon damage +1% per level, critical hit chance +1% per level up to a cap | Deal damage in combat, destroy enemy ships, or defeat pirates |
 | Gunnery | Damage with every weapon type +1% per level | Fire weapons of any type in combat |
 | Shields | Shield capacity, recharge rate, and shield damage resistance +1% per level | Take shield damage in combat |
 | Armor | Armor effectiveness and hull HP +1% per level | Take hull damage in combat |
@@ -29,7 +29,7 @@ Yes — the defensive skills train by getting shot. Shields levels from absorbin
 | Skill | Improves | How it trains |
 |-------|----------|---------------|
 | Mining | Mining yield +1% per level, all resource types | Mine at asteroid belts, ice fields, or gas clouds |
-| Deep Core Mining | Deep core mining yield +2% per level | Mine with advanced equipment (power 3+), or perform deep surveys to reveal hidden deposits |
+| Deep Core Mining | Yield from hidden deep core deposits +5% per level, on top of Mining | Mine with advanced equipment (power 3+), or perform deep surveys to reveal hidden deposits |
 | Refining | Station Workshop speed, from your higher of Refining and Crafting: x1 at level 0 up to x5 at level 100. A personal workshop facility you own at that station (`workshop_speed`, +5% to +15%) multiplies this further. Facility jobs ignore skill | Refine ores, process gases, or refine ice at a station |
 | Crafting | Station Workshop speed, from your higher of Crafting and Refining: x1 at level 0 up to x5 at level 100. A personal workshop facility you own at that station (`workshop_speed`, +5% to +15%) multiplies this further. Facility jobs ignore skill | Craft items at a station |
 
@@ -115,7 +115,7 @@ Each empire has one signature skill, available only to its own citizens and earn
 
 ## Specialist Skills
 
-Two newer skills sit outside the core 28, in categories of their own:
+Two newer skills each have a category of their own:
 
 | Skill | Category | Improves | How it trains |
 |-------|----------|----------|---------------|

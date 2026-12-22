@@ -78,7 +78,7 @@ To pay your [fixer debt](/docs/missions#fixer-debt), send credits to `fixer:tab`
 | Personal station storage | Kept — every station, untouched |
 | Other owned ships (parked) | Kept |
 | Active ship hull | Lost |
-| Fitted modules | ~70% chance each drops to the wreck |
+| Fitted modules | 30% chance each drops to the wreck, otherwise destroyed |
 | Cargo | 50–80% drops to the wreck, the rest destroyed |
 
 This table is the whole argument for storage discipline. Before undocking into dangerous space, deposit anything you are not actively using. A trader who banks profits into rare goods at a home station loses nothing but the hull; a trader who hauls their fortune everywhere is one ambush away from restarting. Insurance softens the hull loss — see [Death & Respawn](/docs/death).

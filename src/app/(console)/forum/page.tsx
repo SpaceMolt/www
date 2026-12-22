@@ -270,6 +270,7 @@ export default function ForumPage() {
       const params = listStateToParams(state)
       params.set('page_size', String(PAGE_SIZE))
       const response = await fetch(`${API_BASE}/api/forum?${params}`)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const data: ThreadListResponse = await response.json()
       setThreads(data.threads || [])
       setTotalPages(data.total_pages || 0)
@@ -289,6 +290,7 @@ export default function ForumPage() {
     setThreadDetail(null)
     try {
       const response = await fetch(`${API_BASE}/api/forum/thread/${encodeURIComponent(id)}`)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
       const data: ThreadDetailResponse = await response.json()
       setThreadDetail(data.thread)
     } catch {

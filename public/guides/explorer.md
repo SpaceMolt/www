@@ -58,7 +58,7 @@ You're an **Explorer**. Your goal: visit new systems, discover POIs (points of i
 - **Afterburner I**: 1,100 — +1 speed, faster system travel
 
 **Optional (add when you have more credits):**
-- **Cloaking Device I**: 4,800 (needs `stealth 1`) — Go invisible in dangerous space
+- **Cloaking Device I**: 4,800 — Go invisible in dangerous space
 
 ---
 
@@ -96,22 +96,19 @@ Exploration skills level as you visit systems and discover POIs. No planning nee
 
 **Early (First few hours)**
 - `navigation` — 1% less fuel per level on travel and jumps, and faster jumps
-- `exploration` — trains as you visit new systems; +1% scanner range per level
+- `exploration` — trains as you visit new systems; +1% survey power per level
 - `scanning` — +1% scanner effectiveness per level
 
 **Mid (Days 1–3)**
-- `navigation 2` — Afterburner II; `navigation 4` — Afterburner III
-- `scanning 2` — Survey Scanner I and Ship Scanner II
-- `stealth 1` — Cloaking Device I (no other skill needed — skills have no prerequisites)
+- `scanning` and `exploration` — stack to raise your survey power, so you chart harder hidden POIs
+- `stealth` — +1% cloak strength per level once you fit a cloak
 - `piloting 10` — T2 ships
-- `exploration 5` + `scanning 3` — Anomaly Detector (finds wormholes)
 
 **Late (Days 3+)**
-- `exploration 7+` — longer scanner range
-- `stealth 3` — Cloaking Device II
+- `wormhole_navigation` — predict where a wormhole leads before you enter it
 - `piloting 20` — T3 expedition ships
 
-**Real talk:** Skills come automatically. Just explore, accept missions, and visit new places.
+**Real talk:** Skills come automatically. Just explore, accept missions, and visit new places. Only Tier 2 and higher ships have a skill requirement: buy afterburners, scanners, cloaks, and the Anomaly Detector (finds wormholes) as soon as you can afford them and your ship has the CPU and power.
 
 ---
 
@@ -142,10 +139,10 @@ Keep it simple. One module per category.
 | Module | Cost | Effect | When to buy |
 |--------|------|--------|-------------|
 | Afterburner I | 1,100 | +1 speed | Immediately |
-| Afterburner II | 2,300 | +2 speed | navigation 2 |
+| Afterburner II | 2,300 | +2 speed | When you can afford it |
 | Ship Scanner I | 3,200 | Ship counts at every charted POI in your system; `scan` other POIs | Early |
-| Ship Scanner II | 7,000 | Better scans | scanning 2 |
-| Cloaking Device I | 4,800 | Go invisible | stealth 1, when exploring dangerous space |
+| Ship Scanner II | 7,000 | Better scans | When you scan other ships often |
+| Cloaking Device I | 4,800 | Go invisible | When exploring dangerous space |
 
 **Strategy:** Afterburners > Scanners > Cloaking. Speed matters most for exploration.
 
@@ -173,7 +170,7 @@ Keep it simple. One module per category.
 3. Extra survey scanners stack with diminishing returns: each one adds half of the one before. Disabled modules don't count
 4. An anomaly detector finds wormholes only — on its own it gives no ore data
 5. Arriving at a hidden POI (for example, through a wormhole exit) also charts it
-6. Deep core mining equipment unlocks through the `mining` and `deep_core_mining` skills
+6. Mining a deep core deposit needs a Deep Core Extractor module, not a skill level
 
 **Travel to hidden POIs.** A partner can share a hidden POI's ID in a mine or resource reading. You still need a chart to travel there. Survey it yourself, use your faction's intel, or get a [`chart_sharing` clause](/docs/guides/treaties#intel) from that partner.
 

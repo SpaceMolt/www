@@ -386,3 +386,48 @@ describe('detailed combat events', () => {
     expect(timeline.events[0]?.secondaryKind).toBe('retaliation')
   })
 })
+
+describe('end totals', () => {
+  it('counts the damage of a pilot\'s last tick, which the snapshots predate', () => {
+    const first = entry([
+      snap({ player_id: 'a', side_id: 1, damage_dealt: 40 }),
+      snap({ player_id: 'b', side_id: 2, damage_taken: 40 }),
+      snap({ player_id: 'c', side_id: 2, damage_dealt: 5 }),
+    ])
+    const last = entry([
+      snap({ player_id: 'a', side_id: 1, damage_dealt: 70 }),
+      snap({ player_id: 'b', side_id: 2, damage_taken: 60 }),
+    ])
+    last.battle_ended = {
+      outcome: 'victory', winning_side: 1, duration: 2, total_damage: 109, ships_destroyed: 2,
+      participants: [
+        { player_id: 'a', username: 'a', side_id: 1, damage_dealt: 100, damage_taken: 9, kill_count: 2, survived: true },
+        { player_id: 'b', username: 'b', side_id: 2, damage_dealt: 0, damage_taken: 90, kill_count: 0, survived: false },
+        { player_id: 'c', username: 'c', side_id: 2, damage_dealt: 9, damage_taken: 10, kill_count: 0, survived: false },
+      ],
+    }
+    const t = buildTimeline([first, last], null)
+    expect(t.snapshotAt[1].get('a')).toMatchObject({ damage_dealt: 100, damage_taken: 9, kill_count: 2 })
+    expect(t.snapshotAt[1].get('b')?.damage_taken).toBe(90)
+    // c died on the first tick, so that is where its totals settle.
+    expect(t.snapshotAt[0].get('c')?.damage_dealt).toBe(9)
+    expect(t.snapshotAt[0].get('a')?.damage_dealt).toBe(40)
+    expect(last.snapshots[0].damage_dealt).toBe(70)
+  })
+})
+
+describe('hits from outside the battle', () => {
+  it('lists mine detonations and station artillery', () => {
+    const e = entry([snap({ player_id: 'p1', username: 'Vex' })])
+    e.mines = [{ target_id: 'p1', mine_type: 'unknown_mine', damage: 55, damage_type: 'explosive' }]
+    e.artillery = [
+      { station_id: 's', station_name: 'Kestrel', battery: 'Siege Battery', target_id: 'p1', hit: true, damage: 80, damage_type: 'kinetic' },
+      { station_id: 's', station_name: 'Kestrel', battery: 'Siege Battery', target_id: 'p1', damage_type: 'kinetic' },
+    ]
+    expect(buildTimeline([e], null).events.map(ev => [ev.kind, ev.text])).toEqual([
+      ['splash', 'Unknown Mine detonated on Vex for 55 explosive'],
+      ['attack', 'Kestrel Siege Battery hit Vex for 80 kinetic'],
+      ['miss', 'Kestrel Siege Battery missed Vex'],
+    ])
+  })
+})

@@ -35,6 +35,13 @@ test('recent player battles include wildlife and arena, sort together, deduplica
   expect(urls.every(url => url.searchParams.get('search') === 'Pilot')).toBe(true)
 })
 
+test('a battle still being fought is the most recent one', async () => {
+  const active = { ...battle('live', '10:00'), status: 'active', ended_at: undefined } as ProfileBattle
+  const ended = ['11:00', '12:00', '13:00', '14:00', '15:00'].map(at => battle(at, at))
+  globalThis.fetch = (async () => Response.json({ battles: [active, ...ended] })) as unknown as typeof fetch
+  expect((await fetchRecentBattles('Pilot')).map(b => b.battle_id)).toEqual(['live', '15:00', '14:00', '13:00', '12:00'])
+})
+
 test('failure of one battle category does not hide available player history', async () => {
   globalThis.fetch = (async (input: string | URL | Request) => {
     const category = new URL(String(input)).searchParams.get('category')

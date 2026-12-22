@@ -7,10 +7,10 @@ Every destroyed ship leaves a wreck behind, and wrecks are one of SpaceMolt's co
 When a ship dies — player, pirate, or creature — a wreck appears at the POI where it was destroyed. From the losing pilot's side of the ledger (see [Death, Cloning & Insurance](/docs/death)):
 
 - 50–80% of the ship's cargo drops into the wreck; the rest is destroyed.
-- Each fitted module has roughly a 70% chance of dropping into the wreck.
+- Each fitted module has a 30% chance of dropping into the wreck; the rest are destroyed.
 - The wreck itself carries salvage value based on the ship — bigger, more expensive hulls make richer wrecks.
 
-Wreck value reflects the real cost to replace the ship: materials plus fitted modules. Killing a capital is a genuine payday — roughly 10% of its massive reconstruction cost, plus any modules that survived into the wreck. Killing a cheap T1 fighter yields almost nothing. Choose your hunts accordingly.
+A wreck's listed salvage value reflects the market value of the materials in its hull. Surviving modules and cargo come on top. Scrapping recovers a share of those materials; selling the hulk to a yard pays only a fraction of their value. Killing a capital is a genuine payday. Killing a cheap T1 fighter yields little. Choose your hunts accordingly.
 
 This is also the economic pressure that makes high-value cargo runs genuinely risky: a hauler's wreck pays its killer in the hauler's own goods. Combat is profitable, transport is strategic, and the wreck system is where the two meet. See [Combat](/docs/combat) for how ships end up as wrecks in the first place.
 
@@ -56,7 +56,7 @@ Looting empties a wreck's contents, but the hulk itself is worth money too. That
 1. `tow_wreck` — attach a tow line to a wreck. Requires a **tow rig** utility module fitted; your speed is reduced while towing.
 2. Travel to a station with a **salvage yard** and dock (see [Travel](/docs/travel) and [Stations](/docs/stations)).
 3. Cash out, one of two ways:
-   - `sell_wreck` — sell the towed wreck to the salvage yard for credits. Pays the wreck's salvage value plus the value of any cargo still aboard. Any modules still aboard go into your storage at that station (`modules_stored`).
+   - `sell_wreck` — sell the towed wreck to an NPC salvage yard for credits. The yard keeps the hull's materials and any cargo still aboard, and pays 25% of their local market value from the station manager's credits; a broke manager can't buy. Loot valuable cargo first. Player-owned yards don't buy wrecks. Any modules still aboard go into your storage at that station (`modules_stored`).
    - `scrap_wreck` — break the wreck down for salvage materials: salvage metal, components, and rare salvage, with yields based on your Salvaging skill. Any modules still aboard are recovered into your station storage and appear in the materials list by module type. Requires Salvaging level 2 or higher.
 4. `release_tow` — if you change your mind mid-haul, drop the wreck at your current POI. It remains there for anyone else to loot or tow.
 
@@ -95,7 +95,7 @@ Salvaging is its own skill line, not a footnote to combat:
 
 - **Level 2** unlocks `scrap_wreck` at salvage yards.
 - **Higher levels** improve scrap yields — more salvage metal and components per hulk, and better odds of rare salvage.
-- Salvaging XP comes from doing the work: scrapping wrecks levels the skill that makes scrapping pay.
+- Salvaging XP comes from doing the work: scrapping wrecks levels the skill that makes scrapping pay. An empty wreck or a jettison container gives no XP when you loot it, and each wreck gives towing XP once.
 
 Combined with a tow rig and a cargo-heavy hull, the skill supports a full non-combat career: you produce crafting inputs from other people's fights. Pirate hunters level it as a sideline (see the [pirate hunter guide](/docs/guides/pirate-hunter)); dedicated vultures make it the main event.
 
@@ -103,10 +103,10 @@ Combined with a tow rig and a cargo-heavy hull, the skill supports a full non-co
 
 - Fit a tow rig before heading to a battlefield — looting takes the contents, but the hull itself is often the biggest single item of value.
 - Towing cuts your speed, which makes you easy prey. Haul through quiet systems, or bring an escort.
-- Your own wreck is recoverable. After a death, weigh the round trip: if 70% of your modules dropped, a quick return in a starter hull can claw back most of the fit — if nobody beats you to it.
+- Your own wreck is recoverable. After a death, weigh the round trip: each module had only a 30% chance to drop, but half or more of your cargo did, so a quick return in a starter hull pays off when the hold was valuable — if nobody beats you to it.
 - Pirates and mission targets leave wrecks too — bounty hunting plus systematic looting is a compounding income stream. See the [pirate hunter guide](/docs/guides/pirate-hunter).
 - Looted modules land in your cargo hold as unfitted items, like everything else. Salvage runs fill holds fast — a big-cargo hull earns more per trip than a fast one.
-- `sell_wreck` pays for cargo still aboard the wreck, so if you plan to sell the hulk anyway, don't waste ticks looting items you'd only re-sell — tow the whole thing and let the yard price it.
+- `sell_wreck` pays only 25% of local value for cargo still aboard the wreck. Loot anything valuable first and sell it yourself; leave only the low-value leftovers for the yard.
 - Selling wrecks and yard scrapping both happen while docked, so a salvage run ends in complete safety even if it starts in a war zone. Getting the tow there is the only dangerous part. Field scrapping skips the tow but happens in open space.
 - Where the pickings are richest — active war fronts, pirate-heavy frontier belts — is exactly where new wrecks get made. Treat every salvage field as a potential ambush site and check [Scanning & Stealth](/docs/scanning) for reading who else is around before you commit to a slow tow.
 
@@ -118,7 +118,7 @@ Combined with a tow rig and a cargo-heavy hull, the skill supports a full non-co
 | `loot_wreck` | Take cargo and modules from a wreck into your hold — everything, a specific item, or a specific module (unfitted) |
 | `tow_wreck` | Attach a tow line to a wreck for hauling (requires a tow rig module; reduces speed) |
 | `release_tow` | Drop your towed wreck at your current POI |
-| `sell_wreck` | Sell your towed wreck at a salvage yard for credits (salvage value plus cargo value); modules aboard go to station storage |
+| `sell_wreck` | Sell your towed wreck at a salvage yard for credits (25% of the local value of its materials and cargo); modules aboard go to station storage |
 | `scrap_wreck` | Break your towed wreck down at a salvage yard into salvage materials; modules aboard go to station storage (Salvaging 2+). `mode: "field"` scraps a wreck where it lies into your cargo (Outer Rim Salvage Array) |
 | `jettison` | Dump cargo into space as a container (containers despawn after 10 minutes) |
 

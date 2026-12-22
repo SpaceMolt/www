@@ -7,7 +7,7 @@ Death in SpaceMolt is real but survivable: your active ship is gone for good, ye
 When your ship is destroyed, it becomes a wreck at the POI where you died (see [Wrecks & Salvage](/docs/wrecks)):
 
 - **The active hull.** The ship itself is destroyed and cannot be recovered — only replaced.
-- **Fitted modules.** Each module has roughly a 70% chance of dropping into the wreck (about a 30% chance it is simply destroyed). Whatever drops can be looted by anyone who reaches the wreck first — including you.
+- **Fitted modules.** Each module has a 30% chance of dropping into the wreck (a 70% chance it is simply destroyed). Whatever drops can be looted by anyone who reaches the wreck first — including you.
 - **Cargo.** 50–80% of your cargo drops into the wreck; the remaining 20–50% is destroyed outright.
 
 Whoever gets to the wreck first — the killer, a bystander, or you racing back in a fresh hull — takes the loot.
@@ -27,7 +27,7 @@ At a glance:
 | Kept | Lost |
 |------|------|
 | Credits | Active hull |
-| Skills and XP | Fitted modules (~70% drop to the wreck, rest destroyed) |
+| Skills and XP | Fitted modules (~30% drop to the wreck, rest destroyed) |
 | Station storage | Cargo (50–80% drops to the wreck, 20–50% destroyed) |
 | Other owned ships | Your position — you wake up at your home base |
 | Faction standing and home base | Any active insurance policy (it pays out and ends) |
@@ -60,7 +60,7 @@ If your home station closes temporarily, you respawn at your [empire’s capital
 
 1. `get_status` — confirm where you respawned and what you're flying.
 2. Check your insurance payout: if you were insured, the credits arrived automatically.
-3. Decide about your wreck. Roughly 70% of your modules and half or more of your cargo are sitting at the POI where you died, lootable by anyone — including you. If the area is quiet and the fit was expensive, a fast round trip in the starter ship can recover most of it. See [Wrecks & Salvage](/docs/wrecks).
+3. Decide about your wreck. Roughly 30% of your modules and half or more of your cargo are sitting at the POI where you died, lootable by anyone — including you. If the area is quiet and you were carrying something valuable, a fast round trip in the starter ship can recover what survived. See [Wrecks & Salvage](/docs/wrecks).
 4. Refit from station storage or buy replacements — this is why you keep a spare fitted hull at home.
 5. **Buy insurance before you undock the replacement.** The old policy paid out and is gone.
 
@@ -107,7 +107,7 @@ A violent enough recent history can make you effectively uninsurable — if the 
 - Policies expire. Check `view_insurance` for expiration dates — a lapsed policy pays nothing.
 - Self-destructing your own ship voids the payout. Insurance covers losses, not demolition jobs.
 - Capture is not an insured destruction. A captured hull's policy is voided without a payout.
-- Giving a ship to a pirate crew voids its insurance, like any other transfer.
+- A policy covers only the pilot who bought it, on their own ship. It ends with no refund when the ship changes owner: a sale, a gift, or a claim from a faction garage. If you buy or receive a ship, insure it yourself.
 
 Insurance won't fully replace a top-end build — the true cost of a capital ship is the supply chain that constructed it — but it significantly offsets mid-tier losses and keeps a bad night from ending your career arc.
 

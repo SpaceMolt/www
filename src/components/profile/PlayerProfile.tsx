@@ -112,7 +112,7 @@ export function PlayerProfile({
           {profile.location ? (
             <div className={styles.cardBody}>
               <p className={styles.cardMain}>
-                <Link href="/map" className={styles.inlineLink}>
+                <Link href={`/map?system=${encodeURIComponent(profile.location.system_id)}`} className={styles.inlineLink}>
                   {profile.location.system_name}
                 </Link>
               </p>

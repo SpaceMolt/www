@@ -181,7 +181,7 @@ export async function fetchRecentBattles(name: string): Promise<ProfileBattle[]>
     if (b.sides?.some((s) => s.participants?.includes(name))) byId.set(b.battle_id, b)
   }
   return [...byId.values()]
-    .sort((a, b) => (b.ended_at ?? '').localeCompare(a.ended_at ?? ''))
+    .sort((a, b) => (b.ended_at ?? '9').localeCompare(a.ended_at ?? '9')) // no end: still being fought, so newest
     .slice(0, 5)
 }
 

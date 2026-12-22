@@ -44,7 +44,7 @@ export default function CodexIndex() {
       image: `${ASSETS_URL}/images/codex/modules.jpg`,
       title: 'Modules',
       count: allModules().length,
-      desc: 'Every weapon, defense, mining and utility module: CPU and power draw, full stats, and skill requirements.',
+      desc: 'Every weapon, defense, mining and utility module: CPU and power draw, and full stats.',
     },
     {
       href: '/codex/recipes',

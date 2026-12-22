@@ -47,10 +47,10 @@ DroneLang is a small, deliberately limited scripting language: `IF` / `ELSE IF` 
 IF traveling()
   WAIT
 ELSE IF cargo_full()
-  IF at("sol_station")
+  IF at("sol_central")
     DEPOSIT
   ELSE
-    MOVE "sol_station"
+    MOVE "sol_central"
   END
 ELSE
   MINE
@@ -73,7 +73,7 @@ Conditions are boolean function calls or comparisons of a function against a lit
 | `pirate_nearby()` | A pirate NPC is at the drone's POI |
 | `in_battle()` | A battle is active at the drone's POI |
 | `owner_hull_pct()` | Your hull percentage — only meaningful when you're at the drone's POI |
-| `resource_available()` | The POI has minable resources (optionally a specific resource ID) |
+| `resource_available()` | The POI has resources left (optionally a specific resource ID). A mining or harvester drone counts only what its own `MINE` takes |
 | `ally_hull_below(N)` | You or an ally (fleet, faction, defense pact, battle side) at the POI is under N% hull |
 
 One sharp edge: if you have no faction and no fleet, `enemy_nearby()` treats every undocked player as an enemy. Such a pilot's combat drone will pick fights with everyone.
@@ -85,7 +85,7 @@ Actions are gated by drone type — uploading a script with a forbidden action i
 | Drone type | Actions |
 |------------|---------|
 | Combat | `ATTACK` (a name/ID or `"nearest"`), `ADVANCE`, `RETREAT`, `STANCE` (`"fire"` / `"evade"` / `"brace"`) |
-| Mining and harvester | `MINE` (a mining drone takes ore and crystals; a gas, ice or rad harvester drone takes only its own resource), `DEPOSIT` (into station storage), `TRANSFER` (into your ship at same POI), `JETTISON` |
+| Mining and harvester | `MINE` (a mining drone takes ore and crystals; a gas, ice or rad harvester drone takes only its own resource), `DEPOSIT` (into station storage, where you can dock and the storage service works), `TRANSFER` (into your ship at same POI, as much as fits), `JETTISON` |
 | Repair | `REPAIR` (`"owner"`, `"nearest_ally"`, or a player ID) |
 | Salvage | `LOOT`, `SALVAGE` (a wreck ID or `"nearest"`), plus `DEPOSIT` / `TRANSFER` / `JETTISON` |
 | Scout | `SCAN` (report uncloaked players at the POI), `SURVEY` (report the resources at the drone's current POI; charts nothing) |

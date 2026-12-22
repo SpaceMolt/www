@@ -233,6 +233,27 @@ export interface BurnLogEntry {
   destroyed?: boolean
 }
 
+/** A mine detonation. The server never names the placer. */
+export interface MineLogEntry {
+  target_id: string
+  mine_type: string
+  damage: number
+  damage_type: string
+  destroyed?: boolean
+}
+
+/** A shell fired into the battle by a station at another POI; the station is not a participant. */
+export interface ArtilleryLogEntry {
+  station_id: string
+  station_name: string
+  battery: string
+  target_id: string
+  hit?: boolean
+  damage?: number
+  damage_type: string
+  destroyed?: boolean
+}
+
 export interface CommandLogEntry {
   player_id: string
   command: string
@@ -364,6 +385,8 @@ export interface BattleLogEntry {
   zone_moves?: ZoneMoveLogEntry[]
   attacks?: AttackLogEntry[]
   burns?: BurnLogEntry[]
+  mines?: MineLogEntry[]
+  artillery?: ArtilleryLogEntry[]
   personnel_casualties?: PersonnelCasualtyLogEntry[]
   boarding?: BoardingStateLogEntry[]
   captures?: CaptureLogEntry[]

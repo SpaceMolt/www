@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import type { Recipe } from '../types'
-import { buyPlan, combineItems, inputStoreFor, maxCraftable, missingFromCargo, runsFor } from './craftPlan'
+import type { Facility, Recipe } from '../types'
+import { buyPlan, combineItems, inputStoreFor, maxCraftable, missingFromCargo, runsFor, venueArgs, venueLabel } from './craftPlan'
 
 const recipe: Recipe = {
   id: 'steel_plate',
@@ -69,5 +69,26 @@ describe('inputStoreFor', () => {
   })
   test('output to my storage never falls back', () => {
     expect(inputStoreFor(recipe, { personal: [], faction: full, deliverTo: 'storage', canUseFaction: true })).toBe('storage')
+  })
+})
+
+describe('craft venue', () => {
+  const facility = (facility_id: string, rental_fee_per_run?: number) =>
+    ({ facility_id, name: facility_id, production: { rental_fee_per_run } }) as unknown as Facility
+
+  test('a workshop choice forces the workshop; no choice leaves routing to the server', () => {
+    expect(venueArgs('workshop')).toEqual({ preset: 'workshop' })
+    expect(venueArgs('Mill')).toEqual({ facility_id: 'Mill' })
+    expect(venueArgs(undefined)).toEqual({})
+  })
+
+  test('a facility-only recipe never offers the workshop and shows what a rental costs', () => {
+    const rentals = [facility('Mill', 1500), facility('Forge', 40)]
+    expect(venueLabel(undefined, true, [], rentals)).toBe('Auto venue · rental from 40 cr/run')
+    expect(venueLabel('Mill', true, [], rentals)).toBe(`Mill · ${(1500).toLocaleString()} cr/run`)
+    expect(venueLabel('Own', true, [facility('Own', 9)], rentals)).toBe('Own')
+    expect(venueLabel(undefined, true, [], [])).toBe('Auto venue')
+    expect(venueLabel('workshop', false, [], rentals)).toBe('Station Workshop')
+    expect(venueLabel(undefined, false, [], rentals)).toBe('Auto venue')
   })
 })

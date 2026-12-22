@@ -160,7 +160,7 @@ One command, many actions. Call `facility` with `action: "help"` for full parame
 | `job_add` | Queue production runs on a facility (`recipe_id`, `quantity`, `facility_id`; `direction=reverse` to recycle). Most players use `craft` / `recycle`, which auto-route |
 | `job_list` | A facility's queue in processing order (first 200 jobs; `total_jobs` gives the full count) |
 | `job_cancel` | Cancel a queued job and refund it |
-| `job_reorder` | Move one of your jobs to a new position |
+| `job_reorder` | Move one of your jobs to a new `position`, as `job_list` shows it (0 runs first) |
 | `set_output_price` | Per-produced-unit rental fee charged to renters |
 | `set_access` | Open (`public`) or close (`private`) your facility to renters |
 | `set_name` | Custom name (empty to clear) — tell apart duplicates |

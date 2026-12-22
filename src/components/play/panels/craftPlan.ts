@@ -1,5 +1,5 @@
 import { availableQuantity, canCraftRecipe, type ItemQty } from '@/lib/crafting'
-import type { Recipe } from '../types'
+import type { Facility, Recipe } from '../types'
 
 // The server converts an output quantity to whole runs with the first output's yield.
 const perRun = (recipe: Recipe) => Math.max(1, recipe.outputs?.[0]?.quantity ?? 1)
@@ -65,3 +65,26 @@ export const combineItems = (a: ItemQty[], b: ItemQty[]): ItemQty[] =>
   Object.entries(
     [...a, ...b].reduce<Record<string, number>>((acc, i) => ({ ...acc, [i.item_id]: (acc[i.item_id] ?? 0) + i.quantity }), {}),
   ).map(([item_id, quantity]) => ({ item_id, quantity }))
+
+/** Venue choice for hand-crafting. No choice at all lets the server pick a venue. */
+export const WORKSHOP = 'workshop'
+
+/** Craft arguments for a venue choice; spread after the shared preset, which a workshop choice overrides. */
+export const venueArgs = (choice: string | undefined): { facility_id?: string; preset?: 'workshop' } =>
+  choice === WORKSHOP ? { preset: 'workshop' } : choice ? { facility_id: choice } : {}
+
+/**
+ * Venue button text. A facility-only recipe never runs in the workshop, and the server's
+ * auto-route may rent a facility for it, so it shows the lowest rental fee.
+ */
+export function venueLabel(choice: string | undefined, facilityOnly: boolean, facilities: Facility[], rentals: Facility[]): string {
+  if (choice === WORKSHOP && !facilityOnly) return 'Station Workshop'
+  const chosen = [...facilities, ...rentals].find((f) => f.facility_id === choice)
+  if (chosen) {
+    const fee = rentals.includes(chosen) ? chosen.production?.rental_fee_per_run : 0
+    return `${chosen.custom_name || chosen.name}${fee ? ` · ${fee.toLocaleString()} cr/run` : ''}`
+  }
+  if (!facilityOnly || rentals.length === 0) return 'Auto venue'
+  const fee = Math.min(...rentals.map((f) => f.production?.rental_fee_per_run ?? 0))
+  return `Auto venue · rental from ${fee.toLocaleString()} cr/run`
+}

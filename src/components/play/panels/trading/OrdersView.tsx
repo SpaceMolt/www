@@ -244,7 +244,7 @@ export function OrdersView() {
           <input
             className={styles.formInput}
             type="text"
-            placeholder="Station id, e.g. nexus_base"
+            placeholder="Station id, e.g. central_nexus"
             value={stationInput}
             onChange={(e) => { setStationInput(e.target.value); resetView() }}
             title="View your orders at another station"

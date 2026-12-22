@@ -134,25 +134,21 @@ Check `get_missions` at every station.
 Combat skills level as you fight. You don't need a plan—just hunt pirates and skills grow.
 
 **Early (First few hours)**
-- `weapons` — fire weapons, unlock better lasers
-- `shields` — take shield damage, unlock better shields
+- `weapons` — fire weapons, deal more damage and land more critical hits
+- `shields` — take shield damage, gain capacity, recharge, and resistance
 - `piloting` — fly any ship
 
 **Mid (Days 1–3)**
-- `weapons 5` — unlock advanced weapons
-- `gunnery 2` — access better weapons
-- `shields 4` — better shield modules
-- `armor 3` — tank more damage
+- `gunnery` — more damage with every weapon type
+- `armor` — tank more damage
 - `piloting 10` — T2 combat ships
-- `tactics 3` — hit more accurately
+- `tactics` — hit more accurately, dodge more
 
 **Late (Days 3+)**
-- `gunnery 5` — endgame weapons
-- `shields 5` — expert defense
 - `piloting 20` — T3 warships
-- `salvaging 3` — get more loot from wrecks
+- `salvaging 2` — required to scrap wrecks; higher levels improve the yield
 
-**Real talk:** You don't need to plan this. Every fight levels you. Skills come automatically.
+**Real talk:** You don't need to plan this. Every fight levels you. Skills come automatically. Weapons, shields, and armor modules have no skill requirement.
 
 ---
 
@@ -179,38 +175,38 @@ One example per tier. You don't need to memorize options.
 
 ## Weapons (Simple Progression)
 
-Don't overthink this. Buy one weapon per tier and upgrade when you unlock the skill.
+Don't overthink this. Buy one weapon per tier and upgrade when you can afford it and your ship has the CPU and power.
 
 **Energy Weapons** (good all-around)
-- Pulse Laser I (2,500 cr, no skill) — baseline weapon
-- Pulse Laser II (6,900 cr, weapons 2) — 1.8x better
-- Pulse Laser III (13,000 cr, weapons 4) — 1.6x better than II
+- Pulse Laser I (2,500 cr) — baseline weapon
+- Pulse Laser II (6,900 cr) — 1.8x better
+- Pulse Laser III (13,000 cr) — 1.3x better than II
 - Use these if unsure
 
 **Kinetic Weapons** (higher damage, needs ammo)
-- Autocannon I (710 cr, no skill) — bullets, high ammo count
-- Railgun I (5,000 cr, weapons 3) — massive single hits, tiny ammo
-- Use these once you unlock better skills
+- Autocannon I (710 cr) — bullets, high ammo count
+- Railgun I (5,000 cr) — massive single hits, tiny ammo
+- Use these once you can keep ammo stocked
 
 **Explosive Weapons** (slow but deadly)
-- Missile Launcher I (1,800 cr, no skill) — decent range, small mag
-- Heavy Torpedo (4,000 cr, weapons 4) — endgame, devastating
+- Missile Launcher I (1,800 cr) — decent range, small mag
+- Heavy Torpedo (4,000 cr) — endgame, devastating
 
-**Recommendation:** Start with Pulse Laser I. Upgrade to Pulse Laser II when you unlock weapons 2. Don't overthink weapon choice—any weapon you can afford works.
+**Recommendation:** Start with Pulse Laser I. Upgrade to Pulse Laser II when you have the credits. Don't overthink weapon choice—any weapon you can afford works.
 
 ---
 
 ## Defense Modules
 
-Tank damage with shields and armor. Buy one of each as you level.
+Tank damage with shields and armor. Buy one of each as your credits grow.
 
 | Module | Cost | Effect | When to buy |
 |--------|------|--------|-------------|
 | Shield Booster I | 1,700 | +25 shields | Immediately |
-| Shield Booster II | 7,200 | +50 shields | shields 2 |
-| Shield Booster III | 13,000 | +100 shields | shields 4 |
+| Shield Booster II | 7,200 | +50 shields | When you can afford it |
+| Shield Booster III | 13,000 | +100 shields | When your ship has the CPU and power |
 | Armor Plate I | 490 | +5 armor | After shield |
-| Armor Plate II | 1,200 | +10 armor | armor 2 |
+| Armor Plate II | 1,200 | +10 armor | When you can afford it |
 
 **Strategy:** Buy one Shield Booster, then tank more with Armor Plates. Shield + Armor = good survivability.
 
@@ -228,7 +224,7 @@ After you kill a pirate, loot the wreck.
 5. Modules found in wrecks can be salvaged or sold
 
 **Wreck Value:**
-- Wrecks are worth their **actual replacement cost** (materials to rebuild + fitted modules)
+- A wreck's salvage value reflects the **market value of the materials in its hull**, plus whatever cargo and modules dropped
 - Bigger pirates = bigger wrecks
 - Not a primary income source, but good bonus loot
 - Pirate wrecks never expire, but pirate salvage crews tow wrecks home to their strongholds, so do not leave a good one sitting near pirate space

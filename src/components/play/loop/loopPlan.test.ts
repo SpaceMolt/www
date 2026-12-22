@@ -34,7 +34,7 @@ describe('errorOutcome', () => {
   })
 
   it('treats a full tank or hull as done, and unknown errors as a halt', () => {
-    expect(errorOutcome({ kind: 'refuel' }, { code: 'fuel_full' }).halt).toBe(false)
+    expect(errorOutcome({ kind: 'refuel' }, { code: 'tank_full' }).halt).toBe(false)
     expect(errorOutcome({ kind: 'repair' }, { code: 'hull_full' }).halt).toBe(false)
     expect(errorOutcome({ kind: 'goto', poiId: 'x', label: 'X' }, { code: 'unknown_system', message: 'nope' })).toEqual({ halt: true, reason: 'nope' })
   })

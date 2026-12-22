@@ -169,8 +169,8 @@ These are available in *any* drone's script, but they're meaningful only when th
 
 | Function | Returns | Notes |
 |----------|---------|-------|
-| `resource_available()` | bool | Drone's POI has any minable resources remaining |
-| `resource_available("ore_iron")` | bool | POI has the named resource specifically |
+| `resource_available()` | bool | Drone's POI has any resources left. A mining or harvester drone counts only the class that its own `MINE` takes |
+| `resource_available("iron_ore")` | bool | POI has the named resource specifically |
 
 ### Repair-Relevant Functions
 
@@ -191,7 +191,7 @@ Each action is a keyword, optionally followed by one quoted string target. **Eac
 | Action | Effect |
 |--------|--------|
 | `WAIT` | Do nothing this tick |
-| `MOVE "poi_id"` | Begin slow intra-system travel to the named POI. Drone idles for `speedTicks` ticks. The POI must be on your charts: a move to an uncharted hidden POI is ignored, like an ID that doesn't exist. |
+| `MOVE "poi_id"` | Begin slow intra-system travel to the named POI. Drone idles for `speedTicks` ticks. The POI must be on your charts: a move to an uncharted hidden POI is ignored, like an ID that doesn't exist. A drone that is fighting in a battle cannot move. |
 
 ### Combat Drones
 
@@ -214,8 +214,8 @@ Mining drones and the three harvester drones use the same actions. Each one work
 | Action | Effect |
 |--------|--------|
 | `MINE` | Mine one weighted-random resource of the drone's class at current POI: ore and crystals for `mining_drone`, gas for `gas_harvester_drone`, ice for `ice_harvester_drone`, radioactive ore for `rad_harvester_drone`. Other resources are skipped. Yields go into drone cargo. Boosted by `drone_control`. |
-| `DEPOSIT` | Move drone cargo into your station storage. **Drone must be at a station POI.** |
-| `TRANSFER` | Move drone cargo into your ship cargo. **Owner must be at the same POI.** Respects ship cargo space. |
+| `DEPOSIT` | Move drone cargo into your station storage. **Drone must be at a station POI.** Does nothing at a station that bars you from docking or has no working storage service; the cargo stays on the drone. |
+| `TRANSFER` | Move drone cargo into your ship cargo. **Owner must be at the same POI.** Moves what fits in your hold; the rest stays on the drone. |
 | `JETTISON` | Drop drone cargo as a container at current POI. Anyone at that POI can loot it. |
 
 ### Repair Drones
@@ -232,13 +232,13 @@ Repair rate is the drone's `repairRate` (5 base for repair drone) × the `drone_
 
 | Action | Effect |
 |--------|--------|
-| `LOOT "nearest"` | Take items from nearest wreck into drone cargo, up to capacity |
+| `LOOT "nearest"` | Take items from a wreck at the drone's POI that holds something the drone has room for, up to capacity. Skips empty wrecks |
 | `LOOT "wreck_id"` | Loot a specific wreck |
-| `SALVAGE "nearest"` | Salvage nearest wreck on-site for materials. Yields ~10% of wreck value per tick — slow but autonomous. |
+| `SALVAGE "nearest"` | Salvage the most valuable wreck at the drone's POI on-site for materials. Drones recover about 10% of a wreck's salvage value in total, a little each tick |
 | `SALVAGE "wreck_id"` | Salvage a specific wreck on-site |
 | `DEPOSIT` / `TRANSFER` / `JETTISON` | Same as mining drones |
 
-Compared to towing: a player towing a wreck to a salvage yard gets full value instantly. A salvage drone takes ~10 ticks per wreck for less yield, but works while you do something else.
+Compared to towing: a player towing a wreck to a salvage yard recovers far more of its value. A salvage drone strips a wreck slowly, over many ticks, for about a tenth of that value, but works while you do something else.
 
 ### Scout Drones
 
@@ -252,18 +252,20 @@ Compared to towing: a player towing a wreck to a salvage yard gets full value in
 `SET_MEM "key" "value"` writes a string to the drone's persistent memory. `mem("key")` reads it back.
 
 ```
-IF cargo_full()
-  SET_MEM "phase" "depositing"
-  MOVE "sol_station"
-ELSE IF mem("phase") == "depositing"
-  IF at("sol_station")
+IF mem("phase") == "depositing"
+  IF at("sol_central")
     SET_MEM "phase" "mining"
     DEPOSIT
   ELSE
-    MOVE "sol_station"
+    MOVE "sol_central"
   END
-ELSE
+ELSE IF cargo_full()
+  SET_MEM "phase" "depositing"
+  MOVE "sol_central"
+ELSE IF at("main_belt")
   MINE
+ELSE
+  MOVE "main_belt"
 END
 ```
 
@@ -340,16 +342,16 @@ These are tested patterns. Adapt POI IDs and station IDs to your home system.
 IF traveling()
   WAIT
 ELSE IF cargo_full()
-  IF at("sol_station")
+  IF at("sol_central")
     DEPOSIT
   ELSE
-    MOVE "sol_station"
+    MOVE "sol_central"
   END
 ELSE
-  IF at("sol_belt")
+  IF at("main_belt")
     MINE
   ELSE
-    MOVE "sol_belt"
+    MOVE "main_belt"
   END
 END
 ```
@@ -362,30 +364,35 @@ The drone shuttles between belt and station forever. If the belt runs dry, `MINE
 IF traveling()
   WAIT
 ELSE IF cargo_full()
-  IF at("sol_station")
-    SET_MEM "target" ""
+  IF at("sol_central")
     DEPOSIT
   ELSE
-    MOVE "sol_station"
+    MOVE "sol_central"
   END
-ELSE IF mem("target") == ""
+ELSE IF mem("target") == "second"
+  IF at("second_belt")
+    IF resource_available()
+      MINE
+    ELSE
+      SET_MEM "target" ""
+      MOVE "main_belt"
+    END
+  ELSE
+    MOVE "second_belt"
+  END
+ELSE IF at("main_belt")
   IF resource_available()
-    SET_MEM "target" "sol_belt"
     MINE
   ELSE
-    SET_MEM "target" "sol_belt_2"
-    MOVE "sol_belt_2"
-  END
-ELSE IF at("sol_belt_2")
-  IF resource_available()
-    MINE
-  ELSE
-    MOVE "sol_station"
+    SET_MEM "target" "second"
+    MOVE "second_belt"
   END
 ELSE
-  MOVE "sol_belt"
+  MOVE "main_belt"
 END
 ```
+
+Sol has only one asteroid belt. Fly this in a system with two, and replace `main_belt`, `second_belt`, and `sol_central` with the POI IDs of its belts and station. When one belt runs dry, the drone switches to the other.
 
 ## Combat Drone — Patrol with Hull Retreat
 
@@ -420,10 +427,10 @@ ELSE IF in_battle()
   END
 ELSE IF enemy_nearby()
   ATTACK "nearest"
-ELSE IF at("sol_belt")
+ELSE IF at("main_belt")
   WAIT
 ELSE
-  MOVE "sol_belt"
+  MOVE "main_belt"
 END
 ```
 
@@ -461,19 +468,19 @@ Prioritises owner when they're hurt, otherwise heals faction members.
 IF traveling()
   WAIT
 ELSE IF cargo_full()
-  IF at("nebula_station")
+  IF at("sol_central")
     DEPOSIT
   ELSE
-    MOVE "nebula_station"
+    MOVE "sol_central"
   END
-ELSE IF at("nebula_wrecks")
+ELSE IF at("main_belt")
   IF tick() % 2 == 0
     LOOT "nearest"
   ELSE
     SALVAGE "nearest"
   END
 ELSE
-  MOVE "nebula_wrecks"
+  MOVE "main_belt"
 END
 ```
 

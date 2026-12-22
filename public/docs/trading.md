@@ -36,7 +36,7 @@ At acceptance the server re-validates everything under lock: both players still 
 
 - **Items** — `item_id` + `quantity`, taken from your cargo by default. Pass `source: "storage"` to pull straight from your personal station storage instead, skipping the withdraw-to-cargo round trip.
 - **Credits** — `credits`, from your wallet.
-- **A ship** — `ship_id`. Ship gifting works **remotely**: the ship can be parked at any station, you don't need to be docked there or travel to it, and it must simply not be your active ship. It stays parked where it is; the recipient finds it (and your note) at that station.
+- **A ship** — `ship_id`. Ship gifting works **remotely**: the ship can be parked at any station, you don't need to be docked there or travel to it, and it must simply not be your active ship. It stays parked where it is; the recipient finds it (and your note) at that station. Its [insurance](/docs/death#insurance) ends with the transfer. You cannot gift a ship with passengers aboard.
 
 The `recipient` can be:
 

@@ -13,13 +13,14 @@ import {
   usePendingAction,
   usePlayer,
   useShip,
+  useSkills,
 } from '@/lib/spacemolt'
 import { allItems, getItem, isModule, type RawCatalogItem } from '@/data/catalog'
 import { usePlay, usePlayUi } from '../../PlayProvider'
 import { ConfirmAction, Credits, errorMessage, shared } from '../../shared'
 import { ItemName } from '../../ItemTooltip'
 import { useFactionPermissions, useStationServices } from '../../hooks/useGates'
-import { canRefit } from '../shipModules'
+import { canRefit, effectiveDraw } from '../shipModules'
 import { selectStorageRevision, usePersonalStorage } from '../trading/StorageView'
 import {
   addedModules,
@@ -474,6 +475,9 @@ function ModulePicker({ stats, plan, holdings, locked, onAdd }: { stats?: FitPre
   const [source, setSource] = useState<SourceFilter>('any')
   const modules = useMemo(() => allItems().filter(isModule).sort((a, b) => a.name.localeCompare(b.name)), [])
   const planned = countBy(plan)
+  const engineering = useSkills()?.engineering?.level ?? 0
+  const drawWith = (m: RawCatalogItem, stat: 'cpu_usage' | 'power_usage') =>
+    effectiveDraw(plan.reduce((sum, id) => sum + (getItem(id)?.[stat] ?? 0), m[stat] ?? 0), engineering)
   const available = (m: RawCatalogItem): Record<FitSource, number> => ({
     cargo: holdings.cargo[m.id] ?? 0,
     storage: holdings.storage[m.id] ?? 0,
@@ -484,7 +488,7 @@ function ModulePicker({ stats, plan, holdings, locked, onAdd }: { stats?: FitPre
     if (!stats) return true
     const s = slotOf(m)
     const slotFree = !s || stats[`${s}_slots_used`] < stats[`${s}_slots`]
-    return slotFree && (m.cpu_usage ?? 0) <= stats.cpu_capacity - stats.cpu_used && (m.power_usage ?? 0) <= stats.power_capacity - stats.power_used
+    return slotFree && drawWith(m, 'cpu_usage') <= stats.cpu_capacity && drawWith(m, 'power_usage') <= stats.power_capacity
   }
   const q = search.trim().toLowerCase()
   const shown = modules.filter((m) =>

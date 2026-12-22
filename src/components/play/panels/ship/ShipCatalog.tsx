@@ -907,7 +907,7 @@ export function ShipCatalog() {
                 <div className={styles.commissionInfo}>
                   <div className={styles.commissionRow}>
                     <span className={styles.commissionLabel}>Price</span>
-                    <span className={styles.commissionValue}><Credits amount={buyTarget.listing.price} /></span>
+                    <span className={styles.commissionValue}><Credits amount={buyTarget.listing.price} /> plus sales tax</span>
                   </div>
                   <div className={styles.commissionRow}>
                     <span className={styles.commissionLabel}>Seller</span>
@@ -933,7 +933,7 @@ export function ShipCatalog() {
                     type="button"
                   >
                     {buying ? <Loader2 size={12} className={shared.spinner} /> : <ShoppingCart size={12} />}
-                    Buy for <Credits amount={buyTarget.listing.price} />
+                    Buy for <Credits amount={buyTarget.listing.price} /> plus sales tax
                   </button>
                   <button
                     className={shared.subtleBtn}

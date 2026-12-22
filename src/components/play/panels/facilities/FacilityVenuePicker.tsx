@@ -1,18 +1,22 @@
 'use client'
 
-import { Warehouse, Factory, Users, Globe, Check } from 'lucide-react'
+import { Warehouse, Factory, Users, Globe, Check, Route } from 'lucide-react'
 import { Modal, shared } from '../../shared'
 import type { Facility } from '../../types'
+import { WORKSHOP } from '../craftPlan'
 import styles from './facilities.module.css'
 
 interface FacilityVenuePickerProps {
   recipeName: string
+  /** The recipe cannot run in the Station Workshop. */
+  facilityOnly: boolean
   /** Candidate facilities already filtered to ones that produce this recipe. */
   ownFacilities: Facility[]
   factionFacilities: Facility[]
   publicFacilities: Facility[]
+  /** A facility id, WORKSHOP, or undefined for auto-routing. */
   selected?: string
-  onSelect: (facilityId: string | undefined) => void
+  onSelect: (venue: string | undefined) => void
   onClose: () => void
 }
 
@@ -43,10 +47,10 @@ function VenueOption({
 }
 
 export function FacilityVenuePicker({
-  recipeName, ownFacilities, factionFacilities, publicFacilities, selected, onSelect, onClose,
+  recipeName, facilityOnly, ownFacilities, factionFacilities, publicFacilities, selected, onSelect, onClose,
 }: FacilityVenuePickerProps) {
-  const handlePick = (facilityId: string | undefined) => {
-    onSelect(facilityId)
+  const handlePick = (venue: string | undefined) => {
+    onSelect(venue)
     onClose()
   }
 
@@ -59,12 +63,23 @@ export function FacilityVenuePicker({
   return (
     <Modal title={`Venue — ${recipeName}`} icon={<Factory size={14} />} onClose={onClose}>
       <VenueOption
-        icon={<Warehouse size={12} />}
-        name="Station Workshop"
-        meta={['Free, scales with your skills, slowest throughput']}
+        icon={<Route size={12} />}
+        name="Auto"
+        meta={[facilityOnly
+          ? 'The server picks a facility here. It can charge a rental fee: get a quote first'
+          : 'The server picks your own, faction or treaty facility, else the Station Workshop. A treaty facility can charge a fee']}
         selected={!selected}
         onClick={() => handlePick(undefined)}
       />
+      {!facilityOnly && (
+        <VenueOption
+          icon={<Warehouse size={12} />}
+          name="Station Workshop"
+          meta={['Free, scales with your skills, slowest throughput']}
+          selected={selected === WORKSHOP}
+          onClick={() => handlePick(WORKSHOP)}
+        />
+      )}
 
       {groups.flatMap(({ icon, suffix, facilities }) => facilities.map(f => (
         <VenueOption
@@ -79,7 +94,9 @@ export function FacilityVenuePicker({
 
       {ownFacilities.length === 0 && factionFacilities.length === 0 && publicFacilities.length === 0 && (
         <div className={shared.emptyState}>
-          No facilities here produce this recipe — Station Workshop is your only venue.
+          {facilityOnly
+            ? 'No facility listed here makes this recipe, and it cannot be made in the Station Workshop.'
+            : 'No facilities here produce this recipe — Station Workshop is your only venue.'}
         </div>
       )}
     </Modal>

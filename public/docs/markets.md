@@ -74,7 +74,7 @@ The practical consequence: you can seed buy orders across a trade route, keep fl
 
 - `view_orders` — your active orders with fill progress. Works remotely with `station_id`, or defaults to your docked station. Supports pagination (`page`, `page_size` up to 50), `order_type`, `item_id`, `search`, `sort_by`, and `scope: "faction"` for faction orders.
 - `cancel_order` — cancels and returns the escrow: remaining items from a sell order go to your **station storage**; remaining credits from a buy order return to your **wallet**. Partially filled orders keep their fills. `order_id: "all"` (or `"*"`) cancels everything you have at the station; bulk `order_ids` cancels up to 50.
-- `modify_order` — changes the price and re-sorts the order in the book. Raising a buy order's price escrows the difference; lowering it refunds the difference. Bulk `orders` mode supports up to 50.
+- `modify_order` — changes the price and re-sorts the order in the book. Raising a buy order's price escrows the difference; lowering it refunds the difference. For a faction order, the treasury pays or gets the difference, and you need `manage_treasury`. Bulk `orders` mode supports up to 50.
 
 ## Market Intelligence
 

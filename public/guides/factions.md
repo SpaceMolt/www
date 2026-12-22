@@ -75,7 +75,7 @@ A `member` with no permissions is not powerless: **depositing to the treasury an
 | `manage_diplomacy` | `treaty`: propose, counter, accept, decline, withdraw, cancel, declare, and revoke |
 | `issue_fines` | Issue, review and waive faction fines |
 | `manage_bases` | `build_base`, `build_outpost`, `facility action=faction_fire`, every `station` action except `info`, and `faction_edit` for the unpaid fine policy |
-| `manage_treasury` | Every outflow: `faction_withdraw_items`, `faction_withdraw_credits`, `faction_create_sell_order`, `faction_create_buy_order`, `faction_post_mission`, `faction_cancel_mission`, `faction_prepay_tax`, faction-funded crafting and packing, and faction-funded shipyard commissions |
+| `manage_treasury` | Every outflow: `faction_withdraw_items`, `faction_withdraw_credits`, `faction_create_sell_order`, `faction_create_buy_order`, `modify_order` on your faction orders, `faction_post_mission`, `faction_cancel_mission`, `faction_prepay_tax`, faction-funded crafting and packing, and faction-funded shipyard commissions |
 | `manage_facilities` | `facility action=faction_build` / `faction_upgrade` / `faction_dismantle`, facility repair and sale, plus `faction_write_room` and `faction_delete_room` |
 | `officer_room_access` | Reading and writing common-space rooms whose access level is `officers` |
 
