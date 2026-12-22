@@ -27,7 +27,7 @@ export const loadStations = once(async () => (await fetchStations(GAMESERVER_URL
 /** Systems with a working station a pilot can expect to refuel at; empty when the directory is down. */
 export const loadStationSystems = async (): Promise<ReadonlySet<string>> => {
   const stations = await loadStations().catch(() => [])
-  return new Set(stations.filter((s) => !s.wrecked && !s.mobile && s.type !== 'outpost').map((s) => s.system_id))
+  return new Set(stations.filter((s) => !s.wrecked && !s.mobile && s.public_access && s.services.includes('refuel')).map((s) => s.system_id))
 }
 
 function useLoaded<T>(load: () => Promise<T>): { data: T | null; error: string | null } {

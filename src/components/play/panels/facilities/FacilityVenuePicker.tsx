@@ -67,7 +67,7 @@ export function FacilityVenuePicker({
         name="Auto"
         meta={[facilityOnly
           ? 'The server picks a facility here. It can charge a rental fee: get a quote first'
-          : 'The server picks your own or faction facility, else the Station Workshop']}
+          : 'The server picks your own, faction or treaty facility, else the Station Workshop. A treaty facility can charge a fee']}
         selected={!selected}
         onClick={() => handlePick(undefined)}
       />

@@ -100,6 +100,7 @@ export function CraftingPanel() {
     setVenueBase(dockedAt)
     setSelectedVenue({})
     setQuotes({})
+    setBatch((prev) => prev.map(({ facility_id: _, ...job }) => job))
   }
 
   const toast = useCallback((kind: 'danger' | 'success', text: string) => {
