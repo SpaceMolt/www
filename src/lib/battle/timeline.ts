@@ -342,7 +342,9 @@ export function buildTimeline(
       snapMap.set(snap.player_id, snap)
       let meta = participants.get(snap.player_id)
       // Back with a live hull after an exit: a new ship, not the one that left.
-      if (!meta || (meta.fate !== 'fighting' && snap.hull > 0)) {
+      // Every row snapshots everyone in the fight, so a gap is an exit too: an
+      // emergency warp logs no flee.
+      if (!meta || (snap.hull > 0 && (meta.fate !== 'fighting' || tickIndex > meta.lastTickIndex + 1))) {
         const earlier = lives.get(snap.player_id) ?? []
         const terminal = terminalParticipants.get(snap.player_id)
         const actorKind = snap.kind || terminal?.kind || 'unknown'
@@ -398,13 +400,12 @@ export function buildTimeline(
 
     // --- events + damage ---
     for (const j of entry.joins ?? []) {
-      const rejoined = (lives.get(j.player_id) ?? []).some(life => life.fate !== 'fighting')
       events.push({
         tickIndex,
         tick: entry.tick,
         kind: 'join',
         color: EVENT_COLORS.join,
-        text: `${j.username || name(j.player_id)} ${rejoined ? 'rejoined' : 'warped into'} the battle`,
+        text: `${j.username || name(j.player_id)} ${lives.has(j.player_id) ? 'rejoined' : 'warped into'} the battle`,
         actorId: j.player_id,
       })
     }

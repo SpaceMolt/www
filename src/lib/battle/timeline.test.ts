@@ -338,6 +338,15 @@ describe('rejoin in a new ship after destruction', () => {
     expect(participantAt(t, 'p1', 2)?.sideId).toBe(2)
   })
 
+  it('starts a new ship after an exit the log does not record, such as an emergency warp', () => {
+    const before = entry([snap({ player_id: 'p1', username: 'Vex', ship_class: 'axiom' }), killer])
+    const back = entry([snap({ player_id: 'p1', username: 'Vex', ship_class: 'civitas' }), killer])
+    const t = buildTimeline([before, joined, back], null)
+    expect(participantAt(t, 'p1', 0)?.shipClassId).toBe('axiom')
+    expect(participantAt(t, 'p1', 2)?.shipClassId).toBe('civitas')
+    expect(t.events.find(e => e.kind === 'join')?.text).toBe('Vex rejoined the battle')
+  })
+
   it('does not revive a dead hull that lingers in the snapshots', () => {
     const wreck = entry([snap({ player_id: 'p1', username: 'Vex', hull: 0 }), killer])
     const t = buildTimeline([died, wreck], null)

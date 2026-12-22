@@ -162,10 +162,12 @@ function facingTargetsFor(timeline: BattleTimeline): Map<string, (string | undef
   if (cached) return cached
   const n = timeline.entries.length
   const result = new Map<string, (string | undefined)[]>()
-  for (const id of timeline.participants.keys()) {
+  for (const [id, lives] of timeline.lives) {
     const arr: (string | undefined)[] = new Array(n)
     let last: string | undefined
     for (let t = 0; t < n; t++) {
+      // A new ship does not inherit the aim of the one before it.
+      if (lives.some(life => life.firstTickIndex === t)) last = undefined
       const tgt = timeline.snapshotAt[t]?.get(id)?.target_id
       if (tgt) last = tgt
       arr[t] = last
