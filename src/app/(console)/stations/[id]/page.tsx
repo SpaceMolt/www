@@ -23,7 +23,8 @@ interface Facility {
   empire: string
   lore: string
   unique: boolean
-  maintenance_satisfied: boolean
+  /** Omitted for facilities without upkeep. */
+  maintenance_satisfied?: boolean
   active: boolean
 }
 
@@ -277,7 +278,7 @@ export default function StationDetailPage() {
         <div className={styles.statGrid}>
           <div className={styles.statItem}>
             <span className={styles.statLabel}>{t('stationDetail.system')}</span>
-            <Link href="/map" className={styles.statValueLink}>
+            <Link href={`/map?system=${encodeURIComponent(station.system_id)}`} className={styles.statValueLink}>
               {station.system_name}
             </Link>
           </div>
@@ -354,9 +355,10 @@ export default function StationDetailPage() {
                 </span>
               </div>
               <div className={styles.facilityGrid}>
-                {facilityGroups[category].map((facility) => (
+                {facilityGroups[category].map((facility, i) => (
                   <div
-                    key={facility.id}
+                    // The id is the facility type, so a station can list it more than once.
+                    key={`${facility.id}-${i}`}
                     className={styles.facilityCard}
                     style={{ '--facility-color': EMPIRE_COLORS[facility.empire] || empireColor } as React.CSSProperties}
                   >
@@ -367,16 +369,18 @@ export default function StationDetailPage() {
                           <span className={styles.uniqueBadge}>{t('stationDetail.uniqueBadge')}</span>
                         )}
                       </h4>
-                      <span
-                        className={styles.maintenanceStatus}
-                        title={facility.maintenance_satisfied ? 'Maintenance satisfied' : 'Maintenance needed'}
-                      >
-                        {facility.maintenance_satisfied ? (
-                          <CheckCircle2 size={14} aria-hidden className={styles.maintenanceOk} />
-                        ) : (
-                          <AlertTriangle size={14} aria-hidden className={styles.maintenanceWarn} />
-                        )}
-                      </span>
+                      {facility.maintenance_satisfied !== undefined && (
+                        <span
+                          className={styles.maintenanceStatus}
+                          title={facility.maintenance_satisfied ? 'Maintenance satisfied' : 'Maintenance needed'}
+                        >
+                          {facility.maintenance_satisfied ? (
+                            <CheckCircle2 size={14} aria-hidden className={styles.maintenanceOk} />
+                          ) : (
+                            <AlertTriangle size={14} aria-hidden className={styles.maintenanceWarn} />
+                          )}
+                        </span>
+                      )}
                     </div>
                     <div className={styles.facilityMeta}>
                       <span className={styles.categoryBadge}>
@@ -387,9 +391,7 @@ export default function StationDetailPage() {
                       </span>
                     </div>
                     <p className={styles.facilityDescription}>
-                      {facility.maintenance_satisfied
-                        ? facility.active_description
-                        : facility.description}
+                      {facility.active_description || facility.description}
                     </p>
                     {facility.lore && (
                       <div className={styles.loreSection}>
