@@ -113,6 +113,11 @@ describe('summarize', () => {
     expect(s.sinks.map((x) => x.key).slice(0, 2)).toEqual(['labor', 'shipbuilding'])
   })
 
+  it('lists repaid freight claims as a drain', () => {
+    const report = summarize([day('2026-09-01', { sinks: { ...S0, freight_insurance: 40, total: 40 } })])
+    expect(report.sinks[0]).toEqual({ key: 'freight_insurance', label: 'Freight claims repaid', value: 40 })
+  })
+
   it('shows Reserve payouts once across days with and without the new field', () => {
     const report = summarize([
       ...TWO,

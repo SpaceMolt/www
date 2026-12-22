@@ -103,6 +103,8 @@ export interface EconomySinks {
   station_facilities: number
   war_declarations: number
   penalties: number
+  /** Omitted by summaries published before the server tracked it. */
+  freight_insurance?: number
   dev_team: number
   total: number
 }
@@ -243,6 +245,7 @@ export const SINK_LABELS: Record<Exclude<keyof EconomySinks, 'total'>, string> =
   station_founding: 'Station founding',
   war_declarations: 'War declarations',
   penalties: 'Penalties & fees',
+  freight_insurance: 'Freight claims repaid',
   dev_team: 'Dev team removals',
 }
 
