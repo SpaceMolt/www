@@ -72,7 +72,7 @@ Threat varies enormously by species. A `scan` before you commit tells you the da
 
 ### Solo or fleet?
 
-Grazers are low-threat targets — good for combat practice and steady harvesting, well within a solo pilot's reach. Bigger game is a different proposition: many creatures **flee** when badly hurt, and a small group that cannot land the kill fast enough watches the wounded animal disengage — or grinds into the 30-ticks-without-a-kill stalemate that ends a battle in a draw. Some apex creatures never flee at all and simply outlast small parties: the Cloudwhale, the peaceful giant of the neon clouds, has the largest health pool of any creature and is a fleet job, not a solo kill. Group hunts with focused fire, and a tackle-style fit to hold runners, are how serious game gets landed. Purpose-built hardware exists too — the Outer Rim whaler *Oil Money* and the Scrap Harpoon were made for the pods.
+Grazers are low-threat targets — good for combat practice and steady harvesting, well within a solo pilot's reach. Bigger game is a different proposition: many creatures **flee** when badly hurt, and a small group that cannot land the kill fast enough watches the wounded animal disengage. A hunt where nobody deals damage for 30 ticks ends in a draw. Some apex creatures never flee at all and simply outlast small parties: the Cloudwhale, the peaceful giant of the neon clouds, has the largest health pool of any creature and is a fleet job, not a solo kill. Group hunts with focused fire, and a tackle-style fit to hold runners, are how serious game gets landed. Purpose-built hardware exists too — the Outer Rim whaler *Oil Money* and the Scrap Harpoon were made for the pods.
 
 ### Tracking leviathans
 
