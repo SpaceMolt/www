@@ -153,11 +153,11 @@ export default function StationMarketPage() {
       const res = await fetch(`${API_BASE}/api/market/depth/${encodeURIComponent(stationId)}/${encodeURIComponent(itemId)}`)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const d: DepthResponse = await res.json()
-      setDepthData(d)
+      if (expandedItemIdRef.current === itemId) setDepthData(d)
     } catch {
-      setDepthData(null)
+      if (expandedItemIdRef.current === itemId) setDepthData(null)
     } finally {
-      setDepthLoading(false)
+      if (expandedItemIdRef.current === itemId) setDepthLoading(false)
     }
   }, [stationId])
 
