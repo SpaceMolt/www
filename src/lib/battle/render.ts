@@ -10,7 +10,7 @@
 
 import { damageTypeColor, zoneIndex } from './types'
 import type { AttackLogEntry, ParticipantSnapshot } from './types'
-import type { BattleTimeline, ParticipantMeta } from './timeline'
+import { participantAt, type BattleTimeline, type ParticipantMeta } from './timeline'
 import { GLYPH_NOSE_X, isBlanket, strokeGlyphDetail, traceGlyphPath } from './shipGlyphs'
 import { shieldRemoved } from './combatTelemetry'
 import type { Poi } from '@/components/play/panels/systemMapBodies'
@@ -162,10 +162,12 @@ function facingTargetsFor(timeline: BattleTimeline): Map<string, (string | undef
   if (cached) return cached
   const n = timeline.entries.length
   const result = new Map<string, (string | undefined)[]>()
-  for (const id of timeline.participants.keys()) {
+  for (const [id, lives] of timeline.lives) {
     const arr: (string | undefined)[] = new Array(n)
     let last: string | undefined
     for (let t = 0; t < n; t++) {
+      // A new ship does not inherit the aim of the one before it.
+      if (lives.some(life => life.firstTickIndex === t)) last = undefined
       const tgt = timeline.snapshotAt[t]?.get(id)?.target_id
       if (tgt) last = tgt
       arr[t] = last
@@ -269,7 +271,7 @@ export function sampleShips(timeline: BattleTimeline, playhead: number, timeMs: 
   // First pass: raw positions
   const rawPos = new Map<string, Vec>()
   for (const [id, snap] of snaps) {
-    const meta = timeline.participants.get(id)
+    const meta = participantAt(timeline, id, i)
     if (!meta) continue
     const p0 = arenaPos(timeline, meta, snap)
     const s1 = nextSnaps?.get(id)
@@ -315,7 +317,7 @@ export function sampleShips(timeline: BattleTimeline, playhead: number, timeMs: 
   const escapedIDs = new Set((entry.flee ?? []).filter(flee => flee.escaped).map(flee => flee.player_id))
 
   for (const [id, snap] of snaps) {
-    const meta = timeline.participants.get(id)
+    const meta = participantAt(timeline, id, i)
     const pos = rawPos.get(id)
     if (!meta || !pos) continue
 
@@ -528,7 +530,7 @@ export function renderFrame(ctx: CanvasRenderingContext2D, input: RenderInput): 
   drawAttacks(ctx, tf, ships, entry, battleId, p)
   drawKills(ctx, tf, ships, entry, battleId, p, timeline.isArena)
   drawEscapes(ctx, tf, ships, entry, p)
-  drawJoins(ctx, tf, timeline, ships, entry, p)
+  drawJoins(ctx, tf, timeline, ships, entry, i, p)
   drawShipLabels(ctx, tf, ships, input)
   drawFloaters(ctx, tf, ships, entry, battleId, p)
 }
@@ -1424,7 +1426,7 @@ function drawWrecks(
   playhead: number,
   battleId: string,
 ): void {
-  for (const meta of timeline.participants.values()) {
+  for (const meta of [...timeline.lives.values()].flat()) {
     if ((meta.fate !== 'destroyed' && meta.fate !== 'knocked_out') || meta.fateTickIndex === undefined) continue
     const dt = playhead - meta.fateTickIndex
     if (dt < 0.95 || dt > 3) continue
@@ -1503,6 +1505,7 @@ function drawJoins(
   timeline: BattleTimeline,
   ships: Map<string, SampledShip>,
   entry: BattleTimeline['entries'][number],
+  tickIndex: number,
   p: number,
 ): void {
   for (const j of entry.joins ?? []) {
@@ -1512,7 +1515,7 @@ function drawJoins(
     if (s) {
       pos = tf.toScreen(s.pos)
     } else {
-      const meta = timeline.participants.get(j.player_id)
+      const meta = timeline.lives.get(j.player_id)?.find(life => life.firstTickIndex >= tickIndex)
       const nextSnap = meta ? timeline.snapshotAt[meta.firstTickIndex]?.get(j.player_id) : undefined
       if (meta && nextSnap) pos = tf.toScreen(arenaPos(timeline, meta, nextSnap))
     }

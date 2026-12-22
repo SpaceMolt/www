@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import { Flame, ShieldOff, Zap } from 'lucide-react'
 import styles from './BattleViewer.module.css'
 import { useTranslation } from '@/i18n'
-import type { BattleTimeline } from '@/lib/battle/timeline'
+import { participantAt, type BattleTimeline } from '@/lib/battle/timeline'
 import AttackTelemetry from './AttackTelemetry'
 
 interface Props {
@@ -21,7 +21,7 @@ interface Props {
  */
 export default function ShipInspector({ timeline, participantId, tickIndex, onClose }: Props) {
   const { t } = useTranslation()
-  const meta = timeline.participants.get(participantId)
+  const meta = participantAt(timeline, participantId, tickIndex)
   if (!meta) return null
 
   const snap =
@@ -31,7 +31,7 @@ export default function ShipInspector({ timeline, participantId, tickIndex, onCl
   // Most recent volley fired by this ship at or before the playhead.
   let lastAttack = null
   let lastAttackTick = -1
-  for (let i = tickIndex; i >= 0 && i >= tickIndex - 20; i--) {
+  for (let i = tickIndex; i >= meta.firstTickIndex && i >= tickIndex - 20; i--) {
     const found = (timeline.entries[i].attacks ?? []).find(
       a => a.attacker_id === participantId && !a.splash && !a.secondary_kind,
     )

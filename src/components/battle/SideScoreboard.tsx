@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import styles from './BattleViewer.module.css'
 import { useTranslation } from '@/i18n'
-import type { BattleTimeline, SideMeta } from '@/lib/battle/timeline'
+import { participantAt, type BattleTimeline, type SideMeta } from '@/lib/battle/timeline'
 
 function identityLabelKey(actorKind: string, isNPC: boolean, isBoss: boolean): string | null {
   if (isBoss) return actorKind === 'pirate' ? 'battles.identityPirateBoss' : 'battles.identityNpcBoss'
@@ -48,13 +48,15 @@ export default function SideScoreboard({ side, timeline, tickIndex, selectedId, 
   let sideKills = 0
   let sideLosses = 0
   for (const id of side.participantIds) {
-    const meta = timeline.participants.get(id)
-    const snap = snaps?.get(id)
-    // Latest known totals: current snapshot, else last snapshot they appeared in.
-    const last = snap ?? timeline.snapshotAt[Math.min(meta?.lastTickIndex ?? 0, tickIndex)]?.get(id)
-    sideDamage += last?.damage_dealt ?? 0
-    sideKills += last?.kill_count ?? 0
-    if ((meta?.fate === 'destroyed' || meta?.fate === 'captured' || meta?.fate === 'knocked_out') && (meta.fateTickIndex ?? Infinity) <= tickIndex) sideLosses++
+    // Totals restart with each ship a pilot brings, so add up all of them.
+    for (const meta of timeline.lives.get(id) ?? []) {
+      if (meta.sideId !== side.sideId || meta.firstTickIndex > tickIndex) continue
+      // Latest known totals: current snapshot, else last snapshot they appeared in.
+      const last = timeline.snapshotAt[Math.min(meta.lastTickIndex, tickIndex)]?.get(id)
+      sideDamage += last?.damage_dealt ?? 0
+      sideKills += last?.kill_count ?? 0
+      if ((meta.fate === 'destroyed' || meta.fate === 'captured' || meta.fate === 'knocked_out') && (meta.fateTickIndex ?? Infinity) <= tickIndex) sideLosses++
+    }
   }
 
   const dockClass = side.index === 0 ? styles.scoreboardLeft : side.index === 1 ? styles.scoreboardRight : styles.scoreboardExtra
@@ -84,9 +86,10 @@ export default function SideScoreboard({ side, timeline, tickIndex, selectedId, 
       {!collapsed && (
         <div className={styles.scoreboardRows}>
           {side.participantIds.map(id => {
-            const meta = timeline.participants.get(id)
+            const meta = participantAt(timeline, id, tickIndex, side.sideId)
             if (!meta) return null
-            const snap = snaps?.get(id)
+            const current = snaps?.get(id)
+            const snap = current?.side_id === side.sideId ? current : undefined
             const dead = meta.fate === 'destroyed' && (meta.fateTickIndex ?? Infinity) <= tickIndex
             const captured = meta.fate === 'captured' && (meta.fateTickIndex ?? Infinity) <= tickIndex
             const escaped = meta.fate === 'escaped' && (meta.fateTickIndex ?? Infinity) <= tickIndex
