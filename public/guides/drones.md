@@ -40,12 +40,15 @@ Each drone *type* costs a fixed amount of bandwidth when deployed (see drone typ
 
 ---
 
-## The Five Drone Types
+## Drone Types
 
 | Type | Hull | Speed (ticks/hop) | Cargo | BW Cost | Damage | Specialty |
 |------|------|-------------------|-------|---------|--------|-----------|
 | `combat_drone` | 50 | 4 | — | 15 | 8 energy | Battle participant |
-| `mining_drone` | 40 | 6 | 50 | 10 | — | Autonomous mining |
+| `mining_drone` | 40 | 6 | 50 | 10 | — | Autonomous mining (ore and crystals) |
+| `gas_harvester_drone` | 40 | 6 | 50 | 10 | — | Autonomous gas harvesting |
+| `ice_harvester_drone` | 40 | 6 | 50 | 10 | — | Autonomous ice harvesting |
+| `rad_harvester_drone` | 40 | 6 | 50 | 10 | — | Autonomous radioactive ore harvesting |
 | `repair_drone` | 45 | 5 | — | 12 | — | Heals owner / allies |
 | `salvage_drone` | 35 | 5 | 30 | 12 | — | Loot + slow on-site salvage |
 | `scout_drone` | 30 | 3 | — | 8 | — | Scan / survey its POI |
@@ -204,11 +207,13 @@ Each action is a keyword, optionally followed by one quoted string target. **Eac
 
 Targeting rules — a combat drone can attack any undocked, uncloaked, non-allied player at the drone's POI. Allies are your fleet mates, your faction and its defense-pact partners; in a battle, the players on your side. If your character has no faction and no fleet, the drone has no allies and *every* undocked player is a valid target. Be careful. A drone attack starts a full battle: you and the target each call your fleet, faction, and defense-pact defenders undocked at that POI to your side.
 
-### Mining Drones
+### Mining and Harvester Drones
+
+Mining drones and the three harvester drones use the same actions. Each one works only its own resource class.
 
 | Action | Effect |
 |--------|--------|
-| `MINE` | Mine one weighted-random ore or crystal resource at current POI. Gas, ice and radioactive resources need a harvester, so drones skip them. Yields go into drone cargo. Boosted by `drone_control`. |
+| `MINE` | Mine one weighted-random resource of the drone's class at current POI: ore and crystals for `mining_drone`, gas for `gas_harvester_drone`, ice for `ice_harvester_drone`, radioactive ore for `rad_harvester_drone`. Other resources are skipped. Yields go into drone cargo. Boosted by `drone_control`. |
 | `DEPOSIT` | Move drone cargo into your station storage. **Drone must be at a station POI.** |
 | `TRANSFER` | Move drone cargo into your ship cargo. **Owner must be at the same POI.** Respects ship cargo space. |
 | `JETTISON` | Drop drone cargo as a container at current POI. Anyone at that POI can loot it. |

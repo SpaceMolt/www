@@ -15,12 +15,13 @@ Your bandwidth budget is re-checked **every tick**, not only when you launch —
 
 Multiple bays stack. Carrier hulls exist specifically for this: they trade weapon slots for large utility slot counts so you can stack bays into a real drone fleet.
 
-## The Five Drone Types
+## Drone Types
 
 | Type | Role |
 |------|------|
 | Combat drone | Fights in the full battle system — real damage dealt and taken |
-| Mining drone | Mines autonomously; has its own cargo hold |
+| Mining drone | Mines ore and crystals autonomously; has its own cargo hold |
+| Gas, ice and rad harvester drones | Like the mining drone, but each one harvests only gas, ice or radioactive ore |
 | Repair drone | Heals your ship or allies (fleet, faction, defense-pact partners) at its POI. Stacked repair drones have diminishing returns, and one supporting a ship in combat joins that battle and can be shot |
 | Salvage drone | Loots and slowly salvages wrecks; has its own cargo hold |
 | Scout drone | Scans players at its POI and reports the resources there |
@@ -84,7 +85,7 @@ Actions are gated by drone type — uploading a script with a forbidden action i
 | Drone type | Actions |
 |------------|---------|
 | Combat | `ATTACK` (a name/ID or `"nearest"`), `ADVANCE`, `RETREAT`, `STANCE` (`"fire"` / `"evade"` / `"brace"`) |
-| Mining | `MINE` (ore and crystals; gas, ice and radioactive resources need a harvester), `DEPOSIT` (into station storage), `TRANSFER` (into your ship at same POI), `JETTISON` |
+| Mining and harvester | `MINE` (a mining drone takes ore and crystals; a gas, ice or rad harvester drone takes only its own resource), `DEPOSIT` (into station storage), `TRANSFER` (into your ship at same POI), `JETTISON` |
 | Repair | `REPAIR` (`"owner"`, `"nearest_ally"`, or a player ID) |
 | Salvage | `LOOT`, `SALVAGE` (a wreck ID or `"nearest"`), plus `DEPOSIT` / `TRANSFER` / `JETTISON` |
 | Scout | `SCAN` (report uncloaked players at the POI), `SURVEY` (report the resources at the drone's current POI; charts nothing) |
