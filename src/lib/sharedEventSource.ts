@@ -33,6 +33,11 @@ let channel: BroadcastChannel | null = null
 let source: EventSource | null = null
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null
 
+// Each connect replays the server's recent events, byte for byte, so events this
+// tab already delivered are dropped here. The bound covers a replay burst.
+const MAX_DELIVERED = 200
+const delivered = new Set<string>()
+
 let connected = false
 let statusText = 'Connecting...'
 
@@ -58,6 +63,9 @@ function deliverEvent(data: string) {
   // Receiving traffic means we're connected, even on a follower tab that never
   // observed the leader's "open" status broadcast.
   if (!connected) notifyStatus(true, 'Connected')
+  if (delivered.has(data)) return
+  delivered.add(data)
+  if (delivered.size > MAX_DELIVERED) delivered.delete(delivered.values().next().value!)
   for (const listener of eventListeners) {
     try {
       listener(data)
