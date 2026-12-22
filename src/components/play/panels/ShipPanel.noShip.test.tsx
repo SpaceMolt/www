@@ -14,6 +14,7 @@ test('a pilot with no ship gets their docked ships with Switch in the Ship panel
   try {
     spyOn(bindings, 'useShip').mockReturnValue(undefined)
     spyOn(bindings, 'useModules').mockReturnValue(undefined)
+    spyOn(bindings, 'useSkills').mockReturnValue(undefined)
     spyOn(bindings, 'useCargo').mockReturnValue(undefined)
     spyOn(bindings, 'usePlayer').mockReturnValue(undefined)
     spyOn(bindings, 'usePendingAction').mockReturnValue(null)
