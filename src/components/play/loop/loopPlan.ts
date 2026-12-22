@@ -69,7 +69,7 @@ export function errorOutcome(
       ? { halt: false, reason: `Deposit empty, moving on: ${message}` }
       : { halt: true, reason: `Deposit empty: ${message}` }
   }
-  if (code === 'fuel_full' || code === 'hull_full') return { halt: false, reason: message }
+  if (code === 'tank_full' || code === 'hull_full') return { halt: false, reason: message }
   return { halt: true, reason: message }
 }
 
