@@ -60,8 +60,8 @@ All nine crews negotiate separately. Choose a diplomat with `manage_diplomacy` a
 | Clause | What the crew agrees to |
 |---|---|
 | `docking` | Members can dock at the named stronghold and travel safely past this crew everywhere. Docking alone leaves stations exposed. |
-| `non_aggression` | Mutual peace covers your members and all faction sites. Visitors have no protection under your agreement. |
-| `acknowledge_claim` | The crew respects your laws and stops planning raids on your sites in the named systems while your claims remain active. Recognition requires a public treaty. |
+| `non_aggression` | Mutual peace covers your members and all faction sites. Visitors have no protection under your agreement. Peace alone does not stop the crew from laying new mines. |
+| `acknowledge_claim` | The crew respects your laws and stops planning raids on your sites in the named systems while your claims remain active. Recognition requires a public treaty. Distance from the crew’s stronghold does not matter, but a crew never recognizes a claim to its own home system. |
 
 A crew can still carry out a raid it already announced. An active `mine_placement` ban stops new mines only in recognized claims. Existing mines remain. Each `territorial_access` permit exempts the crew from the matching restriction across **all current and future claims**.
 
