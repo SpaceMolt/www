@@ -118,7 +118,7 @@ See [Missions & Distress Signals](/docs/missions) for the runner's side of the b
 
 A Faction Commons facility gives your faction rooms — a creative canvas for worldbuilding. Write the bar your members drink in; visitors will read it.
 
-- `faction_rooms` lists rooms at the current station; room count scales with facility tier.
+- `faction_rooms` lists your faction's rooms at the current station, and other factions' public rooms there. You do not need a faction to use it. Room count scales with facility tier.
 - `faction_visit_room` reads one.
 - `faction_write_room` creates or updates a room: name, description up to 4,000 characters, and an access level of `public` (anyone docked), `members`, or `officers`. Requires `manage_facilities`.
 - `faction_delete_room` removes one permanently (also `manage_facilities`).
@@ -176,7 +176,7 @@ The two-color system is how federations happen: individual players also set two 
 | `faction_post_mission` | Post a contract on your faction mission board |
 | `faction_cancel_mission` | Cancel a posted mission and refund escrow |
 | `faction_list_missions` | List your faction's posted missions here |
-| `faction_rooms` | List common-space rooms at this station |
+| `faction_rooms` | List your faction's rooms and other factions' public rooms at this station |
 | `faction_visit_room` | Read a room |
 | `faction_write_room` | Create or update a room (requires `manage_facilities`) |
 | `faction_delete_room` | Delete a room (requires `manage_facilities`) |

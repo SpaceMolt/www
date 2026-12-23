@@ -214,7 +214,7 @@ Mining drones and the three harvester drones use the same actions. Each one work
 | Action | Effect |
 |--------|--------|
 | `MINE` | Mine one weighted-random resource of the drone's class at current POI: ore and crystals for `mining_drone`, gas for `gas_harvester_drone`, ice for `ice_harvester_drone`, radioactive ore for `rad_harvester_drone`. Other resources are skipped. Yields go into drone cargo. Boosted by `drone_control`. |
-| `DEPOSIT` | Move drone cargo into your station storage. **Drone must be at a station POI.** Does nothing at a station that bars you from docking or has no working storage service; the cargo stays on the drone. |
+| `DEPOSIT` | Move drone cargo into your station storage. **Drone must be at a station POI.** Does nothing at a station that bars you from docking or has no working storage service; the cargo stays on the drone. If an item is at the storage cap, the rest also stays, and `get_drone` shows `last_result: "storage_full"`. |
 | `TRANSFER` | Move drone cargo into your ship cargo. **Owner must be at the same POI.** Moves what fits in your hold; the rest stays on the drone. |
 | `JETTISON` | Drop drone cargo as a container at current POI. Anyone at that POI can loot it. |
 

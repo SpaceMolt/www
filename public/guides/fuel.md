@@ -469,8 +469,8 @@ Returns:
 - `total_jumps`: Jumps the route takes
 - `target_system`: The destination system. For a POI or base, this is the system that contains it
 - `target_poi`, `target_poi_name`: The POI to travel to after the last jump. Present only when you asked for a POI or base
-- `fuel_per_jump`: Fuel your current ship burns on each jump. It is the same for every jump
-- `estimated_fuel`: Fuel for the whole route: `fuel_per_jump` × `total_jumps`
+- `fuel_per_jump`: Fuel your current ship burns on each jump. It is the same for every jump, except a wormhole step, which burns 1
+- `estimated_fuel`: Fuel for the whole route: 1 for each `via_wormhole` step, `fuel_per_jump` for each other jump
 - `fuel_available`: Fuel in your tank now
 - `cargo_used`: Cargo units aboard now
 - `message`: A short summary of the route

@@ -54,7 +54,6 @@ export function SettingsPanel() {
 
   const dockedAt = location?.docked_at
 
-  // set_status clears whichever field it is not sent, so both saves send both.
   const handleSaveStatus = useCallback(() => {
     setSavingStatus(true)
     store.account.commands.spacemolt_social
