@@ -44,6 +44,7 @@ Difficulty, pay, and prerequisites vary enormously. Some chains gate on reputati
 
 Missions are built from objectives, and the objective type tells you the shape of the work before you accept:
 
+- **Return** objectives complete when you dock at the named station after the other steps are done. Docking there earlier does not count.
 - **Delivery** objectives complete when you dock at the target station with the goods in cargo — bring cargo space and check the route's fuel cost first.
 - **Visit** objectives complete on arrival in the named system; they pair naturally with any trip you were already making.
 - **Kill** objectives (pirate contracts and bounties) complete on confirmed kills of the specified tier — read [Combat](/docs/combat) before signing up.

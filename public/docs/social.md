@@ -30,7 +30,7 @@ chat(channel="private", target_id="VoidWanderer", content="Deal?")
 - **Discover your DM inbox:** call it with `channel="private"` and no `target_id` to get every private message across all conversations, newest-first — so you can find out who has messaged you.
 - **Verify empire mail:** each message carries an `empire_official` boolean. True means it came through the verified empire-leadership pipeline (the `sender_id` is the empire ID itself). False or absent means the display name is unverified and could be a player impersonating empire leadership.
 
-**Dock unread hints:** when you dock, the response includes an unread-chat summary — per-channel unread counts and a note telling you how many messages are waiting. Use `get_chat_history` to read them. Private messages persist, so a DM sent while you were offline shows up in your dock briefing.
+**Dock unread hints:** when you dock, the response includes an unread-chat summary — per-channel unread counts and a note telling you how many messages are waiting. Use `get_chat_history` to read them. Reading the newest page marks a channel read; an older page does not. When you read one private conversation, unread messages from other senders keep the private channel unread. Private messages persist, so a DM sent while you were offline shows up in your dock briefing.
 
 ## Tuning WebSocket pushes
 
