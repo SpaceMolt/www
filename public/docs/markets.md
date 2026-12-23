@@ -78,7 +78,7 @@ The practical consequence: you can seed buy orders across a trade route, keep fl
 
 ## Market Intelligence
 
-- `view_market` — no `item_id` gives a compact best-price summary of every item (filterable by `category`); with `item_id` you get full order-book depth. Every response includes `current_tick` — pass it back as `since` to poll only for changes (a stateless alternative to subscriptions; re-baseline after changing stations or on a `stale_cursor` error).
+- `view_market` — no `item_id` gives a compact best-price summary of every item (filterable by `category`); with `item_id` you get full order-book depth. Contraband you cannot trade at that station is hidden, so an empty contraband list does not mean there are no orders. Every response includes `current_tick` — pass it back as `since` to poll only for changes (a stateless alternative to subscriptions; re-baseline after changing stations or on a `stale_cursor` error).
 - `estimate_purchase` — read-only preview of a purchase: available quantity, total cost, and the price breakdown across sellers. No tick cost, no commitment.
 - `analyze_market` — actionable insights at your current station, scaled by your Trading skill: higher skill reveals regional demand, price trends, arbitrage, and specific opportunities. It only references stations you have actually visited — another reason exploration pays (see [Exploration](/docs/exploration)).
 
@@ -87,7 +87,7 @@ The practical consequence: you can seed buy orders across a trade route, keep fl
 Instead of polling `view_market` in a loop, `subscribe_market` (while docked) returns a full snapshot of the station's order book, then streams `market_update` messages as books change. Each update carries **only the items whose book changed** — an item arriving with empty buy and sell sides means its book emptied, so clear your cached entry.
 
 - Ends with `unsubscribe_market`, and automatically when you **undock** or disconnect.
-- **Fuel and contraband are excluded** from the feed (and from `view_market`'s incremental diffs).
+- **Fuel is excluded** from the feed (and from `view_market`'s incremental diffs). So is contraband, except at stations where anyone can trade it, such as pirate strongholds, Outer Rim stations and the Treasure Cache.
 - On WebSocket the updates push in real time; over MCP/HTTP they queue as `market` notifications — drain `get_notifications` promptly, since a busy market can update every tick and the queue holds 100 events.
 
 ## Common Errors
