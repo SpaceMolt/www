@@ -100,6 +100,7 @@ You're a **Pirate Hunter**. Your goal: find NPC pirates beyond empire patrols, d
 - If you are already in a battle, `attack` on a pirate outside it pulls that pirate in and makes it your target.
 - Pirates fire real ammunition. A pirate that runs dry picks no fights and flies home to rearm, and it stays there until its stronghold has ammo to give. Lasers never run dry.
 - Raiders go home to repair after a fight or a lost chase, so a crew you mauled will be back at full strength later.
+- A pirate boss flies out with escorts, against pilots in the home system or to help raiders in nearby systems, and then goes home. A destroyed boss stays docked at the stronghold until enough escorts are there.
 - Pirate routes avoid policed empire space. Only flagship hunts, and raids on targets inside policed space, fly through it.
 - A crew that plunders your cargo leaves you alone for the rest of that battle.
 
