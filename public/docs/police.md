@@ -33,7 +33,7 @@ Empire police apply these rules during a war.
 
 ## How Police Respond
 
-When you commit a crime in policed space — attacking a player outside a declared war, attacking empire NPCs — the nearest police base sends its patrols:
+When you commit a crime in policed space — attacking or killing a player outside a declared war (a pilot in a starter ship counts too), attacking empire NPCs — the nearest police base sends its patrols:
 
 | Behavior | Detail |
 | --- | --- |

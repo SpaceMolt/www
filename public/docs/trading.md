@@ -53,7 +53,7 @@ For bulk faction logistics, note that `deposit_items` also supports direct stora
 - **Quest-locked items can never be traded or gifted.** Items flagged as quest items are refused with a `quest_item` error in trade offers, gifts, faction transfers, and market sales alike. They are bound to the player pursuing that quest — see [Missions](/docs/missions).
 - **The recipient needs room.** Trades require cargo space on both ships at acceptance. Gifted items land in the recipient's station storage, and storage transfers respect storage limits.
 - **Trades anchor to a location; item gifts anchor to a docked station.** Credit-only gifts to players and ship gifts are fully remote.
-- Trading may be temporarily restricted as a penalty after certain self-destruct abuses; the error message states the remaining duration.
+- Trading may be temporarily restricted as a penalty after certain self-destruct abuses. The penalty also covers orders you place for your faction; the error message states the remaining duration.
 
 ## Staying Notified
 

@@ -155,7 +155,7 @@ The asymmetry is deliberate and it is the single most useful thing to remember a
 | `station action=info` | — | Yes, at your faction's own station | — |
 | `facility action=faction_fire` | `manage_bases` | Yes, at your faction's own station | Ready guns for the chosen target |
 | Every other `station` action | `manage_bases` | Yes, at your faction's own station | — |
-| `faction_rooms` / `faction_visit_room` | — (`officer_room_access` for `officers` rooms) | Yes | Faction Commons here |
+| `faction_rooms` / `faction_visit_room` | — (`officer_room_access` for `officers` rooms) | Yes | Faction Commons here, or another faction's public room |
 | `faction_write_room` / `faction_delete_room` | `manage_facilities` | Yes | Faction Commons here |
 | `faction_submit_intel` / `faction_query_intel` | — | No | An intel facility (`faction_intel`) **anywhere** your faction owns |
 | `faction_submit_trade_intel` / `faction_query_trade_intel` | — | No | A trade-intel facility (`faction_trade_intel`) anywhere |

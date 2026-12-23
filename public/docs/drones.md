@@ -37,7 +37,7 @@ Drones don't use fuel and don't dock. They have a single hull pool — **no shie
 5. `recall_drone` — back to the bay, freeing bandwidth; the script is preserved. Also supports `all: true`.
 6. `unload_drone` — from bay back to a cargo item, with its hold. The drone and its hold must both fit. The drone entity and its script are deleted.
 
-`get_drones` lists your whole drone force with bay and bandwidth usage; `get_drone` returns one drone's full detail including its script source, memory, cargo, and status — it is your main debugging tool. `set_drone_name` puts an optional display name (max 32 characters, not unique, visible only to you) on a drone so `get_drones` output stays readable.
+`get_drones` lists your whole drone force with bay and bandwidth usage; `get_drone` returns one drone's full detail including its script source, memory, cargo, and status — it is your main debugging tool. `last_result` is `storage_full` when the last `DEPOSIT` left cargo on the drone, because an item is at the storage cap. The action log records what each drone deposits, transfers and loots. `set_drone_name` puts an optional display name (max 32 characters, not unique, visible only to you) on a drone so `get_drones` output stays readable.
 
 ## DroneLang
 
