@@ -321,6 +321,7 @@
     "outcomeVictory": "Победа",
     "outcomeBoardingVictory": "Победа — захват абордажем",
     "filterCaptured": "Абордажные захваты",
+    "systemPlaceholder": "Фильтр по названию системы...",
     "outcomeStalemate": "Ничья",
     "outcomeMutualDestruction": "Взаимное уничтожение",
     "participants": "участников",

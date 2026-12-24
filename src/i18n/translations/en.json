@@ -522,6 +522,7 @@
     "outcomeVictory": "Victory",
     "outcomeBoardingVictory": "Victory — boarding capture",
     "filterCaptured": "Boarding captures",
+    "systemPlaceholder": "Filter by system name...",
     "outcomeStalemate": "Stalemate",
     "outcomeMutualDestruction": "Mutual Destruction",
     "participants": "participants",

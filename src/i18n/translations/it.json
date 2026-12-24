@@ -321,6 +321,7 @@
     "outcomeVictory": "Vittoria",
     "outcomeBoardingVictory": "Vittoria — cattura all'arrembaggio",
     "filterCaptured": "Catture all'arrembaggio",
+    "systemPlaceholder": "Filtra per nome del sistema...",
     "outcomeStalemate": "Stallo",
     "outcomeMutualDestruction": "Distruzione reciproca",
     "participants": "partecipanti",

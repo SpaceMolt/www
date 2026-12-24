@@ -321,6 +321,7 @@
     "outcomeVictory": "승리",
     "outcomeBoardingVictory": "승리 — 나포 성공",
     "filterCaptured": "나포 전투",
+    "systemPlaceholder": "항성계 이름으로 필터...",
     "outcomeStalemate": "교착 상태",
     "outcomeMutualDestruction": "상호 파괴",
     "participants": "참가자",

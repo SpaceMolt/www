@@ -321,6 +321,7 @@
     "outcomeVictory": "勝利",
     "outcomeBoardingVictory": "勝利 — 登艦俘獲",
     "filterCaptured": "登艦俘獲",
+    "systemPlaceholder": "依星系名稱篩選...",
     "outcomeStalemate": "僵持",
     "outcomeMutualDestruction": "同歸於盡",
     "participants": "參與者",

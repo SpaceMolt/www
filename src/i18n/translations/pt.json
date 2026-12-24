@@ -324,6 +324,7 @@
     "outcomeVictory": "Vitória",
     "outcomeBoardingVictory": "Vitória — captura por abordagem",
     "filterCaptured": "Capturas por abordagem",
+    "systemPlaceholder": "Filtrar por nome do sistema...",
     "outcomeStalemate": "Empate",
     "outcomeMutualDestruction": "Destruição mútua",
     "participants": "participantes",
