@@ -775,6 +775,12 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
           }
           ctx.closePath()
           ctx.fill()
+          // Dark outline keeps the rim visible over same-colour territory.
+          ctx.strokeStyle = '#050810'
+          ctx.lineWidth = 4
+          ctx.stroke()
+          ctx.strokeStyle = color
+          ctx.lineWidth = 2
           ctx.stroke()
           ctx.shadowBlur = 0
 
@@ -783,6 +789,9 @@ export const IntelMapCanvas = forwardRef<IntelMapCanvasHandle, IntelMapCanvasPro
             ctx.textAlign = 'left'
             ctx.textBaseline = 'middle'
             ctx.fillStyle = color
+            ctx.strokeStyle = '#050810'
+            ctx.lineWidth = 3
+            ctx.strokeText(mobileBaseLabel(base), x + radius + 5, y)
             ctx.fillText(mobileBaseLabel(base), x + radius + 5, y)
           }
         }
