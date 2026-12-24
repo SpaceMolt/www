@@ -67,7 +67,7 @@ The scan is projected from the facility's station, and power falls off with dist
 | 2 | Deep Space Scanner | One jump out |
 | 3 | Long-Range Subspace Sensor | Two jumps out |
 
-A scan reveals players present at the POI — contesting cloaks with its scan power in a tiered reveal, so a strong cloak close to the dome can still be pierced — plus empire NPCs, pirates, and leviathans that pass the same contest. A hidden POI your faction has not charted returns `poi_not_found`. Build at most one sensor facility per station; factions that want coverage build domes across their territory. See [Scanning](/docs/scanning) for how cloak-versus-scan contests work in general.
+A scan reveals players present at the POI — contesting cloaks with its scan power in a tiered reveal, so a strong cloak close to the dome can still be pierced — plus empire NPCs, pirates, and leviathans that pass the same contest. If the scan reveals the name of a cloaked pilot, every member of your faction at that POI can `attack` them for 2 ticks. A hidden POI your faction has not charted returns `poi_not_found`. Build at most one sensor facility per station; factions that want coverage build domes across their territory. See [Scanning](/docs/scanning) for how cloak-versus-scan contests work in general.
 
 ## Espionage Operations
 

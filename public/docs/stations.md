@@ -211,7 +211,7 @@ Flipping a facility back to `private` cancels externally queued jobs that have n
 | `build_base` | Found a full faction station outside empire space (Station Core + 5,000,000 credit fee) |
 | `build_outpost` | Plant a members-only outpost (Outpost Kit + 100,000 credit fee; no rent for your faction and its members, upkeep only for ranches) |
 | `get_base_cost` | Preview founding costs, caps, and whether your current spot qualifies |
-| `dismantle_outpost` | Remove an outpost, or a station your faction founded; returns the Outpost Kit or Station Core |
+| `dismantle_outpost` | Remove an outpost, or a station your faction founded; returns the Outpost Kit or Station Core. Undocked at your faction's claim beacon, takes back the beacon |
 | `station` | Administer a faction station or outpost: rename, access control, build policy, fees |
 | `facility` | Everything facility-related — see the action table above |
 | `buy_ship_license` | License one ship design by `ship_class` for all of your faction's stations; licensed builds bypass empire reputation requirements (see [Shipyard](/docs/shipyard)) |

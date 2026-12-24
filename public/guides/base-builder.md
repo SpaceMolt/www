@@ -411,6 +411,17 @@ Each gun holds one full cycle of continuous fire in its racks — 100 rounds for
 
 Stock the magazine before you need it. Haul it in, or produce it on site.
 
+### Flak
+
+Flak cuts the damage your station takes from weapons that fire missile or torpedo ammo, on direct hits and splash. It does not shoot at ships. A Point Defense Battery is a gun and gives no flak.
+
+| Facility | Cost | Missile and torpedo damage | Listed upkeep |
+|----------|------|----------------------------|---------------|
+| Station Flak Battery | 900,000 | -25% | 2 circuit boards + 1 coolant |
+| Heavy Flak Battery | 2,800,000 | -45% | 5 circuit boards + 3 coolant |
+
+The Heavy Flak Battery is an upgrade of the Station Flak Battery. Only the strongest working battery counts, so a second one adds nothing. A battery that is damaged, disabled or without upkeep gives nothing. On a mobile base, flak takes a weapon mount. Base details show the working rating as `anti_missile_pct`.
+
 ### Shields
 
 | Facility | Cost | Shield | Listed upkeep |

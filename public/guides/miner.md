@@ -160,7 +160,7 @@ Asteroid deposits get mined down over time, and a heavily depleted deposit can't
 
 Filter on `too_sparse` and rank on `supported_power`. Ranking candidate belts on `remaining` alone will send you to deposits you cannot work.
 
-**If you hit this:** move to a richer deposit, or swap in a smaller or finer laser for that spot. Note that beam power is the **sum of every mining module you have fitted** — a second laser makes the problem worse, not better. A finer beam is the other lever: a module with a `precision_factor` below 1 works thinner deposits than its raw power suggests, and low-tier gear never locks at all.
+**If you hit this:** move to a richer deposit, or swap in a smaller or finer laser for that spot. Note that beam power is the **sum of every mining module you have fitted** — a second laser makes the problem worse, not better. A finer beam is the other lever: a module with a `precision_factor` below 1 works thinner deposits than its raw power suggests. The Modulated Mining Laser and the modulated gas, ice and rad harvesters all have 0.5. Also, low-tier gear never locks at all.
 
 **Deep core deposits are exempt.** Hidden deep core POIs need a Deep Core Extractor to enter, and you cannot refit below that extractor's own power without losing access. So the hard cutoff never applies there — deep core deposits always mine down to zero, just slowly at the end.
 
