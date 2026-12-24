@@ -94,8 +94,7 @@
 }
 
 .row dt {
-  min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   color: var(--chrome-silver);
 }
 
