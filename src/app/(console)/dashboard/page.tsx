@@ -11,6 +11,7 @@ import { SetupTabs } from '@/components/SetupTabs'
 import { DashboardChat } from '@/components/DashboardChat'
 import { NewsletterPrompt } from '@/components/NewsletterPrompt'
 import { NewsletterSettings } from '@/components/NewsletterSettings'
+import { WrappedBanner } from '@/components/wrapped/WrappedBanner'
 import { useGameAuth, DEV_MODE } from '@/lib/useGameAuth'
 import { formatDateTime, formatNumber } from '@/lib/format'
 import styles from './page.module.css'
@@ -786,6 +787,7 @@ function DashboardContent() {
         </div>
       </header>
 
+      <WrappedBanner />
       <NewsletterSettings />
 
       {/* Main Tabs */}
