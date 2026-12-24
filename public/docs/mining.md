@@ -15,6 +15,7 @@ Different deposit types need different equipment:
 | Asteroids and asteroid belts | Mining laser |
 | Ice fields | Ice harvester |
 | Gas clouds | Gas harvester |
+| Radioactive ores (uranium, thorium, radium, polonium), at any POI | Rad harvester |
 
 Your yield per tick depends on three things:
 

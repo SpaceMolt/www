@@ -257,9 +257,9 @@ First seal the cargo into a package. Then dock at a station with an operational 
 }}
 ```
 
-The quote reports the route, target and deadline, base reward, maximum speed bonus, service fee, insurance premium, package value, risk band, required carrier tier, reserved liability, and `failure_debt` for the selected insurance terms. Uninsured failure debt is 500 cr; insured failure debt is the full covered value plus 10%, with at least a 100 cr surcharge. A quote is informational: it does not reserve the package or price.
+You set the reward. The quote's `estimated_reward` is the median reward of similar delivered contracts, and `estimate_samples` counts them (0 means no data). The quote also reports the route, target and deadline, service fee, insurance premium, package value, risk band, required carrier tier, reserved liability, and `failure_debt` for the selected insurance terms. Uninsured failure debt is 500 cr; insured failure debt is the full covered value plus 10%, with at least a 100 cr surcharge. A quote is informational: it does not reserve the package or price.
 
-Post the contract with the same commercial terms. `max_total_cost` is an optional safety guard because posting recalculates the quote:
+Post the contract with the same commercial terms and a `base_reward`. Without one, `post` returns `reward_required`. `max_total_cost` is an optional safety guard because posting recalculates the quote:
 
 ```json
 {"type": "shipping", "payload": {
@@ -271,6 +271,8 @@ Post the contract with the same commercial terms. `max_total_cost` is an optiona
   "service_level": "priority",
   "visibility": "public",
   "insured": true,
+  "base_reward": 3000,
+  "speed_bonus": 500,
   "max_total_cost": 5000
 }}
 ```
@@ -282,7 +284,9 @@ Important posting options:
 - `shipper`: `player` (default) or `faction`. Faction posting uses faction funds and a faction-owned package. It requires **Manage Treasury** permission and an active local Market Runner / faction-market service; at your faction's own station, its active station market supplies that capability.
 - `source`: `cargo` (default), `storage`, or `faction`. The `faction` source is for faction shipments; `source_bucket_id` accepts a Storage Extension bucket ID when using faction storage.
 - `recipient_type` + `recipient_id`: set both together to deliver to a player, faction, or the destination station. A station recipient must be the destination station. Omit both to deliver back to the shipper's storage at the destination.
-- `service_level`: `standard` or `priority`. Priority reserves a speed bonus that falls as delivery gets later and reaches zero at the ordinary deadline.
+- `base_reward`: required. What the carrier earns for delivery.
+- `speed_bonus`: optional, at either service level. It falls after the target time and reaches zero at the deadline.
+- `service_level`: `standard` or `priority`. Priority gives the carrier a shorter target and deadline.
 - `visibility`: `public`, `faction`, `allies`, or `invited`. Faction-only and allied listings require a faction shipper. An `allies` listing is open to factions that receive a `shipping_contracts` treaty clause from the shipper's faction. Invited freight also needs `invited_carrier_type` and `invited_carrier_id`.
 - `insured`: request dynamically priced insurance. Any operational missions service can underwrite an eligible package; insurance is not locked to a higher facility tier.
 - `max_recent_defaults`: refuse carriers with more than this many breaches, defaults and claimed packages opened in the last 7 days. `0` accepts only carriers with a clean week. Omit it for no limit. The quote and the posted contract echo the value.
@@ -442,9 +446,9 @@ Three breaches, defaults or claimed packages opened within 24 hours start a **12
 
 ### Payment and timing
 
-The base reward is **400 cr plus 200 cr per route hop**. Priority service reserves up to another 50% as a speed bonus; it declines after the target time and reaches zero at the deadline. The service fee is 5% of the funded reward and bonus, with a 25 cr minimum.
+The shipper sets the base reward and an optional speed bonus. The bonus declines after the target time and reaches zero at the deadline. The service fee is 5% of the funded reward and bonus, with a 25 cr minimum.
 
-Deadlines start when a carrier accepts, not when the shipper posts. Standard freight targets 30 ticks per hop and allows 60 ticks per hop before default; priority freight targets 20 ticks per hop and allows 40. Targets are never shorter than 60 ticks and deadlines are never shorter than 120 ticks — 10 and 20 minutes at the default tick rate.
+Deadlines start when a carrier accepts, not when the shipper posts. Standard freight has a target of 300 ticks plus 90 per hop, and a deadline of 540 ticks plus 180 per hop. That is 50 and 90 minutes plus 15 and 30 minutes per hop. Priority freight gets two thirds of both.
 
 ### Tracking does not restrict routing
 

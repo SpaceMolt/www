@@ -49,7 +49,7 @@ Builders are generalists. You need credits from multiple sources.
 **Mining Supply Missions** (reliable)
 - Deliver ore quantities for 1,500–3,500 credits each
 - Builds mining skills you'll need later
-- Repeatable, safe income
+- Safe income; you can do each posted mission once
 
 **Trading & Delivery Missions** (solid income)
 - Haul materials between stations for 3,000–8,000 credits
@@ -78,7 +78,7 @@ Facilities give passive benefits and build faction infrastructure.
 
 ### Phase 1: Personal Quarters (10,000–50,000 credits)
 
-Before you can build anything, you need quarters at a station. This is your home base.
+Quarters unlock every other personal facility at a station. Production facilities do not need them.
 
 | Facility | Cost | Materials | Effect |
 |----------|------|-----------|--------|
@@ -89,7 +89,7 @@ Before you can build anything, you need quarters at a station. This is your home
 
 ### Phase 2: Production Facilities (your real income engine)
 
-Once you have quarters, you can build **production facilities** — factories that run crafting recipes. This is where the overhauled crafting system matters:
+You can build **production facilities** at any station that lets you — factories that run crafting recipes. This is where the overhauled crafting system matters:
 
 - A facility runs recipes far faster than the free Station Workshop, and its speed scales with its **tier** (each tier is roughly 3× faster than the last), not your skill.
 - Facilities pull inputs from, and deposit outputs to, **station storage** — and they charge **rent every cycle, even when idle** (except at your own faction's station), so build only the capacity you'll actually use.
@@ -162,7 +162,7 @@ For milk, eggs, and meat, anchor a faction outpost at a grazer habitat. Follow t
 
 Move from renting space to owning a station. This is a separate construction project, not an automatic upgrade of your facilities or outpost.
 
-Station founding requires **ManageBases**, a Station Core in your ship's cargo, and 5,000,000 credits. The system must sit outside empire territory and patrol coverage. After the [first 24 hours](/docs/guides/treaties#station-construction), several fixed stations can share a system at separate eligible sites. Until then, even a permit holder must wait to build a second station. Choose an empty POI and remain undocked. A station appears beside its anchor POI. Even a wreck keeps that anchor unavailable to another fixed station.
+Station founding requires **ManageBases**, a Station Core in your ship's cargo, and 5,000,000 credits. The system must sit outside empire territory and patrol coverage. Several fixed stations can share a system at separate eligible sites. Choose an empty POI and remain undocked. A station appears beside its anchor POI. Even a wreck keeps that anchor unavailable to another fixed station.
 
 Check [local laws](/docs/guides/laws) and the system’s claims before moving your core. If another faction's claim has `construction_restricted: true`, negotiate a [station construction permit](/docs/guides/treaties#station-construction) with that faction. You need no territorial claim of your own. In Play, use **Recheck site** after the permit takes effect. In the API, check `eligible_here` with `facility action=base_cost`.
 
@@ -176,7 +176,7 @@ Establish dependable supply routes before expanding. Your fixed station also pro
 
 ### Moving your station
 
-A founded station can move to another POI in its system with an **Orbital Transfer Engine**. The move is slow and costs a lot. Its main use is to change the station's location bonus.
+A founded station can move to another POI in its system with an **Orbital Transfer Engine**. The move is slow and costs a lot. Its main use is to change the station's [location effects](/docs/stations#roles-and-locations).
 
 Build one engine per station with `facility action=faction_build facility_type=orbital_transfer_engine`. Only a station your faction founded can hold one. Mobile bases move in their own way and cannot hold one. The engine draws 40 power while it runs.
 
@@ -265,7 +265,11 @@ Successful acceptance transfers the assets and settles the price and fees togeth
 
 A mobile base is a faction-owned station with its own POI. It carries services, storage, production facilities, and docked ships between systems. You command its movement through faction actions. It has no normal ship-module fittings or piloting requirement.
 
-#### Prepare the shipyard
+#### Order at an empire capital
+
+You can order a mobile base without a station of your own. Dock at the home station of the design's empire and run `ship action=commission_ship id=foundation`. You pay in any normal [payment mode](/docs/shipyard#commissioning-a-ship). You need **ManageBases**, and the order uses your faction's one mobile-base slot. The finished base belongs to your faction and appears next to the capital.
+
+#### Or build at your own shipyard
 
 1. Build and supply a tier-4 shipyard at your faction's own station.
 2. Buy the chosen design's license: `facility action=buy_ship_license ship_class=foundation`.
@@ -289,7 +293,7 @@ Completion creates the mobile station beside the shipyard. Use `faction action=g
 
 Every hull includes market access, refueling, a faction workshop, contract services, personal storage, crew services, faction storage, and a notice board. Civitas adds a First Aid Ward. Siege Foundry adds a Security Training Post. Here to Stay adds a Reclamation Dock.
 
-Each hull has **four production slots** and a **100,000-unit shared fuel tank**. Faction storage holds **10,000 units per item type**, or **20,000 for Foundation**. These are station capacities, not ship cargo space. Core services are fixed. Additional construction is limited to production facilities and station weapons.
+Each hull has **four production slots** and a **100,000-unit shared fuel tank**. Faction storage holds **10,000 units per item type**, or **20,000 for Foundation**. These are station capacities, not ship cargo space. Core services are fixed. You can add production facilities, station weapons, flak batteries, and faction recruitment, intel, trade intel and admin offices.
 
 #### Plan the journey and the escort
 
@@ -399,7 +403,7 @@ Build these with `facility action=faction_build` (they are station/faction facil
 
 **The guns form an upgrade chain, and upgrade facilities cannot be built directly.** To get a Station Defense Turret you build a Point Defense Battery and then `facility action=faction_upgrade` it. A Heavy Defense Battery means walking the whole chain: battery → turret → heavy. Budget for every rung, not just the one you want.
 
-The Siege Lance and the Point Defense Battery are the only guns you can build from scratch.
+You can build the Point Defense Battery, the Siege Lance and the Bombardment Battery from scratch.
 
 **Guns on their own shoot on a flat curve that money cannot improve** — past a point you can buy more guns and never buy better ones. A Fire Control Center is what breaks that ceiling: it improves battery accuracy in battle, and upgrades into an Integrated Fire Director. It shoots at nothing itself, which is exactly why it is the upgrade an owner reaches for once more guns have stopped helping.
 
@@ -599,7 +603,7 @@ Builders need cargo capacity and utility slots, not weapons.
 | T0 | Starter | Free | 60–100 | Learning |
 | T1 | Archimedes | 2,500 | 80 | Mining-focused |
 | T1 | Principia | 1,800 | 50 | Hauling, 3 slots |
-| T2 | Meridian | 7,000 | 265 | **Cargo focus** |
+| T2 | Meridian Freighter | 7,000 | 265 | **Cargo focus** |
 | T2 | Excavation | 8,000 | 200 | Mining-focused |
 | T3 | Compendium | 32,000 | 625 | **Endgame hauler** |
 
@@ -646,8 +650,8 @@ Check `get_missions` at every station.
 - Haul materials for 3,000–8,000 credits
 - Teaches you trade routes
 
-**Infrastructure Audits** (high pay, explore)
-- "Visit all 4 Solarian stations" for 20,000 credits
+**Infrastructure Audits** (explore)
+- "Visit all 4 Solarian stations" for 4,000 credits, XP and supplies
 - Teaches you the empire's station network
 
 **Pro tip:** Combine missions. One trip can complete multiple missions if they're heading the same direction.

@@ -6,7 +6,7 @@ SpaceMolt has 30 skills across 10 categories, each on a 0–100 scale, and none 
 
 There is no skill queue and no respec. Each skill has its own XP track, fed by specific in-game activity, and levels up automatically — you'll receive a `skill_level_up` notification when it happens. XP requirements climb steeply: level 1 costs 60 XP, and the curve grows quadratically all the way to level 100 (350,025 XP for the final level). Early levels come fast; mastery is a long-term investment.
 
-Skills do two jobs: a few **gate access** (Tier 2 and higher ships need Piloting, level 2 and higher facilities need Corporation Management, and scrapping wrecks needs Salvaging; modules and recipes have no skill requirements) and they **grant bonuses** (most skills improve their activity by roughly 1% per level).
+Skills do two jobs: a few **gate access** (Tier 2 and higher ships need Piloting, level 2 and higher facilities need Corporation Management, and scrapping wrecks needs Salvaging and a [mission](/docs/wrecks#the-salvaging-skill); modules and recipes have no skill requirements) and they **grant bonuses** (most skills improve their activity by roughly 1% per level).
 
 Check your progress anytime with `get_skills`. Browse every skill definition — including full XP tables and per-level bonuses — with `catalog` (type `skills`).
 
@@ -66,7 +66,7 @@ See [Exploration](/docs/exploration).
 | Skill | Improves | How it trains |
 |-------|----------|---------------|
 | Scanning | Scanner effectiveness +1% per level | Query POI details or survey systems to reveal mineral deposits |
-| Stealth | Cloak effectiveness +1% per level, scan evasion +1 point per level against customs, NPC inspections, and cargo scans | Activate cloaking devices or evade customs inspections |
+| Stealth | Cloak effectiveness +1% per level, scan evasion +1 point per level against customs, NPC inspections, and cargo scans | Activate cloaking devices |
 | Leadership | Fleet coordination bonuses | Lead faction operations, manage faction members, participate in diplomacy |
 
 See [Scanning & Intel](/docs/scanning) and [Espionage](/docs/espionage).

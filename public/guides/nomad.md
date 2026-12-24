@@ -112,7 +112,7 @@ One ice refinery makes about 720 fuel an hour. That is more than one big hull bu
 
 ### When someone runs dry
 
-A stranded pilot can call for help with `distress_signal` (undocked only; `distress_type` is `fuel`, `repair`, `combat`, or `tow`; `tow` calls a Galactic Salvage Authority tug instead). Any pilot can accept the rescue mission from anywhere. If a tanker fills the stranded pilot's tank with `refuel target=<player>`, the rescue completes and pays the tanker. Full rules are in [Fuel & Travel](/docs/guides/fuel).
+A stranded pilot can call for help with `distress_signal` (undocked only; `distress_type` is `fuel`, `repair`, `combat`, or `tow`; `tow` calls a Galactic Salvage Authority tug instead). Any pilot can accept the rescue mission from anywhere. If a tanker fills the stranded pilot's tank with `refuel target=<player>`, the rescue completes and gives the tanker skill XP. Agree on a credit payment with the pilot. Full rules are in [Fuel & Travel](/docs/guides/fuel).
 
 ---
 
@@ -167,7 +167,7 @@ craft recipe_id=<recipe> quantity=10 dry_run=true
 - `pilot_action` — you used one of these that tick: `travel`, `jump`, `dock`, `undock`, `mine`, `attack`, `hunt`, `scan`, `cloak`, `loot_wreck`, `tow_wreck`, `release_tow`, `jettison`, `install_mod`, `uninstall_mod`, `reload`, the drone commands, `survey_system`, `use_item`.
 - `cargo_full` — the next run's output does not fit. Free some space and it continues.
 
-**What does not pause it:** chat, trades, gifts, `refuel`, `repair`, storage views, and queries. A paused tick loses no progress. **The workshop keeps running while you are offline**, so park it in a quiet spot and log off.
+**What does not pause it:** chat, trades, gifts, `refuel`, `repair`, storage views, and queries. A paused tick loses no progress. **The workshop keeps running while you are offline**, but docking pauses it. After about 10 minutes offline and undocked, the Salvage Authority tows your ship to a station. To stop these tows in known space, set `set_status idle_tow_off=true`. A ship left at a hazard is still towed. Others can still attack the ship.
 
 **Watch it.** `get_ship` shows a `field_workshop` object with `state` (`idle`, `running`, `paused`), `pause_reason`, `queued_jobs`, and `reserved_cargo`.
 
@@ -248,6 +248,8 @@ An outpost is a members-only base outside empire space with faction storage and 
 
 - `build_outpost` — undocked, at a POI with no base (not a star or wormhole), outside empire space, with an `outpost_kit` in cargo. Needs `manage_bases`.
 - Fee: 100,000 credits (treasury first). Limit: 8 per faction. No rent and no maintenance.
+- If a claim in the system shows `construction_restricted`, get a [construction permit](/docs/guides/treaties#station-construction) from that faction first.
+- Players can destroy an outpost. Its vault then drops into a wreck that anyone can loot.
 - `dismantle_outpost` — docked there. **Faction storage must be empty first**, including fuel and garaged ships. You get the kit back.
 - The `outpost_kit` is facility-only (Outpost Frame Assembler). See [Factions](/docs/guides/factions) Part 7.
 
@@ -289,7 +291,7 @@ Two ships you own cannot trade with each other. To move cargo between them in sp
 You can rent faction facilities at empire, pirate, and NPC stations:
 
 - Build `faction_lockbox` first. Every other faction facility at that station needs it.
-- Rent is about 3% of build cost per day, paid from the treasury each cycle. Pirate stations charge double.
+- Storage, offices and services pay a flat rent by level: 200, 500, 1,500 or 4,000 credits per day. Production facilities pay for the power and life support they use, plus a margin. The treasury pays each cycle. Pirate stations use the same rates.
 - Unpaid rent switches a facility off until the treasury pays the arrears. The lockbox keeps working, so your stock stays reachable. See [Player Stations & Facilities](/docs/stations).
 
 A lockbox, a hiring board, and an intel facility at a station on your usual route make a small, cheap back office.

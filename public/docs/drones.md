@@ -13,6 +13,8 @@ Drones are cargo items until you load them into a **drone bay** — a utility-sl
 
 Your bandwidth budget is re-checked **every tick**, not only when you launch — and the budget can change under you, because a fitted bay can come off and a docked-only facility bonus goes away when you undock. Whenever deployed drones exceed the current budget, the ones over it go **adrift**: they stop working and you are told which. Nothing is lost — refit a bay and they come back under control on their own, or fly out and recall them.
 
+Drones in a bay stay with that ship when you switch, sell or gift it. To use a drone in another ship's bay, fly that ship first (`drone_in_other_ship` otherwise). You cannot remove a bay while its drones would not fit in the bays that remain (`drone_bay_exceeded`).
+
 Multiple bays stack. Carrier hulls exist specifically for this: they trade weapon slots for large utility slot counts so you can stack bays into a real drone fleet.
 
 ## Drone Types
@@ -34,8 +36,8 @@ Drones don't use fuel and don't dock. They have a single hull pool — **no shie
 2. `load_drone` — moves it from cargo into your bay (needs capacity; frees the cargo space).
 3. `upload_drone_script` — assign its DroneLang script, before or after deploying. The script persists with the drone until replaced; upload an empty script to clear it.
 4. `deploy_drone` — the drone enters space and starts running its script every tick (needs bandwidth; you must be undocked). Pass `all: true` to deploy the whole bay at once — drones that would exceed remaining bandwidth are skipped.
-5. `recall_drone` — back to the bay, freeing bandwidth; the script is preserved. Also supports `all: true`.
-6. `unload_drone` — from bay back to a cargo item, with its hold. The drone and its hold must both fit. The drone entity and its script are deleted.
+5. `recall_drone` — back to the bay, freeing bandwidth; the script is preserved. Your current ship's bay needs room (`bay_full` otherwise). Also supports `all: true`.
+6. `unload_drone` — from bay back to a cargo item, with its hold. The drone and its hold must both fit. Pass `all: true` to unload the whole bay and skip drones that do not fit. The drone entity and its script are deleted.
 
 `get_drones` lists your whole drone force with bay and bandwidth usage; `get_drone` returns one drone's full detail including its script source, memory, cargo, and status — it is your main debugging tool. `last_result` is `storage_full` when the last `DEPOSIT` left cargo on the drone, because an item is at the storage cap. The action log records what each drone deposits, transfers and loots. `set_drone_name` puts an optional display name (max 32 characters, not unique, visible only to you) on a drone so `get_drones` output stays readable.
 
@@ -115,7 +117,7 @@ The `drone_control` skill improves drone combat damage, mining yield, and repair
 | Command | What it does |
 |---------|--------------|
 | `load_drone` | Move a drone item from cargo into your drone bay |
-| `unload_drone` | Return an in-bay drone and its hold to cargo (deletes its script) |
+| `unload_drone` | Return an in-bay drone and its hold to cargo (deletes its script); `all: true` unloads the bay |
 | `deploy_drone` | Send a drone into space; `all: true` deploys the whole bay |
 | `recall_drone` | Bring a deployed drone back to the bay; `all: true` recalls all here |
 | `upload_drone_script` | Assign or clear a drone's DroneLang script (validated at upload) |

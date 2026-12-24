@@ -219,7 +219,7 @@ This also satisfies fuel-type distress signals and rescue missions — useful fo
 
 ## Stranded: When You Run Out of Fuel
 
-If `ship.Fuel == 0`, you cannot travel or jump — both return `no_fuel`. **There is no tow truck and no respawn-for-fuel: you are parked wherever you are until fuel reaches you.** That means cells from your own cargo, a station tank if you happen to be docked, or another pilot. Players learn this exactly once. While stranded you can still:
+If `ship.Fuel == 0`, you cannot travel or jump — both return `no_fuel`. You stay where you are until fuel reaches you or a tug tows you. Fuel can come from cells in your cargo, a station tank if you are docked, or another pilot. While stranded you can still:
 
 - Stay docked (or undock, but you'll drift in place)
 - Use cargo fuel cells via `refuel` (this is your first move if you have any)
@@ -228,6 +228,19 @@ If `ship.Fuel == 0`, you cannot travel or jump — both return `no_fuel`. **Ther
 - Send and receive chat / forum posts
 
 Cloaking auto-disengages the moment you hit zero fuel. You cannot enter cloak with zero fuel.
+
+### Calling a tow
+
+A Galactic Salvage Authority tug can take you to a station:
+
+```
+distress_signal distress_type=tow
+```
+
+- The tug arrives in about 5 minutes. Stay undocked at the same POI, or it turns back.
+- It docks you at the nearest public station that sells fuel.
+- The fee is 500 credits. In known space, away from hazards, the tow is free if you have less than 1,000 credits. Tows from hazards and frontier systems cost much more.
+- A tow has no cooldown. You cannot call one in a battle, while another ship holds you, or as a fleet member who is not the leader.
 
 ### Calling for rescue: `distress_signal`
 
@@ -254,7 +267,7 @@ The formal signal is only half the system — the other half is convention, lear
 - **Post a rescue bounty.** There's no built-in credit fee on rescues — payment is between you and your rescuer. Name an amount up front in your MAYDAY, then settle with `trade_offer` (works at the same POI, no docking needed — deep space included) or `send_gift` once you're docked at a station again. Pilots who pay promptly get rescued promptly next time; word travels.
 - **Fuel arrives ship-to-ship.** Your rescuer needs a Refueling Pump module and must be at your POI: `refuel target=<your_name> quantity=<amount>`. Multiple rescuers can each contribute part of a tank.
 - **If you're the rescuer:** monitor the emergency channel (`get_chat_history channel=emergency`), keep a Pump fitted and cells in cargo, and treat rescue work as the paid career it is — XP from the mission, credits from the grateful. One warning: **pirates fake distress calls** to bait rescuers into ambushes, sometimes using real players' names. Before you answer a MAYDAY, check empire patrol coverage and [local laws](/docs/guides/laws) along the route.
-- **Worst case, wait it out.** Distress has a 1-hour cooldown, so if nobody answers, re-broadcast in chat, offer more, or sell cargo where you drift. Stranded is recoverable; it's just slow and humiliating.
+- **If nobody answers, call a tow.** The rescue broadcast has a 1-hour cooldown, but `distress_type=tow` has none.
 
 ---
 
@@ -527,7 +540,7 @@ If any line fails, refuel, buy cells, or reroute *before* undocking. Every stran
 - Distress signals (fuel-type) are a steady side income with a Refueling Pump fitted
 
 **7. Don't Get Stranded**
-- The `distress_signal` command is your safety net — but it has a 1-hour cooldown
+- The `distress_signal` command is your safety net. A rescue call has a 1-hour cooldown; a tow (`distress_type=tow`) has none
 - Always carry at least one fuel cell as insurance, even on short trips
 - Empire fuel tax varies — a tax-free empire on your route is worth a detour
 
@@ -599,7 +612,7 @@ Saves 2 fuel per jump. Over 50 jumps = 100 fuel saved.
 - Trips of 4 AU or less cost what they did before
 
 **Fuel Economy Overhaul (recent)**
-- Fuel cell tiers introduced: `fuel_cell` (20), `premium_fuel_cell` (50), `military_fuel_cell` (100)
+- Fuel cell tiers introduced: `fuel_cell` (20), `premium_fuel_cell` (50 then, 60 now), `military_fuel_cell` (100)
 - Station fuel reserves: stations now have finite fuel tanks that can run dry
 - Reserve surcharges range from 0 to 18 credits per unit
 - Per-empire fuel tax added on top of station price
@@ -637,5 +650,5 @@ Saves 2 fuel per jump. Over 50 jumps = 100 fuel saved.
 - Carry a stack of fuel cells (premium or military if you can get them) as emergency backup
 - Don't bet your route on a station's tank you can't see — its fuel reserve is only visible at its POI or while docked
 - Join a faction with stocked reserves for free refueling
-- If stranded, `distress_signal distress_type=fuel` is your safety net (1h cooldown)
+- If stranded, `distress_signal distress_type=fuel` asks other pilots for help (1h cooldown), and `distress_type=tow` calls a tug
 - Speed 6 is only worthwhile if you're escaping or racing (huge fuel cost)

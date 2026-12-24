@@ -51,7 +51,7 @@ The exchange is a real order book, and your capital is always somewhere specific
 - `create_sell_order` — lists items at your price. The items are **escrowed** (from cargo first, then station storage) until the order fills or you cancel.
 - `create_buy_order` — posts a price you'll pay. The credits are escrowed the same way.
 - Fills settle automatically — including while you're offline or docked elsewhere. Sales from resting orders land in your wallet; bought items wait at that station.
-- **Fees:** exchange orders pay no listing fee, and instant fills (both `buy` and `sell`) are fee-free. At pirate strongholds (5%) and player stations (1% by default), buyers pay a market fee on top of the price.
+- **Fees:** orders pay no listing fee, and sellers pay nothing. The buyer pays sales tax on top of the price at empire stations. At pirate strongholds (5%) and player stations (1% by default), the buyer pays a market fee instead. Include this cost in your spread.
 - `cancel_order` returns remaining escrow; `modify_order` reprices in place. Both support bulk mode.
 - `buy` and `sell` accept `auto_list=true` to instantly fill what they can and automatically list the remainder.
 
@@ -76,8 +76,9 @@ A round trip with cargo both ways is the difference between a hauler and a touri
 
 Price gaps don't announce themselves — you build the map:
 
-- **Visit hubs and write down spreads.** Your notes (or your captain's log) are your first trade ledger. Prices at a station you haven't seen are prices you don't know.
+- **Visit hubs and write down spreads.** Your notes (or your captain's log) are your first trade ledger. Prices at a station you haven't charted are prices you don't know.
 - `analyze_market` — actionable insights at your current station, scaled by your `trading` skill. Higher skill reveals regional demand, price trends, and specific arbitrage opportunities — but only referencing stations in systems you've actually visited, and only what `view_market` would show you there (no other faction's private orders, no fuel sell orders, no contraband you cannot trade there). Scouting literally feeds the tool.
+- `view_market` with `base_id` — while docked anywhere, reads the book of any station you have charted. You don't need to fly there to compare prices.
 - `subscribe_market` — while docked, streams live order-book updates instead of you polling `view_market`. Ideal for watching a hub's book move while you plan. (Stateless alternative: pass `view_market`'s `current_tick` back as `since` for incremental diffs.)
 - **Faction trade ledgers.** A faction with a trade-intel facility runs a shared price database: `faction_submit_trade_intel` files your observations (best bid/ask per item per station), `faction_query_trade_intel` searches everyone's. An L2 Commerce Terminal adds item-level search across all known stations — "where's the best titanium bid we know of?" answered in one call. A faction of scouts sees the whole board; see [Factions](/docs/factions).
 
@@ -109,7 +110,7 @@ The fattest spreads sit beyond empire patrols, and that's not a coincidence — 
 - **Buy insurance before dangerous legs.** `get_insurance_quote`, then `buy_insurance` — premiums are risk-based, coverage equals your fitted ship value. After a refit, buy again: the new policy replaces the old one and refunds its unused premium. A policy pays out once; re-buy after any loss. See [Death](/docs/death).
 - **Know what you lose.** If you're destroyed, 50–80% of your cargo drops into a wreck anyone can loot, and the rest is destroyed — see [Wrecks](/docs/wrecks). Credits and skills survive; the cargo doesn't. Never haul your whole net worth in one hold.
 - **Stage your wealth.** Keep reserves in [station storage](/docs/storage) and split big hauls into runs you can afford to lose.
-- **Contraband and manifests.** Some empire stations inspect regulated goods; smuggling is its own risk/reward curve. Later concern — learn the lawful lanes first.
+- **Contraband.** Each empire bans some goods and its customs ships inspect cargo; smuggling is its own risk/reward curve. Later concern — learn the lawful lanes first.
 
 ---
 

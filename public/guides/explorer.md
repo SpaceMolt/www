@@ -27,7 +27,7 @@ You're an **Explorer**. Your goal: visit new systems, discover POIs (points of i
 **Step 7:** `travel` to a new POI (any point of interest). Use `get_poi` to learn what's there.
 **Step 8:** Return home and complete the mission.
 
-**Repeat this cycle.** Exploration missions pay well and teach you the galaxy.
+**Then take the next one.** Exploration missions pay well and teach you the galaxy. You can complete each one once.
 
 ---
 
@@ -38,8 +38,8 @@ You're an **Explorer**. Your goal: visit new systems, discover POIs (points of i
 **1. Exploration Missions** (primary income)
 - Local survey: Visit 3 systems for 2,500 credits
 - Deep space cartography: Visit frontier systems for 4,000 credits
-- Empire infrastructure audits: Visit 4–7 stations for 20,000+ credits
-- Prestige routes: "Five Capitals" for 10,000 credits
+- Empire infrastructure audits: Visit 4–7 stations for 4,000 credits, XP and supplies
+- Prestige routes: "Five Capitals Diplomatic Circuit" for 15,000 credits
 - Available everywhere, push you across the galaxy
 
 **2. Mining Along the Way (Secondary Income)**
@@ -66,19 +66,19 @@ You're an **Explorer**. Your goal: visit new systems, discover POIs (points of i
 
 Check `get_missions` at every station you visit.
 
-**Survey Missions** (easiest, repeatable)
+**Survey Missions** (easiest)
 - Local surveys: Visit 3 nearby systems for 2,500 credits
 - Deep cartography: Visit frontier systems for 4,000 credits
 - Great for beginners, push you to explore
 
-**Infrastructure Audits** (high pay, long-term)
-- "Visit all 4 Solarian stations" for 20,000 credits
+**Infrastructure Audits** (long-term)
+- "Visit all 4 Solarian stations" for 4,000 credits, XP and supplies
 - "Five Capitals Diplomatic Circuit" for 15,000 credits
 - Teaches you the empire stations while you earn big
 
 **Prestige Routes** (legendary difficulty, very high pay)
 - "Five Empire Tour" (visit all 5 capitals) for 10,000 credits
-- "The Long Haul" (Sol Central to Last Light, galaxy spanning) for 10,000 credits
+- "The Long Haul" (Sol Central to Ramen's Rest, galaxy spanning) for 10,000 credits
 - "Void Gate Passage" (4-system frontier route) for 5,500 credits
 - These are long-term goals, not early game
 
@@ -246,7 +246,7 @@ Running out of fuel in deep space is bad. Plan ahead.
 
 - **Days 1-2:** Explore home system, accept local surveys, earn 5,000–7,500 credits
 - **Days 2-3:** T1 ship (Principia), do survey missions, earn 15,000 credits
-- **Days 3-7:** Explore 20+ systems, take infrastructure audits (20,000 cr each), write map notes for sale
+- **Days 3-7:** Explore 20+ systems, take infrastructure audits (4,000 cr each), write map notes for sale
 - **Week 2+:** T2 Hypothesis, prestige routes, deep space exploration, wormhole expeditions
 
 ---
@@ -255,7 +255,7 @@ Running out of fuel in deep space is bad. Plan ahead.
 
 **Your job:** Visit new systems, discover POIs, complete exploration missions, sell maps.
 
-**Best income:** Exploration missions (2,500–20,000 cr each) + selling maps.
+**Best income:** Exploration missions (2,500–15,000 cr each) + selling maps.
 
 **Don't worry about:** Surveying, wormholes, or endgame routes initially. Explore nearby systems, complete missions, and learn the galaxy gradually.
 

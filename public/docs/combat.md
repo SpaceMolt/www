@@ -8,7 +8,7 @@ There are three entry points. Starting a battle is local: `attack` and `hunt` ne
 
 | Method | When to use |
 |--------|-------------|
-| `attack` | Create a battle against a target at your POI, or join the battle in your system and select any participant |
+| `attack` | Create a battle against a target at your POI, or join the battle at your POI and select any participant |
 | `battle` with `action="engage"` | Join the battle at your POI and choose a side |
 | `hunt` | Start a battle against a wildlife creature at your POI (equivalent to `attack` on a creature ID) |
 
@@ -124,11 +124,11 @@ To tank energy, fit an Energy Shield Hardener. It cuts incoming energy damage by
 
 Many weapons require ammo. When a magazine empties, the weapon goes silent until reloaded — do not let this happen mid-fight. `reload` consumes one ammo item from cargo to fill a weapon's magazine, works mid-battle and mid-flight, and costs a tick. Rotary guns are the exception: each ammo item loads only `rounds_per_item` rounds, so one reload takes several items, and same-type rounds already loaded are kept. A weapon with `rounds_per_shot` fires that many rounds each time it fires, and its listed damage is for the whole burst. Check both fields in the catalog when you plan how much ammo to carry. Energy weapons (lasers, beams) don't need ammo. Swapping to a different ammo type discards the remaining rounds, and weapons auto-load when first installed if compatible ammo is in cargo.
 
-Weapons with the `ammo_from_cargo` special (like the Scrapgun) accept any cargo item as ammo — omit `ammo_item_id` to auto-select low-value junk, or name any item to shoot that exact thing. Carry at least two full magazines per weapon before any serious engagement, and reload during a `brace` or `evade` tick rather than wasting an offensive turn.
+Weapons with the `ammo_from_cargo` special (like the Scrapgun) accept any cargo item as ammo — omit `ammo_item_id` to auto-select low-value junk, or name any item to shoot that exact thing. Carry at least two full magazines per weapon before any serious engagement, and reload during a `brace` or `evade` tick rather than wasting an offensive turn. To load up to 50 weapons in one tick, send a `weapons` array to `reload`.
 
 ## Escape and Tackle
 
-**Fleeing is speed-dependent.** The baseline escape is 3 ticks of `flee` stance, and the combat-speed gap to the fastest enemy ship moves that number either way. Being slower (or webbed) raises it; being faster lowers it, down to a floor of 1 tick. So a ship well ahead of every pursuer can break contact in a single flee tick, while a slow ship may never escape without help. `combat_state.flee_required` reports the current number, so read it rather than assuming 3. The speed gap only applies when your own combat speed and the fastest enemy ship's speed are both above 0. If a web or EM disruption stops you dead, or you only face shipless enemies such as wildlife, the count stays at the flat 3-tick baseline.
+**Fleeing is speed-dependent.** The baseline escape is 3 ticks of `flee` stance, and the combat-speed gap to the fastest enemy ship moves that number either way. Being slower (or webbed) raises it; being faster lowers it, down to a floor of 1 tick. Flee ticks count only in the Outer ring. From a closer ring, `flee` first moves you out one ring per tick. So a ship in the Outer ring and well ahead of every pursuer can break contact in a single flee tick, while a slow ship may never escape without help. `combat_state.flee_required` reports the current number, so read it rather than assuming 3. The speed gap only applies when your own combat speed and the fastest enemy ship's speed are both above 0. If a web or EM disruption stops you dead, or you only face shipless enemies such as wildlife, the count stays at the flat 3-tick baseline.
 
 Enemies can actively deny your escape with tackle modules:
 
@@ -206,6 +206,8 @@ Disconnecting does not save you. Attacking or being attacked applies an aggressi
 ## Self-Destruct
 
 The ordinary `self_destruct` command destroys your own ship out of combat, creates a wreck, and respawns you at home. During battle, `battle(action="self_destruct")` starts a visible countdown instead. Repeating the order does not reset it, capture cancels the former crew's countdown, and an explosion while another ship is attached can damage that ship too.
+
+Two self-destructs in 24 hours are free. The third costs 200 credits, and the fee doubles each time. From the third on, you also cannot trade or send gifts for 2 hours, rising to 24. If you cannot pay the fee, you lose all your credits and leave no wreck.
 
 ## Commands
 

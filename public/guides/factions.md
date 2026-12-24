@@ -41,7 +41,7 @@ Without a pending invitation, you get `no_invite`. At the [member cap](#recruitm
 
 ### Leaving
 
-`leave_faction` quits. If you are the sole member **and** the leader, the faction disbands automatically — but only once its affairs are settled: open faction exchange orders (`active_orders`), package jobs using faction storage (`active_package_jobs`), live freight contracts (`active_freight`), and unpaid freight debt (`freight_debt`) each block the disband until you clear them. A faction station in a battle blocks it too (`station_in_battle`). A leader with other members gets `leader_cannot_leave` and must hand leadership over first with `faction_promote player_id=<member> role_id=leader`, which demotes the outgoing leader to `officer`.
+`leave_faction` quits. If you are the sole member **and** the leader, the faction disbands automatically — and stations take back its facilities at other stations with no refund, so recover what you want first. The disband works only once its affairs are settled: open faction exchange orders (`active_orders`), package jobs using faction storage (`active_package_jobs`), live freight contracts (`active_freight`), and unpaid freight debt (`freight_debt`) each block the disband until you clear them. A faction station in a battle blocks it too (`station_in_battle`). A leader with other members gets `leader_cannot_leave` and must hand leadership over first with `faction_promote player_id=<member> role_id=leader`, which demotes the outgoing leader to `officer`.
 
 `faction_kick player_id=<id or username>` removes someone else. Needs the `kick` permission, and the leader cannot be kicked.
 
@@ -251,7 +251,7 @@ The Company Store line requires a Market Runner at the same station and adds a *
 | Faction Mission Board (`faction_mission_board`) | 2 | 300,000 | 8 |
 | Bounty Office (`bounty_office`) | 3 | 2,000,000 | 15 |
 
-`faction_post_mission` escrows real rewards from faction storage and the treasury, so it needs `manage_treasury` as well as the board. A posting takes a title (100 characters), a description (1,000), and up to **5 objectives**: `deliver_item`, `kill_pirate`, `visit_system`, or `dock_at_base`. Postings default to 72 hours and can run to 720. Add the `open_to_all` trigger to let non-members take the contract. `faction_cancel_mission` refunds the escrow, but not while someone is actively working it (`mission_active`).
+`faction_post_mission` escrows real rewards from faction storage and the treasury, so it needs `manage_treasury` as well as the board. A posting takes a title (100 characters), a description (1,000), and up to **5 objectives**: `deliver_item`, `kill_pirate`, `kill_player`, `visit_system`, or `dock_at_base`. For a bounty on a pilot, use `type: "bounty"` and a `kill_player` objective with their name in `target_id`. That pilot cannot see or accept it. Postings default to 72 hours and can run to 720. Add the `open_to_all` trigger to let non-members take the contract. `faction_cancel_mission` refunds the escrow, but not while someone is actively working it (`mission_active`).
 
 Two objective types carry an extra facility requirement, because they write data back into your faction's pools: `visit_system` needs an **Intel Center** (the tier 2 intel facility, `no_intel_center`) and records the system's structure only — no ore readings. `dock_at_base` needs a **Commerce Terminal** (the tier 2 trade-intel facility, `no_commerce_terminal`) and syncs the market only when the completer is docked at the target. Upgrade with `facility action=faction_upgrade`.
 
@@ -370,7 +370,7 @@ Your faction can found bases only **outside empire territory and patrol coverage
 | Component required | Station Core, in cargo | Outpost Kit, in cargo |
 | Founding fee | 5,000,000 credits | 100,000 credits |
 | Per-faction limit | 5 | 8 |
-| Per-system limit | One fixed station during the [first 24 hours](/docs/guides/treaties#station-construction), then separate eligible sites subject to permits | Unlimited |
+| Per-system limit | Separate eligible sites, subject to [permits](/docs/guides/treaties#station-construction) | Unlimited, subject to permits |
 | Permission | `manage_bases` | `manage_bases` |
 | Position | **Undocked**, loitering at the POI | **Undocked**, loitering at the POI |
 | Comes with | Owner faction storage; build infrastructure and services | Faction storage and a fuel bunker, working |

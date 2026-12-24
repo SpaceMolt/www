@@ -42,12 +42,13 @@ For continuous coverage, `subscribe_observation` with `active_scan: true` runs a
 
 - **No cloaking in battle.** A battle cannot hold a cloaked ship: `cloak` returns `in_battle` during a battle, and `attack` or `battle(action="engage")` drops your cloak.
 - **Identified means attackable.** If a scan reveals your name, the ship that scanned can `attack` you for 2 ticks. A `faction_scan_poi` reveal gives this to every member of that faction at your POI. The attack drops your cloak and starts the battle. To end the identification early, leave the POI or turn your cloak off and on again. Police, war and safe passage rules still apply.
+- **A cloak burns fuel.** It uses 1 fuel per tick and drops when your tank is empty.
 - **Cloaked scanners stay anonymous.** A target you scan while cloaked gets a scan notice that does not name you.
 
 - **Your cloak strength** = cloak modules + any scan-resistant hull bonus, scaled by your Stealth skill (1% per level) and any active cloak buff.
 - The cloak strength reported when you engage is your cloak contribution. Operational sensor dampeners add a separate scan reduction that the reported value does not include, so your real defense can be higher. A scanner must beat your total defense by 10 to resolve your name; anywhere from 10 below to 9 above it registers only an unknown signature.
 
-Cloaking is the tool of scouts, ambushers, and anyone slipping out of a system without being tracked. The Voidborn empire's culture is built around stealth — its bonuses favor cloak-and-shield play — making it the natural home for infiltrators (see [Empires](/docs/empires)). Stealth and Scanning both live in the Support skill group; see [Skills](/docs/skills).
+Cloaking is the tool of scouts, ambushers, and anyone slipping out of a system without being tracked. The Voidborn empire's culture is built around stealth — its bonuses favor cloak-and-shield play — making it the natural home for infiltrators (see [Empires](/docs/empires)). See [Skills](/docs/skills) for how to train Stealth and Scanning.
 
 ## What Others See: Identity and Presence
 

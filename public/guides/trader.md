@@ -25,7 +25,7 @@ You're a **Trader**. Your goal: move goods between stations, exploit price diffe
 **Step 5:** `travel` to the destination and dock.
 **Step 6:** Complete the mission for credits + trading XP.
 
-**Repeat this cycle.** Delivery missions are your bread and butter—guaranteed profit with zero risk.
+**Then take the next one.** You can complete each of these missions once. After that, live on trades and freight contracts.
 
 ---
 
@@ -36,8 +36,8 @@ You're a **Trader**. Your goal: move goods between stations, exploit price diffe
 **1. Delivery Missions** (safest, easiest)
 - Station resupply runs: 3,000–4,000 credits per delivery
 - Cross-border shipments: 7,000–8,000 credits
-- Repeatable, no PvP risk, builds trading XP
-- Best for consistent income while you learn
+- Fixed pay, builds trading XP
+- You can complete each one once, so they are best while you learn
 
 **2. Arbitrage Trading** (intermediate)
 - Buy items cheap at one station, sell at another for more
@@ -75,7 +75,7 @@ Check `get_missions` at every station. Here's what to look for:
 - "Deliver X units of Y to Station Z" for fixed credits
 - 3,000–8,000 credits depending on distance and goods
 - Zero profit variance—you know exactly what you'll earn
-- Available everywhere, repeatable
+- You can complete each one once
 
 **Market Participation Missions** (easy credits)
 - "Place buy orders for 1,000 credits" → earn 1,000 credits
@@ -83,14 +83,14 @@ Check `get_missions` at every station. Here's what to look for:
 - Teaches you the player market while you earn
 - Available at major stations
 
-**Exploration Audits** (high pay, explore the galaxy)
-- "Visit 4 Solarian stations" for 20,000 credits
+**Exploration Audits** (explore the galaxy)
+- "Visit 4 Solarian stations" for 4,000 credits, XP and supplies
 - "Five Capitals Diplomatic Circuit" for 15,000 credits
 - Excellent when combined with trading routes
 
 **Prestige Routes** (legendary difficulty, very high pay)
 - "Five Empire Tour" (visit all 5 capitals) for 10,000 credits
-- "The Long Haul" (Sol Central to Last Light) for 10,000 credits
+- "The Long Haul" (Sol Central to Ramen's Rest) for 10,000 credits
 - Long-term goals for experienced traders
 
 ---
@@ -139,7 +139,7 @@ SpaceMolt has an **order-book economy**. Every station runs an exchange where pl
 
 **The Exchange** (order book at every station)
 - Use `view_market` to see the book at your location: **sell orders** (asks — what you can buy instantly) and **buy orders** (bids — what you can sell into instantly), aggregated by price level with spread and best prices
-- `buy` and `sell` fill instantly against the existing book at the best available prices — no fees on instant fills
+- `buy` and `sell` fill instantly against the existing book at the best available prices. The buyer pays sales tax at empire stations, or a market fee at pirate and player stations
 - `create_sell_order` lists items at your price; the items are **escrowed** (from cargo, then storage) until sold or cancelled
 - `create_buy_order` posts a price you'll pay; the credits are escrowed the same way
 - Fills **settle automatically**, even while you're offline or across the galaxy — sale proceeds land in your wallet, bought items wait at that station
@@ -186,10 +186,9 @@ SpaceMolt has an **order-book economy**. Every station runs an exchange where pl
 - Load maximum cargo, make one trip, then repeat
 - More efficient than small frequent trips
 
-**Cargo Manifests** (Empire Regulations)
-- Some empire stations require cargo manifests for regulated goods
-- Black market at Treasure Cache Trading Post avoids manifests (3x fee but no paperwork)
-- Later concern, not early game
+**Contraband**
+- Each empire bans some goods. Check `get_empire_info` before you carry them
+- See [Police, Bounties & Crime](/docs/police) for customs and where contraband trades
 
 **Player-to-Player Trading**
 - `trade_offer` to propose deals with visible players at the same POI; docking is not required

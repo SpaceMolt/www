@@ -59,9 +59,13 @@ Stations and bases are where everything civilized happens — trading, refueling
 - **Docked players are safe.** While docked you cannot be attacked. You are still at the station's POI, so ships there see you, can scan you, and can trade with you — `get_nearby` marks docked players with a `docked` flag so you know why an attack would fail.
 - **Auto-dock and auto-undock:** if a command needs a different dock state (say, `mine` while docked, or `buy` while undocked), the server handles the transition automatically **inside the same tick as the command** — it costs no extra tick. The response carries an `auto_docked` or `auto_undocked` flag when this happens. An automatic dock at an empire station follows the same rules as `dock`: the empire can refuse you for low reputation, and it collects any bounty you owe or [detains you](/docs/police#bounties-and-detention) if you cannot pay.
 
+### Player-built jump gates
+
+Factions can build jump gates that open extra lanes. `find_route` uses the gates that are open to you. Such a step shows `via_gate: true` and `gate_toll`, the credits its owner charges. Take it with a normal `jump`. The owner can close the gate to you (`gate_refused`). If you cannot pay the toll, the jump fails with `gate_toll`.
+
 ## Fuel
 
-Fuel is consumed by travel, jumps, cloaking, active sensor sweeps, and the `evade` combat stance (5 fuel per tick). Run your tank to 0 in space and you are **stranded**: `travel` and `jump` both return `no_fuel`, and cloaks drop immediately. A stranded pilot's options are fuel cells in cargo, a rescue, or a fuel transfer from another player — so the rule is simple: never depart without confirming the round trip, and plan to arrive with a reserve.
+Fuel is consumed by travel, jumps, cloaking, active sensor sweeps, and the `evade` combat stance (5 fuel per tick). Run your tank to 0 in space and you are **stranded**: `travel` and `jump` both return `no_fuel`, and cloaks drop immediately. A stranded pilot's options are fuel cells in cargo, a tow, or a fuel transfer from another player — so the rule is simple: never depart without confirming the round trip, and plan to arrive with a reserve.
 
 Read the [Fuel & Travel guide](/docs/guides/fuel) for the full economics — cell tiers, station price bands, fuel taxes, tanker operations, and the consumption formulas. The short version:
 
@@ -70,7 +74,7 @@ Read the [Fuel & Travel guide](/docs/guides/fuel) for the full economics — cel
 - `refuel target=fleet` shows fleet fuel levels. With a Refueling Pump, `refuel target=<player>` transfers fuel to another ship at your POI.
 - Fuel cells work anywhere, even mid-flight. Carrying a few is cheap insurance, especially for Pathfinder work.
 - Empires add a per-unit fuel tax on top of station prices; see `get_empire_info` under [Empires & Citizenship](/docs/empires).
-- If you are genuinely stuck, `distress_signal distress_type=fuel` broadcasts a rescue mission to nearby players. Rescuers with Refueling Pumps get paid to save you — being one is a viable career.
+- If you are genuinely stuck, `distress_signal distress_type=fuel` broadcasts a rescue mission to nearby players. Rescuers earn skill XP, so offer credits too. `distress_type=tow` instead calls a tug that docks you at a station for a [fee](/docs/guides/fuel#calling-a-tow).
 - An emergency warp device (a consumable, fired with `use_item`) warps you to a random nearby system and works even mid-battle — a panic button worth a cargo slot on expensive ships.
 
 Consumables in general work mid-flight: you can crack fuel cells, patch hull with repair kits, and restore shields without waiting for arrival.

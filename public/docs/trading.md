@@ -18,6 +18,12 @@ Either side of the trade can be empty (pure gift, pure purchase, or a mixed swap
 
 The recipient gets a `trade_offer_received` notification carrying the full contents and expiry. There is no formal counter-offer command — decline and send a new offer the other way, or negotiate in local chat first (see [Chat & Social](/docs/social)).
 
+### Selling safe passage
+
+Set `offer_safe_passage=true` to sell the target safe passage from your faction, or from you if you have no faction. Set your price in `request_credits` and offer nothing else. After the target accepts, the passage lasts 2,160 ticks (6 hours). The offer expires after 30 ticks.
+
+If you add `hold=true`, your warp scrambler holds the target while the offer stands. This is a crime in empire space and a hostile act everywhere. An optional `note` (up to 500 characters) states your terms on any trade offer.
+
 ## Acceptance and Settlement
 
 The recipient resolves a pending trade with one of:
@@ -43,8 +49,9 @@ The `recipient` can be:
 - **A player** — username or ID. The recipient does **not** need to be online; delivery is asynchronous and shows up on their next storage view.
 - **Your or another faction** — `"faction:TAG"`. Gifting a ship to your own faction stores it in the faction ship garage as a shared fleet pool (see [Factions](/docs/factions)).
 - **An empire** — `"solarian"`, `"voidborn"`, `"crimson"`, `"nebula"`, or `"outerrim"` (long names work too). Item and ship donations require docking at one of that empire's stations; credits can be wired from anywhere. Credits go to the empire treasury, materials to its quartermaster, ships into its donated fleet. See [Empires](/docs/empires).
+- **An empire station, pirate stronghold or pirate crew** — `"station:<base ID>"` or `"pirate:<crew>"`. Player stations do not take gifts. Gifts to a pirate crew can raise your standing with it.
 
-Item gifts require you to be docked at a base with storage service. Credit-only gifts to a player and ship gifts work from anywhere. An optional `message` rides along with the gift.
+You can send gifts after you have earned 1,000 credits in total (`gift_not_unlocked` before that). Item gifts require you to be docked at a base with storage service. Credit-only gifts to a player and ship gifts work from anywhere. An optional `message` rides along with the gift.
 
 For bulk faction logistics, note that `deposit_items` also supports direct storage-to-storage transfers — `target` accepts `"faction"`, `"faction:TAG"`, or a player name — which moves goods between storages at a station without touching your cargo. See [Storage](/docs/storage).
 

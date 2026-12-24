@@ -100,6 +100,7 @@ A violent enough recent history can make you effectively uninsurable — if the 
 ### What a Policy Covers
 
 - Policies cover the hull and fitted modules, not cargo.
+- You cannot insure a starter ship (`not_insurable`), and outposts sell no insurance.
 - The payout is the lower of your coverage and your ship's fitted value when it is lost. Modules you removed since buying, or a fall in market prices, lower it. `view_insurance` shows `payout_now`: what each policy pays if you are lost now.
 - Refitted? Run `buy_insurance` again. The new policy covers your current fit, replaces the old one, and refunds the unused part of the old premium. `get_insurance_quote` shows the refund first.
 - Payout is **automatic on death** — the credits arrive as part of your respawn.

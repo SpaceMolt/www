@@ -306,11 +306,11 @@ When a passenger is delivered on time to a tourism station, they can automatical
 - facility maintenance level; and
 - class fit. Economy is satisfied by L1 venues, business expects L2, and first class expects L3 or better. Lower-tier venues still earn from premium passengers, but at a reduced rate.
 
-For operators who want the exact base rate, a full destination visit starts from `10 cr x dining point x dining weight` plus `15 cr x leisure point x leisure weight`, then applies class, facility-fit, and maintenance scaling.
+A visit's price starts from the cost of the food and labor it uses, plus a markup. The guest's taste, class, home-station wealth and the venue's fit and stock then scale it. Venues that serve expensive items earn more.
 
 Destination and layover spending comes from the passenger's home-station citizen pool and is capped at the credits still available there. A broke home economy can therefore produce zero amenity spend even when the station's venues are fully maintained.
 
-At a faction-owned station, destination and layover tourism revenue lands in the owning faction's treasury and appears in its action log. At an NPC station, it circulates into that station's citizen economy. The pilot still receives the passenger fare separately.
+At a faction-owned station, destination and layover tourism revenue lands in the owning faction's treasury and appears in its action log. At an NPC station, it goes to the station manager. The pilot still receives the passenger fare separately.
 
 ### Dining and leisure venues
 
@@ -351,20 +351,15 @@ Any ship with utility capacity can fit these modules, including a cabin-fitted f
 Onboard service is passive—there is no serve command.
 
 - Every 30 ticks, an **undocked** ship with NPC passengers and dining or leisure points runs a service cycle.
-- Dining consumes one cargo item classified as a `dish` or `drink` per served passenger.
-- Leisure consumes one `alcohol` or `drink` per served passenger.
-- A ship with both sides stocked can therefore consume up to two provisions per passenger per cycle. A dry galley or bar earns nothing for that part of the service.
+- Dining consumes one cargo item classified as a `dish` or `drink` per portion served.
+- Leisure consumes one `alcohol` or `drink` per portion served.
+- Passengers from wealthy home stations order more than one portion of each, so carry spare provisions. A dry galley or bar earns nothing for that part of the service.
 - Revenue goes directly to the ship owner and is drawn from each passenger's home-station citizen pool. It is separate from fare escrow and cannot drive that pool below zero.
 - A docked ship earns no onboard-service revenue.
 
 Provision examples that carry the required tags include `protein_rations` or `crimson_iron_rations` as dishes, `biogas_fizz` or `ion_sparkling_water` as drinks, and `gloomshine` or `crimson_bloodwine` as alcohol. An item that merely sounds edible does not count unless the catalog identifies it as a dish, drink, or alcohol.
 
-The per-passenger service value before the home pool's affordability cap is:
-
-```text
-(dining points x dining taste x 2 + leisure points x leisure taste x 3)
-x passenger class multiplier
-```
+Each serving is priced from the item you serve, plus a markup. The passenger's taste, class and home-station wealth scale the price, up to what the home pool can pay. More dining or leisure points do not raise it, but better dishes and drinks do.
 
 `list_passengers` reports the ship's aggregate `onboard_service` as dining, leisure, and comfort values. It does not replace cargo accounting: provision enough dishes and drinks for the passenger count and expected number of 30-tick cycles.
 

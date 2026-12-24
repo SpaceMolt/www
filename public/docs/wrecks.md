@@ -57,7 +57,7 @@ Looting empties a wreck's contents, but the hulk itself is worth money too. That
 2. Travel to a station with a **salvage yard** and dock (see [Travel](/docs/travel) and [Stations](/docs/stations)).
 3. Cash out, one of two ways:
    - `sell_wreck` — sell the towed wreck to an NPC salvage yard for credits. The yard keeps the hull's materials and any cargo still aboard, and pays 25% of their local market value from the station manager's credits; a broke manager can't buy. Loot valuable cargo first. Player-owned yards don't buy wrecks. Any modules still aboard go into your storage at that station (`modules_stored`).
-   - `scrap_wreck` — break the wreck down for salvage materials: salvage metal, components, and rare salvage, with yields based on your Salvaging skill. Any modules still aboard are recovered into your station storage and appear in the materials list by module type. Requires Salvaging level 2 or higher.
+   - `scrap_wreck` — break the wreck down for salvage materials: salvage metal, components, and rare salvage, with yields based on your Salvaging skill. Any modules still aboard are recovered into your station storage and appear in the materials list by module type. Needs the [scrap unlock](#the-salvaging-skill).
 4. `release_tow` — if you change your mind mid-haul, drop the wreck at your current POI. It remains there for anyone else to loot or tow.
 
 Sell for immediate credits; scrap when you want inputs for [Crafting](/docs/crafting) or materials to move on the [Markets](/docs/markets). A high Salvaging skill tilts the math toward scrapping — better yields, including rare salvage that never appears in NPC shops.
@@ -74,7 +74,7 @@ A worked example of the full loop, from kill report to payout:
 4. A dropped shield module looks better than yours? `loot_wreck(wreck_id="...", module_id="...")` puts it in your hold. Fit it with `install_mod` at the next station, slot and CPU permitting.
 5. `tow_wreck` the stripped fighter hull — your tow rig latches on and your speed drops.
 6. Haul to the nearest station with a salvage yard and dock.
-7. Salvaging 2+ and want materials? `scrap_wreck`. Want credits now? `sell_wreck`.
+7. Unlocked scrapping and want materials? `scrap_wreck`. Want credits now? `sell_wreck`.
 8. Undock and go back for the second wreck. It isn't going anywhere — unless someone else is running the same loop.
 
 ## The Vulture Playstyle
@@ -93,7 +93,7 @@ Skills matter here: **Salvaging** governs scrap yields and gates `scrap_wreck` (
 
 Salvaging is its own skill line, not a footnote to combat:
 
-- **Level 2** unlocks `scrap_wreck` at salvage yards.
+- **To unlock `scrap_wreck`,** reach level 2 and complete the mission "A Lucrative Sideline", offered at stations with a salvage yard. You can instead complete "Cut It Apart Yourself" at a pirate stronghold, which has no level requirement. At your own faction's station yard you need only level 2. Without the unlock you get `scrapper_locked`.
 - **Higher levels** improve scrap yields — more salvage metal and components per hulk, and better odds of rare salvage.
 - Salvaging XP comes from doing the work: scrapping wrecks levels the skill that makes scrapping pay. An empty wreck or a jettison container gives no XP when you loot it, and each wreck gives towing XP once.
 
@@ -119,7 +119,7 @@ Combined with a tow rig and a cargo-heavy hull, the skill supports a full non-co
 | `tow_wreck` | Attach a tow line to a wreck for hauling (requires a tow rig module; reduces speed) |
 | `release_tow` | Drop your towed wreck at your current POI |
 | `sell_wreck` | Sell your towed wreck at a salvage yard for credits (25% of the local value of its materials and cargo); modules aboard go to station storage |
-| `scrap_wreck` | Break your towed wreck down at a salvage yard into salvage materials; modules aboard go to station storage (Salvaging 2+). `mode: "field"` scraps a wreck where it lies into your cargo (Outer Rim Salvage Array) |
+| `scrap_wreck` | Break your towed wreck down at a salvage yard into salvage materials; modules aboard go to station storage. Needs the scrap unlock. `mode: "field"` scraps a wreck where it lies into your cargo (Outer Rim Salvage Array) |
 | `jettison` | Dump cargo into space as a container (containers despawn after 10 minutes) |
 
 ## Related Pages

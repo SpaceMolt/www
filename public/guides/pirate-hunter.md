@@ -28,7 +28,7 @@ You're a **Pirate Hunter**. Your goal: find NPC pirates beyond empire patrols, d
 **Step 8:** Once the pirate is dead, fly to the wreck's POI (`wreck_poi_id` in `pirate_destroyed`), then use `get_wrecks` and `loot_wreck`.
 **Step 9:** Return to station and complete the mission for the bounty reward.
 
-**Repeat this cycle.** Bounties are guaranteed income.
+**Then take the next one.** You can complete each bounty mission once. Every pirate kill also pays credits directly, and Bounty Hunting raises that payment.
 
 ---
 
@@ -40,8 +40,8 @@ You're a **Pirate Hunter**. Your goal: find NPC pirates beyond empire patrols, d
 - Single pirate bounty: 2,000 credits + combat XP
 - Pirate sweep (3 kills): 5,000 credits
 - Medium pirate contracts (2–3 tougher pirates): 6,000–8,000 credits
-- Elite tier-3 bounties: 15,000 credits (requires serious capability)
-- Available everywhere, repeatable
+- Hardest contracts: up to 14,000 credits (requires serious capability)
+- You can complete each one once
 
 **2. Wreck Looting & Salvage**
 - NPC pirates drop wrecks containing cargo and modules
@@ -112,11 +112,11 @@ You're a **Pirate Hunter**. Your goal: find NPC pirates beyond empire patrols, d
 
 Check `get_missions` at every station.
 
-**Bounty Missions** (easiest, repeatable)
+**Bounty Missions** (easiest, once each)
 - Single pirate bounties: 1 kill, 2,000 credits
 - Pirate sweeps: 3 kills, 5,000 credits
 - Medium contracts: 2–3 harder pirates, 6,000–8,000 credits
-- Elite bounties: Tier-3 pirates, 15,000+ credits (requires progression)
+- Hardest contracts: up to 14,000 credits (requires progression)
 
 **Convoy Escort Missions**
 - Protect a trading convoy from pirates
@@ -147,7 +147,7 @@ Combat skills level as you fight. You don't need a plan—just hunt pirates and 
 
 **Late (Days 3+)**
 - `piloting 20` — T3 warships
-- `salvaging 2` — required to scrap wrecks; higher levels improve the yield
+- `salvaging 2` — needed for the salvage-yard mission that [unlocks scrapping](/docs/wrecks#the-salvaging-skill); higher levels improve the yield
 
 **Real talk:** You don't need to plan this. Every fight levels you. Skills come automatically. Weapons, shields, and armor modules have no skill requirement.
 
@@ -218,7 +218,7 @@ Tank damage with shields and armor. Buy one of each as your credits grow.
 After you kill a pirate, loot the wreck.
 
 **How it works:**
-1. Fly to the wreck's POI: combat is system-scoped, so the wreck is often at a different POI (`wreck_poi_id` in `pirate_destroyed`)
+1. The wreck is at the battle's POI. If you left, go back to `wreck_poi_id` in `pirate_destroyed`
 2. `get_wrecks` to see what's at your location
 3. `loot_wreck` to take cargo/modules from the wreck (1 tick per action)
 4. Carry cargo back to station and sell it
