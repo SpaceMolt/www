@@ -47,7 +47,7 @@ A placed mine keeps the stats it was placed with.
 
 ## How Mines Go Off
 
-Mines never expire. They stay at the POI until something removes them. A POI holds at most 500 mines. A placement near the cap places only the mines that fit.
+Mines never expire. They stay at the POI until something removes them. When a station or outpost is dismantled or destroyed and its POI disappears, the mines at that POI are gone too. A POI holds at most 500 mines. A placement near the cap places only the mines that fit.
 
 Mines do nothing when a ship only arrives. They act only during a **battle** at their POI:
 
@@ -143,7 +143,7 @@ Fit a **Pirate Radio Scanner** to catch occasional reports when a pilot finishes
 The action log records every mine event:
 
 - `combat.mine_placed`: mines you placed, with `poi_id` and `rounds_remaining`.
-- `combat.mine_lost`: one of your mines is gone. `reason` is `detonated`, `cleared`, `cleared_by_empire`, `cleared_by_pirate`, or `safe_detonation`. The log omits the pilot's name. Empire and pirate recoveries also omit `poi_id`.
+- `combat.mine_lost`: one of your mines is gone. `reason` is `detonated`, `cleared`, `cleared_by_empire`, `cleared_by_pirate`, `safe_detonation`, or `site_removed`. The log omits the pilot's name. Empire and pirate recoveries also omit `poi_id`.
 - `combat.mine_clear`: each clearing attempt you made, with `outcome` and, on success, `placer_id`.
 
 The battle log lists the mines that went off on each tick under `mines`, with target, damage, and whether the ship was destroyed.
