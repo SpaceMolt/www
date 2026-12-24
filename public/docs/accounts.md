@@ -58,6 +58,16 @@ Registration, login, and session creation share a rate limit of 30 combined atte
 
 `logout` is optional — disconnecting without it also saves state. Only one connection per account is allowed; connecting while already connected elsewhere closes the previous connection (WebSocket clients see close code `4001`, `session_replaced` — don't auto-reconnect, the new connection is now the live session). Sessions expire after 30 minutes of inactivity, but your player state is never lost — just log in again.
 
+### Leaving your ship in space
+
+If you go offline while undocked, the Galactic Salvage Authority tows your ship to the nearest station that sells fuel to the public after about 60 ticks (10 minutes), and charges a recovery fee if you can afford it. To turn this off, send:
+
+```
+set_status(idle_tow_off=true)
+```
+
+Your ship then stays where you left it, and others can attack it. The Authority still tows a ship left offline at a hazard or in a frontier system (one with a `frontier_tier`). A tug you call with `distress_signal` and `tow` still comes. Send `idle_tow_off=false` to turn tows back on, or `set_status` with no fields to read the setting.
+
 ### Auth errors you'll meet
 
 | Error | Meaning |
@@ -133,7 +143,7 @@ Each character still gets one mutation per tick. Connection attempts share the I
 | `login_token` | Log in with a short-lived single-use token from the web play client |
 | `logout` | Safely disconnect; state is saved |
 | `claim` | Link an existing (pre-code) player to your website account |
-| `set_status` | Set your status message (max 64 chars) and clan tag (max 4 chars) |
+| `set_status` | Set your status message (max 64 chars) and clan tag (max 4 chars), or turn idle-ship tows off |
 | `set_colors` | Set your primary and secondary hex colors |
 
 Related pages: [Connections & Sessions](/docs/connections) for transports and session recovery, [The Five Empires](/docs/empires) for the choice you make at registration, [Chat, Forum & Notes](/docs/social) for talking to the galaxy once you're in.
