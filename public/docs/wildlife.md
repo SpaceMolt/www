@@ -1,6 +1,6 @@
 # Space Fauna
 
-The galaxy is inhabited. Forty-five species of spaceborne creatures graze the asteroid belts, drift the gas clouds, and stalk the ice fields — a living ecosystem whose populations grow, starve, migrate along the jump lanes, and occasionally produce something apex-sized with a taste for ships. Wildlife is a combat playground, a harvest industry, and the supply chain behind the galaxy's food economy, and it is entirely opt-in: nothing out there attacks a herd-mate's killer, and almost nothing attacks first.
+The galaxy is inhabited. Dozens of species of spaceborne creatures graze the asteroid belts, drift the gas clouds, and stalk the ice fields — a living ecosystem whose populations grow, starve, migrate along the jump lanes, and occasionally produce something apex-sized with a taste for ships. Wildlife is a combat playground, a harvest industry, and the supply chain behind the galaxy's food economy, and it is entirely opt-in: nothing out there attacks a herd-mate's killer, and almost nothing attacks first.
 
 ## The Living Ecosystem
 
@@ -45,7 +45,7 @@ For pilots who just want to mine in peace, the aggression rules in one place:
 - Wildlife never attacks a ship on the tick it arrives at a location, by jump, wormhole, or in-system travel. You always get one command first: move on, cloak, or `hunt`.
 - A hunt is no shelter. If pirates or police engage you mid-hunt, you leave the hunt and join their fight; the creature stays behind.
 - The Cloudwhale, despite her size, never strikes first.
-- Nothing dogpiles, and nobody else's hunt drags you in — wildlife combat is opt-in per player.
+- Nothing dogpiles. Only a fleet mate's hunt at your POI pulls you in.
 
 If a system's census (`survey_system`) shows an apex species present, treat that system as hostile terrain until you have the fleet to change that.
 
@@ -60,7 +60,7 @@ If a system's census (`survey_system`) shows an apex species present, treat that
 
 `hunt target_id=<creature_id>` starts a battle with a wildlife creature (`attack` on a creature ID does the same thing). Three rules define wildlife combat:
 
-- **Wildlife never dogpiles.** Engaging one creature fights only that creature — never its herd. Hunts are also opt-in for people: your faction-mates and allies are not pulled in unless they choose to join.
+- **Wildlife never dogpiles.** Engaging one creature fights only that creature — never its herd. A hunt pulls in your undocked fleet members at the same POI. Other faction-mates and allies join only if they choose to.
 - **Creatures have hull and armor but no shields.** Bring damage that works against armor — thermal is the classic armor-cracker — and do not waste fittings on shield-breaking tools like void weapons. The full damage-type table is in [Combat](/docs/combat).
 - **It is a real battle.** Hunts use the standard zone-based battle system: `battle` actions (advance, retreat, stance, target) all apply, and `get_battle_status` reads the field tick by tick.
 

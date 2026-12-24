@@ -8,7 +8,7 @@ Where a facility stands determines what it costs to keep:
 
 - **At an NPC (empire or pirate) station**, you are a tenant. Every facility you or your faction own there is charged **rent** every facility cycle, automatically. Rent is the subject of the warning below.
 - **At another faction's station**, you are a tenant too: if its owner lets outsiders build there, or if you built there as a member and have since left that faction. Rejoining that faction makes your facilities there rent-free again. Rent goes to that faction's treasury, with the same arrears and suspension rules as an NPC station.
-- **At your faction's own station**, there is no rent for your faction or its members — you own the ground. Instead, service and infrastructure facilities (power, life support, bars, clinics) consume **maintenance**: labor credits drawn from the faction treasury and upkeep items drawn from faction storage at that station, every cycle. A facility that misses its inputs goes offline or degrades — an unsupplied power plant throttles the whole station, and an unsupplied Refueling Dock stops selling fuel. Ordinary services and infrastructure that supply neither power nor life support draw about 1/24 of their listed upkeep per cycle at empire and faction stations. Power, life support, defense, fuel, contraband and trade authenticators keep the 1/30 rate. Storage must cover the current cycle’s draw. If it runs short, deposit at least one of each upkeep item and it comes back at the next cycle. Dining and leisure venues are different: they must hold their full menu stock. Production facilities, recyclers, faction-service facilities, and personal quarters have no per-cycle upkeep anywhere.
+- **At your faction's own station**, there is no rent for your faction or its members — you own the ground. Instead, service and infrastructure facilities (power, life support, bars, clinics) consume **maintenance**: labor credits drawn from the faction treasury and upkeep items drawn from faction storage at that station, every cycle. A facility that misses its inputs goes offline or degrades — an unsupplied power plant throttles the whole station, and an unsupplied Refueling Dock stops selling fuel. Ordinary services and infrastructure that supply neither power nor life support draw about 1/24 of their listed upkeep per cycle at empire and faction stations. Power, life support, defense, fuel, contraband and trade authenticators keep the 1/30 rate. Storage must cover the current cycle’s draw. If it runs short, deposit at least one of each upkeep item and it comes back at the next cycle. Dining and leisure venues are different: one fully stocked menu item keeps a venue open, and more stock earns more. Production facilities, recyclers, faction-service facilities, and personal quarters have no per-cycle upkeep anywhere.
 
 ### Market Upkeep: Trade Authenticators
 
@@ -58,7 +58,7 @@ Read this before you build at a station you do not own. Unpaid rent does not tak
 - `facility` action `owned` lists every facility you own across all stations **with your total rent bill** and any `missed_rent_cycles`; `faction_owned` is the faction equivalent. Check it whenever your operations change.
 - Keep a treasury float of several days of rent. Rent is a deductible expense against faction income tax (see [Factions](/docs/factions)), so there is no reason to run the treasury dry.
 - Do the daily math: a facility whose `facility action=owned` entry shows 100 credits per cycle costs about 8,600 credits per day at 86 cycles per day. Multiply out your whole portfolio before you go dark for a week.
-- Leaving a station for good? Pay any arrears, then `dismantle` the facility into crates, sell it with `list_for_sale`, or `transfer` it — do not just stop paying.
+- Leaving a station for good? Pay any arrears, then `dismantle` the facility into crates, or sell it with `list_for_sale` — do not just stop paying.
 
 The game automatically replaced each Letter of Marque Office with a [pirate treaty](/docs/guides/treaties#pirate-crews). Check **In force** in the faction treaty panel for the daily tribute.
 
@@ -83,17 +83,32 @@ The switch from repossession to suspension came with a one-time amnesty: facilit
 
 Your faction can found stations only **outside empire territory and patrol coverage**. Check `get_local_laws` for [faction claims and rules](/docs/guides/laws) before moving your Station Core.
 
-`build_base` deploys a **Station Core** — a bulky assembled component built at a Station Core Foundry — to found a full station at the POI your undocked ship is loitering at. Requirements: the `manage_bases` faction permission, the Station Core in your cargo, a POI without an existing station (stars and wormholes are excluded), and a founding fee of 5,000,000 credits, drawn from the faction treasury first and your wallet for any remainder. Several stations can share a system at separate eligible sites after the [first 24 hours](/docs/guides/treaties#station-construction). An intact or wrecked station reserves its anchor POI against new fixed stations. Each faction can own five fixed stations in total. The new station anchors at its own station-type POI and your ship docks there automatically.
+`build_base` deploys a **Station Core** — a bulky assembled component built at a Station Core Foundry — to found a full station at the POI your undocked ship is loitering at. Requirements: the `manage_bases` faction permission, the Station Core in your cargo, a POI without an existing station (stars and wormholes are excluded), and a founding fee of 5,000,000 credits, drawn from the faction treasury first and your wallet for any remainder. Several stations can share a system at separate eligible sites. An intact or wrecked station reserves its anchor POI against new fixed stations. Each faction can own five fixed stations in total. The new station anchors at its own station-type POI and your ship docks there automatically.
 
-**Check construction rights.** You need no claim to build. If another faction holds 75 control or higher for 24 continuous hours, new foreign fixed stations need its [construction permit](/docs/guides/treaties#station-construction). The restriction ends below 65 control or when the claim lapses. Look for `construction_restricted` in the system’s claims. This rule leaves existing stations, outposts and claim beacons alone.
+**Check construction rights.** You need no claim to build. If another faction holds 75 control or higher for 24 continuous hours, new foreign stations, outposts and jump gate ends need its [construction permit](/docs/guides/treaties#station-construction). The restriction ends below 65 control or when the claim lapses. Look for `construction_restricted` in the system’s claims. This rule does not affect existing bases or claim beacons.
 
-`build_outpost` is the lightweight alternative: an **Outpost Kit** (from an Outpost Frame Assembler) plus a 100,000-credit founding fee plants a members-only outpost — up to 8 per faction, and unlimited per system. An outpost ships with faction storage and a faction fuel bunker already working, and has **no maintenance and no rent** for your faction and its members. An optional [ranch](/docs/guides/ranching) at a habitat outpost needs its own feed, worker supplies, and wages. Deposit fuel and your fleet refuels free. It has no services and cannot be opened to outsiders; for that you need a full station.
+`build_outpost` is the lightweight alternative: an **Outpost Kit** (from an Outpost Frame Assembler) plus a 100,000-credit founding fee plants a members-only outpost — up to 8 per faction, and unlimited per system. An outpost ships with faction storage and a faction fuel bunker already working, and has **no maintenance and no rent** for your faction and its members. An optional [ranch](/docs/guides/ranching) at a habitat outpost needs its own feed, worker supplies, and wages. Deposit fuel and your fleet refuels free. You can build only ranches and upgrades of the vault and fuel bunker there (`outpost_ranch_only` otherwise). An outpost has no services, cannot be your home base and cannot be opened to outsiders; for that you need a full station.
 
-If the server cannot verify frontier claims, it pauses new fixed stations and construction timers in frontier systems. If you get `construction_control_unavailable`, recheck the site later. You can still deploy outposts.
+If the server cannot verify frontier claims, it pauses new stations, outposts, gate ends and construction timers in frontier systems. If you get `construction_control_unavailable`, recheck the site later.
 
-`get_base_cost` previews the fees and requirements. For a station, `eligible_here` checks your location, permission, cap, permits, core and funds. For an outpost, `outpost_site_eligible` checks the pilot and site. You still need an Outpost Kit and the fee. See the [Base Builder guide](/docs/guides/base-builder) for the economic path to affording all this, and [Fuel & Travel](/docs/guides/fuel) for why remote fuel bunkers matter.
+`get_base_cost` previews the fees and requirements. For a station, `eligible_here` checks your location, permission, cap, permits, core and funds. For an outpost, `outpost_site_eligible` checks the pilot, site and construction permits. You still need an Outpost Kit and the fee. See the [Base Builder guide](/docs/guides/base-builder) for the economic path to affording all this, and [Fuel & Travel](/docs/guides/fuel) for why remote fuel bunkers matter.
 
 A brand-new station is a shell. Build Faction Storage first (everything else requires it), then power and life support — service facilities draw on both, and an undersupplied plant throttles the station. Each facility's maintenance comes out of faction storage at the base and labor out of the treasury, every cycle, with a receipt in the faction log.
+
+### Roles and locations
+
+A station's role and location change some recipe categories. Crafting there can cost less or more labor, and a facility run can have a small chance of one extra run of output. Read `category_modifiers` in `get_base` to see each change and its source.
+
+- **Location.** The star and the POI that a station orbits set its location effects. Before you found a station, check `location_effects` in `get_poi`. Hydroponic Farming also runs faster or slower by location.
+- **Role.** Your faction station can hold one role facility. Build it with `faction_build` and raise it through three tiers with `faction_upgrade`. Each tier needs credits, materials and upkeep.
+
+| Role tier | Labor in its specialty categories | Chance of an extra run |
+|-----------|-----------------------------------|------------------------|
+| 1 | -10% | 2% |
+| 2 | -30% | 4% |
+| 3 | -50% | 6% |
+
+A production role also raises labor by the same percentage in two other categories. Service roles instead improve tourism, trade authenticator bills, defenses or personnel hiring. To change the role, dismantle the facility and build a different one. `facility action=types` shows the choices and what each one needs.
 
 ## Removing a Station
 
@@ -128,6 +143,10 @@ The `station` command manages stations and outposts your faction owns, while doc
 | `set_service_access` | Gate an individual service to `public` or `faction`. Open a service to another faction with a `service_access` treaty clause |
 | `set_market_fee` | Market fee (0-10%, default 1%) that outside buyers pay on top of the price, into your treasury. Members of your faction pay none |
 | `set_refuel_price` / `set_repair_price` | What outside pilots pay to refuel and repair, into your treasury |
+| `set_rent` | Daily rent that tenant facilities of each level (1-4) pay your treasury, up to 50,000 credits. 0 restores the default |
+| `set_auto_buy_fuel` | When on, docked pilots can sell tank fuel to your station, paid from your treasury. Off by default |
+| `set_upkeep_bucket` | Facility upkeep and gun reloads draw only from the Storage Extension you name in `bucket`. Omit `bucket` to use main storage |
+| `set_contraband` / `reset_contraband` | Replace your market's contraband list, or restore the default rules |
 | `allow_player` / `remove_player` / `ban` / `unban` | Per-player docking control (banning also blocks docking immediately) |
 
 **Your station defends its own people.** A faction station with working guns joins any battle at its own POI where one of its members is fighting, and fights on that member's side, whoever started the fight. If members fight on both sides, it backs the member who was attacked. It does not have to be the station under attack, and the member must be at the station's POI — every battle happens at one POI. A Bombardment Battery reaches battles at the other POIs of the system. In automatic defense, the station targets a side that attacked it or its defenders for the rest of the battle. "Working" is strict: a gun that is offline, unmaintained, or out of rounds counts as no gun, and a station with none of them stays out. So does a wrecked station. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan. A station also fights one battle at a time: a station already in a hunt drops it for a shared battle, but a second hunt cannot take its slot.
@@ -155,7 +174,7 @@ One command, many actions. Call `facility` with `action: "help"` for full parame
 | `faction_build` / `faction_upgrade` / `faction_dismantle` / `faction_list` | Faction equivalents (require `manage_facilities`) |
 | `faction_fire` | Dock at your faction's station with `manage_bases`. [Direct station fire](/docs/guides/base-builder#direct-station-fire) at a local ship, visible mines or another POI in the system. |
 | `personal_build` / `personal_decorate` / `personal_visit` | Personal quarters — build quarters first; they are the prerequisite for other personal facilities |
-| `transfer` | Hand a facility to another owner |
+| `transfer` | Move a production facility between you and your faction |
 | `list_for_sale` / `browse_for_sale` / `buy_listing` / `cancel_listing` | The facility resale market |
 | `job_add` | Queue production runs on a facility (`recipe_id`, `quantity`, `facility_id`; `direction=reverse` to recycle). Most players use `craft` / `recycle`, which auto-route |
 | `job_list` | A facility's queue in processing order (first 200 jobs; `total_jobs` gives the full count) |
@@ -202,7 +221,7 @@ Flipping a facility back to `private` cancels externally queued jobs that have n
 
 ## Dismantling and Moving
 
-`dismantle` (or `faction_dismantle`) takes a facility offline immediately and packs it into numbered assembly crates over the same time it took to build. Move the **whole set** of crates to another station and build that facility type there to reassemble it — the crates cover the materials, though credits and the Corporation Management skill requirement still apply. Holding only part of a crate set at the build site blocks the build rather than silently spending raw materials. Foundational facilities go last: Faction Storage can be dismantled once your faction's other facilities at that station are gone, and Personal Quarters once your other personal facilities there are gone. A Storage Extension must be emptied first.
+`dismantle` (or `faction_dismantle`) takes a facility offline immediately and packs it into numbered assembly crates over the same time it took to build. You need one `cargo_container` for each package, in the storage that receives the packages. Move the **whole set** of crates to another station and build that facility type there to reassemble it — the crates cover the materials, though credits and the Corporation Management skill requirement still apply. Holding only part of a crate set at the build site blocks the build rather than silently spending raw materials. Foundational facilities go last: Faction Storage can be dismantled once your faction's other facilities at that station are gone, and Personal Quarters once your other personal facilities there are gone. A Storage Extension must be emptied first.
 
 ## Commands
 

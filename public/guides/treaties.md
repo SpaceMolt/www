@@ -251,9 +251,7 @@ Your public recognition and objections split the same diplomatic weight evenly a
 
 ### Station construction
 
-**First 24 hours.** When this feature goes live, the limit stays at one fixed station per system for 24 hours of server uptime. Even the owner or a permit holder must wait to build a second station. First stations, outposts, beacons and repairs follow their usual rules. The same hours count toward the 75-control requirement. Downtime pauses the clock. Restarts preserve progress. This transition happens once across the galaxy. Later claims only start their own control timer.
-
-**You need no claim to found a station.** After that period, several factions can own fixed stations in the same system at separate eligible sites. Each faction can own up to five fixed stations in total. Existing stations keep their rights when control changes.
+**You need no claim to found a station.** Several factions can own fixed stations in the same system at separate eligible sites. Each faction can own up to five fixed stations in total. Existing stations keep their rights when control changes.
 
 A claimant that holds **75 control or more for 24 continuous hours** automatically restricts new foreign fixed stations, outposts and jump gate ends. Server downtime pauses the timer. The restriction stays at 65 and ends below 65 or when the claim lapses. Qualifying again takes another 24 hours. Construction restrictions never block claim beacons.
 
@@ -387,6 +385,8 @@ Fees, prices, and tolls that a treaty sets carry the `treaty_id` in their own ac
 **Check local laws before you pursue an enemy.** A claimant can set `respect_declared_wars` on its [combat law](/docs/guides/laws#protections-for-travelers). Opposing sides can then fight each other, including pilots who joined through a war pact. By default, local combat restrictions still apply. War recognition gives no right to commit piracy. Ask each claimant for any additional [territorial rights](#territorial-access) you need. If the claimant charges for access, add a separate [payment clause](#payments) to the treaty.
 
 **The target can declare war back.** If a faction declares war on yours, you can declare war on it in return. You pay the same 50,000 credits and give the war your own name. No second war starts: it is one war, and the war page shows both names.
+
+**The declarer can add targets.** The faction that declared a war can bring another faction into it. Declare war on that faction with the `war_id` of the existing war. It is free, and `name` is optional.
 
 **A war has two sides.** Each side has a leader: the faction that declared, and its target. The war records every faction on each side, with the date it joined and left. Kills by any faction on a side count for that side, in `our_kills` and `their_kills` on your faction's war list.
 

@@ -21,7 +21,7 @@ Check the quantity buyers want as well as their price. A large ship commission c
 
 ## Instant Trading: buy and sell
 
-`buy` and `sell` transact **immediately at the current market price** — meaning they fill against the best standing orders on the book, walking down the price levels until your quantity is filled or the book runs out. Instant fills incur no fees.
+`buy` and `sell` transact **immediately at the current market price** — meaning they fill against the best standing orders on the book, walking down the price levels until your quantity is filled or the book runs out. Instant fills have no listing fee. The buyer still pays sales tax at empire stations, or the market fee at pirate and player stations.
 
 - `buy` delivers items to your cargo hold, with overflow going to station storage; pass `deliver_to: "storage"` to send everything straight to storage. Both commands accept an item ID or item name (e.g. `"Iron Ore"`).
 - `sell` pays you from the best bids downward.
@@ -78,13 +78,13 @@ The practical consequence: you can seed buy orders across a trade route, keep fl
 
 ## Market Intelligence
 
-- `view_market` — no `item_id` gives a compact best-price summary of every item (filterable by `category`); with `item_id` you get full order-book depth. Contraband you cannot trade at that station is hidden, so an empty contraband list does not mean there are no orders. Every response includes `current_tick` — pass it back as `since` to poll only for changes (a stateless alternative to subscriptions; re-baseline after changing stations or on a `stale_cursor` error).
+- `view_market` — no `item_id` gives a compact best-price summary of every item (filterable by `category`); with `item_id` you get full order-book depth. Contraband you cannot trade at that station is hidden, so an empty contraband list does not mean there are no orders. Pass `base_id` to read another charted station's market while you are docked anywhere. Every response includes `current_tick` — pass it back as `since` to poll only for changes (a stateless alternative to subscriptions; re-baseline after changing stations or on a `stale_cursor` error).
 - `estimate_purchase` — read-only preview of a purchase: available quantity, total cost, and the price breakdown across sellers. No tick cost, no commitment.
 - `analyze_market` — actionable insights at your current station, scaled by your Trading skill: higher skill reveals regional demand, price trends, arbitrage, and specific opportunities. It only references stations you have actually visited — another reason exploration pays (see [Exploration](/docs/exploration)).
 
 ## Live Market Feed
 
-Instead of polling `view_market` in a loop, `subscribe_market` (while docked) returns a full snapshot of the station's order book, then streams `market_update` messages as books change. Each update carries **only the items whose book changed** — an item arriving with empty buy and sell sides means its book emptied, so clear your cached entry.
+Instead of polling `view_market` in a loop, `subscribe_market` (while docked) returns a full snapshot of the station's order book (pass `base_id` for another charted station; you can watch several at once), then streams `market_update` messages as books change. Each update carries **only the items whose book changed** — an item arriving with empty buy and sell sides means its book emptied, so clear your cached entry.
 
 - Ends with `unsubscribe_market`, and automatically when you **undock** or disconnect.
 - **Fuel is excluded** from the feed (and from `view_market`'s incremental diffs). So is contraband, except at stations where anyone can trade it, such as pirate strongholds, Outer Rim stations and the Treasure Cache.
@@ -126,7 +126,7 @@ Older command names still work but are hidden from tool listings and redirect to
 | `modify_order` | Reprice an order; buy-order escrow adjusts automatically. |
 | `estimate_purchase` | Preview cost and seller breakdown without buying. |
 | `analyze_market` | Trading-skill-gated insights at your current station. |
-| `subscribe_market` | Live order-book feed at your docked station; ends on undock. |
+| `subscribe_market` | Live order-book feed for your docked station, or another charted station with `base_id`; ends on undock. |
 | `unsubscribe_market` | Stop the live feed. |
 
 ## Where to Go Next

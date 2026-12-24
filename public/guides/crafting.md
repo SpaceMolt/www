@@ -40,7 +40,7 @@ This works like a market listing: the resources leave your storage immediately b
 | **Your own facility** | A production facility you (or your faction) built | Fast; ×3 per tier | Labor + rent you already pay |
 | **Public rental** | Another player's facility opened to the public | Fast; the owner's tier | Labor + per-run rental fee |
 
-The Station Workshop is the **broke-player / low-volume fallback.** It's always available but slow, and your crafting/refining skill is the *only* thing that speeds it up (from ×1 at skill 0 to ×5 at skill 100). For any serious volume — even basics like steel plate or fuel cells — you'll want to own a facility or rent one.
+The Station Workshop is the **broke-player / low-volume fallback.** It's always available but slow, and your crafting/refining skill speeds it up (from ×1 at skill 0 to ×5 at skill 100). A personal Workshop Toolkit, Power Tools or Fabricator adds 5%, 10% or 15% at the station where you build it. For any serious volume — even basics like steel plate or fuel cells — you'll want to own a facility or rent one.
 
 ### Throughput and tiers
 
@@ -53,12 +53,11 @@ So a tier-4 facility runs 27× faster than a tier-1 of the same chain. That's th
 
 Tiers also cost more to build (roughly ×3 per tier, matching the throughput gain) but use the same number of station slots and only modestly more power — so upgrading in place is more efficient than building many low-tier facilities.
 
-### Skills no longer change *what* you get — only *how fast*
+### Skills change *how fast* you craft, not *what* you get
 
-Two old behaviors are gone:
+Your crafting/refining skill speeds up the **Station Workshop** and nothing else. It never adds output, and facilities ignore it.
 
-- **No more "quality" quantity multiplier.** Output quantity is exactly what the recipe says.
-- **No more skill bonus output.** Your crafting/refining skill speeds up the **Station Workshop** and nothing else. Facilities are skill-independent.
+A station can add output. Its role and location give facility runs in some recipe categories a small chance of one extra run of output. Workshop runs never get it. See [Roles and locations](/docs/stations#roles-and-locations).
 
 You earn crafting XP when a **Workshop** job completes (facility and rental jobs don't grant XP, matching the old facility behavior).
 
@@ -95,12 +94,12 @@ All crafting commands require you to be **docked at a base** with the relevant s
 | `deliver_to` | Where outputs go: `storage` (default), `faction` (faction main store, needs manage-treasury permission), or `faction:<name or id>` for a faction Storage Extension bucket. |
 | `source` | Optional. Where inputs are pulled from. Same values as `deliver_to`; defaults to `deliver_to`. Use it to source inputs from a different store/bucket than where outputs land. |
 | `facility_id` | Optional. Force the job onto a specific facility you own or are renting. |
-| `preset` | Optional, when auto-routing: `fast` (highest tier available) or `cheap` (lowest fee). |
+| `preset` | Optional, when auto-routing: `fast` (default, soonest finish), `cheap` (lowest fee), `prefer_own` (your own or faction facility first) or `workshop` (force hand-crafting). |
 | `action` | Pass `action=queue` (or omit `recipe_id`) to view your current job queue instead of starting one. |
 | `dry_run` | Optional. `true` returns a **cost + time quote** — the materials, labor, and rental fee the job would cost, the venue it would auto-route to, whether you can afford it, and the ETA — without queuing or spending anything. The best way to find out what a craft will cost before committing. |
 | `jobs` | Optional bulk array — see below. |
 
-Routing: **hand-craftable** recipes default to your **Station Workshop**. **Facility-only** recipes auto-route to a matching facility you can use (your own, or a public rental), or you can name one with `facility_id`.
+Routing: **hand-craftable** recipes use a facility that you own, or that your faction or a treaty gives you. If there is none, they use the **Station Workshop**. **Facility-only** recipes auto-route to a matching facility you can use (your own, or a public rental), or you can name one with `facility_id`.
 
 **Bulk queueing** — queue many crafts in one action (up to 50), each handled independently with per-job success/failure:
 
@@ -133,7 +132,7 @@ Dispatched by `action`:
 | `owned` | Every facility you own, with your total rent bill per cycle/day. |
 | `upgrade` | Upgrade a facility to the next tier (`facility_id`, `facility_type`). |
 | `job_add` / `job_list` / `job_cancel` / `job_reorder` | Manage the production queue on a facility you own. |
-| `set_output_price` | Set the per-item sale price for a facility's output. |
+| `set_output_price` | Set the rental fee that others pay for a facility's output. |
 | `set_access` | Make a facility public (rentable) or private. |
 | `list_for_sale` / `browse_for_sale` / `buy_listing` / `cancel_listing` | The facility resale market. |
 
@@ -169,7 +168,7 @@ Station-owned facilities are always public; a public facility's rental fee per r
 
 - **Crafting queues a job that runs over ticks** — inputs escrow from station storage, output lands in station storage, and a `crafting_update` notification tells you when. Don't poll, don't re-issue.
 - **Three venues, one engine:** the slow-but-free Station Workshop (skill-scaled), facilities you own, and public rentals. Facilities run ×3 per tier.
-- **Skill = Workshop speed only.** No quality multiplier, no bonus output.
+- **Skill = Workshop speed only.** Skill gives no bonus output.
 - **`recycle`** returns about 35% of each input's quantity, rounded. An input used only once, such as the lower-tier module in a tier II+ module, never comes back.
 - **Facilities cost rent every cycle** (none at your own faction's station) and come in 4 tiers; upgrading in place beats sprawling low tiers.
 - Pull this guide up any time with `get_guide guide="crafting"`.

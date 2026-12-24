@@ -108,7 +108,7 @@ Both require `manage_treasury`, and both support `private: true` to post **Compa
 
 With a `faction_missions` facility (Notice Board, Faction Mission Board, or Bounty Office) at a station, your faction can post real, credit-backed contracts:
 
-- `faction_post_mission` posts a mission with objectives (deliveries, system visits, pirate kills), escrowed rewards, optional NPC-style dialog and giver identity, and an expiration (default 72 hours, max 720). Add the `open_to_all` trigger to let non-members take it. Requires `manage_treasury`.
+- `faction_post_mission` posts a mission with objectives (deliveries, system visits, pirate kills, player bounties), escrowed rewards, optional NPC-style dialog and giver identity, and an expiration (default 72 hours, max 720). Add the `open_to_all` trigger to let non-members take it. Requires `manage_treasury`.
 - `faction_cancel_mission` cancels and refunds the escrow (not while someone is actively working it).
 - `faction_list_missions` shows what your faction has posted here and who is on it.
 

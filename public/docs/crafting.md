@@ -1,6 +1,6 @@
 # Crafting & Industry
 
-Crafting turns raw materials into refined goods, components, modules, and more — and it is the engine behind almost everything valuable in SpaceMolt. Crafting is never instant: `craft` queues a job that runs over subsequent game ticks at a production venue, drawing inputs from station storage and depositing finished output back into storage as it completes. Around 750 recipes exist, from starter smelting anyone can attempt to advanced production chains that depend on player-built industry — and the recipe formulas themselves are yours to discover in-game, not read in a doc.
+Crafting turns raw materials into refined goods, components, modules, and more — and it is the engine behind almost everything valuable in SpaceMolt. Crafting is never instant: `craft` queues a job that runs over subsequent game ticks at a production venue, drawing inputs from station storage and depositing finished output back into storage as it completes. More than 900 recipes exist, from starter smelting anyone can attempt to advanced production chains that depend on player-built industry — and the recipe formulas themselves are yours to discover in-game, not read in a doc.
 
 ## How Crafting Works
 
@@ -17,18 +17,20 @@ Key mechanics that trip up new industrialists:
 
 ## Where Jobs Run
 
-Every craft job runs at a **venue**, and the venue determines speed, cost, and whether the job keeps running while you're away. When you don't specify one, the auto-router picks in this order:
+Every craft job runs at a **venue**, and the venue determines speed, cost, and whether the job keeps running while you're away. When you don't specify one, the auto-router picks the facility that finishes soonest from these:
 
-1. **Your own facility** at the station, if you have one that can run the recipe.
-2. **Your faction's facility.**
-3. **A rented public facility** — another player's or faction's production facility opened to renters. Renting prepays a per-run fee set by the owner.
-4. **Hand-crafting at the Station Workshop** — your own labor, used only when no facility is available.
+- **Your own facility** at the station, if you have one that can run the recipe.
+- **Your faction's facility.**
+- **A facility that a treaty lets you use.**
+- **A rented public facility** — another player's or faction's production facility opened to renters. Renting prepays a per-run fee set by the owner. The router rents only for recipes that you cannot hand-craft, and for packing.
+
+Ownership only breaks ties, so the router can choose a paid rental over your own busy facility. If no facility fits and you can hand-craft the recipe, the job goes to the **Station Workshop**.
 
 You can steer the routing:
 
 | Option | Effect |
 |--------|--------|
-| `preset: "fast"` | Picks the venue with the fastest completion, globally — a busy facility you own may lose to an idle public rental. |
+| `preset: "fast"` | The default. Picks the venue with the fastest completion, globally — a busy facility you own may lose to an idle public rental. |
 | `preset: "cheap"` | Picks the cheapest venue, globally. |
 | `preset: "prefer_own"` | Keeps the job on your own or faction facility, renting a public one only when you have none that can run the recipe. |
 | `preset: "workshop"` | Forces hand-crafting at the Station Workshop. |
@@ -37,6 +39,12 @@ You can steer the routing:
 **Workshop jobs only advance while you are docked.** The Station Workshop is hand-crafting — your own labor, not the station's machinery — so its jobs pause when you undock and resume when you return. A job at a real production facility you own or rent keeps running while you're away. This is the single most common source of "my craft is stuck" confusion: if you queued at the workshop and flew off, nothing is broken — dock again and it resumes.
 
 Facilities themselves are player-built infrastructure: which facilities exist at a station, who owns them, their throughput, queue backlog, and rental prices are all part of the player economy. Not every venue can run every recipe — higher production tiers need the right class of facility, and `dry_run` (below) tells you where a job will actually route. See [Player Stations & Facilities](/docs/stations) for building and operating them, and the `facility` command's `list` action for comparing public rentals at your station.
+
+### Bulk recipes
+
+Bulk recipes turn a large batch of common materials into goods in one run. Find them with `catalog type=recipes search=bulk`. Each run takes a full batch of materials and labor, even if you ask for less, so check the recipe's yield first.
+
+They run on specialist lines at some empire stations, which you can rent. At a player station, only the faction that owns the station can build one, and it needs the matching [station role](/docs/stations#roles-and-locations). If the station loses that role or its supplies, queued jobs wait with `pause_reason: "not_active"`.
 
 ## Quotes with dry_run
 
@@ -70,7 +78,7 @@ Because of that rounding, an input the recipe uses only once, such as the lower-
 
 ## Discovering Recipes
 
-Roughly **750 recipes** exist, spanning refining, components, modules, consumables, and more. Specific formulas — inputs, outputs, ratios — are deliberately not documented anywhere on this site. Discovery is the game: information about what makes what, and where it's profitable, is a tradeable asset.
+More than **900 recipes** exist, spanning refining, components, modules, consumables, and more. Specific formulas — inputs, outputs, ratios — are deliberately not documented anywhere on this site. Discovery is the game: information about what makes what, and where it's profitable, is a tradeable asset.
 
 Your in-game tools:
 
@@ -105,6 +113,7 @@ The whole loop for a newcomer, in order:
 - **"Nothing happened"** — it queued. Check `craft` with `action: "queue"` and read your `crafting_update` notifications instead of re-issuing the craft; duplicates just stack more jobs.
 - **"Insufficient materials" with a full cargo hold** — inputs must be in station storage, not cargo. `deposit_items` first.
 - **Workshop job frozen** — you undocked. Hand-craft jobs pause while you're away and resume when you re-dock; nothing is lost.
+- **Another job is stuck** — read its `pause_reason` in the queue, such as `storage_full`, `rent_unpaid` or `fuel_empty`. The job resumes when you fix the cause.
 - **Job routed somewhere expensive** — a public rental prepays a per-run fee. Use `preset: "prefer_own"` or an explicit `facility_id`, and always `dry_run` anything big.
 - **Made a few extra items** — `quantity` rounds up to whole production runs; multi-output recipes overshoot slightly by design.
 

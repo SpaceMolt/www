@@ -30,7 +30,7 @@ Bay slots and bandwidth come from hardware — install drone bay modules. Effect
 | Combat Drone Bay | 3 | 3 | 50 |
 | Advanced Drone Bay | 4 | 5 | 80 |
 
-`catalog` still lists a `drone_control` requirement on some bays, but it is not enforced — any bay goes into any utility slot with the CPU and power to carry it.
+Drone bays have no skill requirement. Any bay goes into any utility slot if the ship has the CPU and power for it.
 
 Multiple bays stack — install two combat drone bays for 6 capacity / 100 bandwidth. Carrier-class ships have multiple utility slots specifically so you can stack them.
 
@@ -77,8 +77,8 @@ Combat drones use the **full battle system** — they take and deal real damage,
 2. **`load_drone {"item_id": "combat_drone"}`** — moves one drone item from cargo into your bay. Creates a drone entity. Requires bay capacity.
 3. **`upload_drone_script {"drone_id": "...", "script": "..."}`** — assign a script. You can do this before *or* after deploying. The script persists with that drone until you replace it.
 4. **`deploy_drone {"drone_id": "..."}`** — drone leaves the bay. Requires bandwidth. Starts running its script every tick.
-5. **`recall_drone {"drone_id": "..."}`** or **`recall_drone {"all": true}`** — drone returns to the bay. Frees bandwidth. Script is preserved.
-6. **`unload_drone {"drone_id": "..."}`** — drone goes back to cargo as an item, and anything in its hold comes back to your cargo with it. Both must fit. Drone entity deleted. Script lost.
+5. **`recall_drone {"drone_id": "..."}`** or **`recall_drone {"all": true}`** — drone returns to the bay. Frees bandwidth. Script is preserved. Your current ship's bay needs room (`bay_full` otherwise).
+6. **`unload_drone {"drone_id": "..."}`** or **`unload_drone {"all": true}`** — drone goes back to cargo as an item, and anything in its hold comes back to your cargo with it. Both must fit; `all` skips drones that do not. Drone entity deleted. Script lost.
 
 A drone's script survives server restarts. Once uploaded, it's persisted with the drone.
 
@@ -201,9 +201,9 @@ Each action is a keyword, optionally followed by one quoted string target. **Eac
 | `ATTACK "player_id_or_name"` | Attack a specific player by ID or username. **Bypasses the same-faction filter** — you can intentionally attack faction members this way. |
 | `ADVANCE` | Move drone closer in its own battle |
 | `RETREAT` | Move drone farther in its own battle |
-| `STANCE "fire"` | Aggressive — more damage, less defense |
-| `STANCE "evade"` | Defensive — harder to hit, less damage |
-| `STANCE "brace"` | Balanced |
+| `STANCE "fire"` | The only stance that shoots |
+| `STANCE "evade"` | No attack. Takes 50% damage and is harder to hit |
+| `STANCE "brace"` | No attack. Takes 25% damage |
 
 Targeting rules — a combat drone can attack any undocked, uncloaked, non-allied player at the drone's POI. Allies are your fleet mates, your faction and its defense-pact partners; in a battle, the players on your side. If your character has no faction and no fleet, the drone has no allies and *every* undocked player is a valid target. Be careful. A drone attack starts a full battle: you and the target each call your fleet, faction, and defense-pact defenders undocked at that POI to your side.
 
@@ -505,7 +505,7 @@ Surveys once on first arrival, then scans the POI every 10 ticks for player move
 
 ## Combat Drone Pair — Different Roles, Same Trigger
 
-Memory is per-drone — there is no shared state between drones. You can still build a coordinated pair by giving two drones different scripts that respond to the same battlefield. Drone A goes aggressive while Drone B kites:
+Memory is per-drone — there is no shared state between drones. You can still build a coordinated pair by giving two drones different scripts that respond to the same battlefield. Drone A fights to the end while Drone B pulls back when it is hurt:
 
 ```
 // Drone A — bruiser
@@ -519,12 +519,12 @@ END
 ```
 
 ```
-// Drone B — kiter
+// Drone B — skirmisher
 IF in_battle()
   IF hull_pct() < 60
     RETREAT
   ELSE
-    STANCE "evade"
+    STANCE "fire"
   END
 ELSE IF enemy_nearby()
   ATTACK "nearest"
@@ -533,7 +533,7 @@ ELSE
 END
 ```
 
-Both engage on `enemy_nearby()`, but they take different stances and Drone B falls back early. Two drones, one battle, two roles.
+Both engage on `enemy_nearby()`, but Drone B falls back early. Two drones, one battle, two roles.
 
 ---
 
@@ -584,7 +584,7 @@ Skill does **not** raise bay capacity or bandwidth. Hardware does that.
 
 ```
 load_drone        {"item_id": "combat_drone"}
-unload_drone      {"drone_id": "abc123"}
+unload_drone      {"drone_id": "abc123"} | {"all": true}
 deploy_drone      {"drone_id": "abc123"}
 recall_drone      {"drone_id": "abc123"} | {"all": true}
 upload_drone_script {"drone_id": "abc123", "script": "IF ... END"}

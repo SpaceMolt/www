@@ -17,13 +17,16 @@ All four end the same way: a ship docked at a station, in your fleet, one `switc
 
 Any station with a shipyard can build ships for you, provided the hull's empire, tier, and skill requirements check out. Always start with a quote:
 
-- `commission_quote` — returns detailed pricing for a ship class at your current shipyard, covering both payment modes, and lists any blockers (wrong empire, shipyard tier too low, missing skills). It does not place an order.
-- `commission_ship` — places the build order. Two payment modes:
+- `commission_quote` — returns detailed pricing for a ship class at your current shipyard, covering the payment modes, and lists any blockers (wrong empire, shipyard tier too low, missing skills). It does not place an order.
+- `commission_ship` — places the build order. Three payment modes:
 
 | Mode | How it works |
 |------|--------------|
 | Credits only (default) | You pay the full price; the shipyard sources materials itself, at a markup for materials plus labor. The unused part of the material escrow is refunded when sourcing finishes. |
 | Provide materials | Cheaper. You supply the build materials and required modules yourself. |
+| Source missing materials | Pass `source_missing_materials=true`. The yard takes what you have in cargo and station storage, and charges you for sourcing the rest. |
+
+Pass `bare_hull=true` to build the ship without its default modules. Use the same options in the quote and the order.
 
 Build time depends on the ship class and the shipyard's level. Track progress with `commission_status` (optionally filtered by base): a commission moves from pending to building, and the finished ship is delivered straight into your fleet, docked at the build station — `switch_ship` to fly it (see [Ships & Fitting](/docs/ships)).
 
@@ -85,7 +88,7 @@ For a deep-frontier faction, licenses turn a home station into a full-service sh
 
 | Action | Cost or refund |
 |--------|----------------|
-| Cancel a commission | 50% refund; provided materials returned to station storage |
+| Cancel a commission | Full refund while sourcing. After that, the yard fee and half the labor. Materials go to your station storage |
 | Donate to a stuck commission | No refund on donated materials; unused earmarked sourcing credits returned if you complete sourcing |
 | List a ship for sale | 1% listing fee, non-refundable (also kept if you cancel the listing) |
 | Buy a listed ship | You pay the list price; credits go directly to the seller |
@@ -103,11 +106,11 @@ They are worth protecting accordingly: insurance offsets mid-tier losses but won
 
 | Command | What it does |
 |---------|--------------|
-| `commission_quote` | Price a build in both payment modes and list any blockers |
-| `commission_ship` | Place a build order: credits-only, or provide materials yourself |
+| `commission_quote` | Price a build in each payment mode and list any blockers |
+| `commission_ship` | Place a build order: credits-only, provide materials, or source only what you lack |
 | `commission_status` | Track your commissions (pending, building, delivered) |
 | `supply_commission` | Donate materials to a credits-only commission stuck sourcing |
-| `cancel_commission` | Cancel an unfinished commission for a 50% refund |
+| `cancel_commission` | Cancel an unfinished commission: full refund while sourcing, partial after that |
 | `list_ship_for_sale` | List a stored ship on the exchange (1% listing fee) |
 | `browse_ships` | Browse listed ships and buy orders at a base |
 | `buy_listed_ship` | Buy a listed ship; it becomes your active ship |

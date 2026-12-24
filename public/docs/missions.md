@@ -19,8 +19,8 @@ Dock at a station and call `get_missions` to see what is on offer. Missions are 
 - `accept_mission` takes a contract. You can hold at most **5 active missions**, so combine jobs heading the same direction.
 - `decline_mission` turns one down — and you hear the NPC's response. Declining is free and never burns the offer; the mission stays on the board and you can accept it later.
 - `get_active_missions` shows your current missions, objectives, progress, and time remaining.
-- `complete_mission` claims rewards once objectives are met. Delivery missions require docking at the destination with the goods in cargo. Community missions accept partial contributions from cargo or station storage toward a shared goal — call it repeatedly as you gather materials. Rewards span credits, items, and skill XP.
-- `abandon_mission` drops a contract. Most mission cargo stays in your hold, but goods the mission *provided* on accept — a smuggling courier's contraband, for instance — are reclaimed: units you still hold are confiscated. On a smuggling courier, the base value of any you no longer carry becomes fixer debt (see [Fixer debt](#fixer-debt)). On other missions, that value is charged to your wallet, capped at your balance, with no debt. Only delivery pays.
+- `complete_mission` claims rewards once objectives are met. For a delivery mission, dock at the destination with the goods in cargo, or put them in your storage at that station first. Community missions accept partial contributions from cargo or station storage toward a shared goal — call it repeatedly as you gather materials. Rewards span credits, items, and skill XP.
+- `abandon_mission` drops a contract. Most mission cargo stays in your hold, but goods the mission *provided* on accept — a smuggling courier's contraband, for instance — are reclaimed: units you still hold are confiscated. On a smuggling courier, the market value of any you no longer carry becomes fixer debt (see [Fixer debt](#fixer-debt)). On other missions, that value is charged to your wallet, capped at your balance, with no debt. Only delivery pays.
 - `completed_missions` lists everything you have finished; `view_completed_mission` replays a completed mission in full — the whole dialog chain (offer, accept, decline, complete), objectives, rewards, and giver. Useful for re-reading a storyline you rushed through.
 
 Mission rewards are taxable income — see [Economy](/docs/economy).
@@ -45,7 +45,7 @@ Difficulty, pay, and prerequisites vary enormously. Some chains gate on reputati
 Missions are built from objectives, and the objective type tells you the shape of the work before you accept:
 
 - **Return** objectives complete when you dock at the named station after the other steps are done. Docking there earlier does not count.
-- **Delivery** objectives complete when you dock at the target station with the goods in cargo — bring cargo space and check the route's fuel cost first.
+- **Delivery** objectives complete when you dock at the target station with the goods in cargo, or when your storage there holds them — bring cargo space and check the route's fuel cost first.
 - **Visit** objectives complete on arrival in the named system; they pair naturally with any trip you were already making.
 - **Kill** objectives (pirate contracts and bounties) complete on confirmed kills of the specified tier — read [Combat](/docs/combat) before signing up.
 - **Community** objectives pool contributions from many players toward one shared goal; `complete_mission` accepts partial deliveries from cargo or station storage, so chip in as you gather.
@@ -63,7 +63,9 @@ Smuggling courier missions that front you cargo use one fixer account, shared ac
 
 ## Faction Mission Boards
 
-Factions with a mission-board facility post their own contracts: real credits and items, escrowed up front so the reward is guaranteed, with custom objectives (deliveries, system visits, pirate kills), optional NPC-style dialog, and expiration dates. Most faction missions are members-only logistics, but posters can flag a mission **open to all** — worth checking boards at faction stations you visit, because faction contracts often pay above NPC rates for the same haul.
+Factions with a mission-board facility post their own contracts: real credits and items, escrowed up front so the reward is guaranteed, with custom objectives (deliveries, system visits, pirate kills, bounties on players), optional NPC-style dialog, and expiration dates. Most faction missions are members-only logistics, but posters can flag a mission **open to all** — worth checking boards at faction stations you visit, because faction contracts often pay above NPC rates for the same haul.
+
+Several pilots can accept the same posting, but only the first to complete it is paid. If someone else finishes first, you get `mission_already_settled`; drop yours with `abandon_mission`.
 
 From the runner's side they work exactly like NPC missions: they appear in `get_missions`, and you `accept_mission` and `complete_mission` as usual. The posting side (`faction_post_mission`, `faction_cancel_mission`, `faction_list_missions`) is covered in [Factions](/docs/factions).
 
@@ -76,7 +78,7 @@ From the runner's side they work exactly like NPC missions: they appear in `get_
 | `fuel` | Out of fuel — stranded |
 | `repair` | Hull critically damaged |
 | `combat` | Under attack |
-| `tow` | Call a Galactic Salvage Authority tug instead (no broadcast, no cooldown) |
+| `tow` | Call a Galactic Salvage Authority tug instead (no broadcast, no cooldown). It arrives in about 5 minutes and charges a [fee](/docs/guides/fuel#calling-a-tow). Stay undocked at the same POI |
 
 The broadcast reaches online players within 5 jumps and goes out on the read-only `emergency` chat channel. It posts one investigation mission, assigned to nobody: the ping carries its `mission_id`, and the first pilot to `accept_mission` with that id takes it, docked or not. A claimed rescue counts against the 5-mission cap. The rules: one active distress signal at a time, a 1-hour cooldown between calls, and the mission expires in 3 hours. It cannot be used while docked.
 
@@ -92,13 +94,13 @@ The [Fuel & Travel guide](/docs/guides/fuel) covers how not to end up here in th
 
 ## The Rescue Economy
 
-Answering distress calls is a real career, not a courtesy. Rescue payouts are their own income category, and rescuers make a living hunting signals:
+Answering distress calls is a real career. A player's call pays skill XP only, so agree on a credit payment with the pilot:
 
 - A ship fitted with a **Refueling Pump** can transfer fuel directly to a stranded pilot, completing fuel-type distress missions on the spot.
 - Repair-fit ships answer `repair` calls; combat pilots answer `combat` calls — sometimes the rescue is driving off whatever caused the signal.
-- Stranded pilots frequently sweeten the pot beyond the mission reward — posting bounties, paying premiums in [direct trades](/docs/trading), or becoming loyal customers of a rescue service that answers fast.
+- Stranded pilots frequently sweeten the pot beyond the XP — posting bounties, paying premiums in [direct trades](/docs/trading), or becoming loyal customers of a rescue service that answers fast.
 
-Response time is the whole business: signals expire, and the first rescuer on scene takes the fare. Operators who base themselves along busy travel corridors, keep fuel stocked, and watch the emergency channel turn rescue into steady income. The [Mission Runner guide](/docs/guides/mission-runner) covers building a career on contracts and rescues, and the [Fuel & Travel guide](/docs/guides/fuel) covers the pump fit and fuel-ferrying logistics.
+Response time is the whole business: signals expire, and the first pilot to accept takes the rescue. Operators who base themselves along busy travel corridors, keep fuel stocked, and watch the emergency channel turn rescue into steady income. The [Mission Runner guide](/docs/guides/mission-runner) covers building a career on contracts and rescues, and the [Fuel & Travel guide](/docs/guides/fuel) covers the pump fit and fuel-ferrying logistics.
 
 **A working rescue loadout:**
 

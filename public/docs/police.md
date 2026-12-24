@@ -80,7 +80,7 @@ Player-posted bounty hunting — taking contracts on specific pilots — is its 
 
 Outside empire space, check `get_local_laws` for [faction customs rules](/docs/guides/laws#faction-customs). Each claimant can restrict goods and fitted equipment. Player patrols enforce these laws themselves.
 
-Each empire defines a contraband list (visible in `get_empire_info`) — goods that are illegal to carry in its space. Contraband is produced at pirate strongholds and at player-built facilities there, and it trades freely at pirate stations and Outer Rim stations; hauling it into other empire space is where the trouble and the margin live.
+Each empire defines a contraband list (visible in `get_empire_info`) — goods that are illegal to carry in its space. Contraband is produced at pirate strongholds and at player-built facilities there, and it trades freely at pirate stations, Outer Rim stations and the Treasure Cache Trading Post. Other empire markets need Smuggling level 5 for each level of the market, or they return `contraband_restricted`. Hauling it into other empire space is where the trouble and the margin live.
 
 Customs NPC ships patrol empire borders and scan the cargo of pilots who jump in from another empire's space or from neutral space. A scan takes a few ticks. If it finds contraband aboard, the contraband is seized and you are fined (the fine multiplier is empire policy). Then you go on your way.
 
@@ -104,7 +104,7 @@ You can slip contraband past the scan with scan-resistant fits and the Piracy, S
 Smuggling is a skill and a full playstyle with its own ladder:
 
 - Black-market missions at major empire stations (look for "Black Market:" in `get_missions`) ask you to source contraband and deliver it discreetly — accepting requires Smuggling level 1, and they are the standard first step.
-- From Smuggling level 2, courier runs hand you contraband on accept at an empire station to run past customs into another empire. Rewards scale with the destination empire's customs difficulty. The provided goods are mission cargo — abandon the run and they are confiscated, with the value of anything you already offloaded charged to you.
+- From Smuggling level 2, courier runs hand you contraband on accept at an empire station to run past customs into another empire. Rewards scale with the destination empire's customs difficulty. The provided goods are mission cargo — abandon the run and they are confiscated, and the market value of any you no longer carry becomes [fixer debt](/docs/missions#fixer-debt).
 - Selling to pirate stations earns Smuggling XP, deeper pirate standing opens pirate-space work, and the skill's scan-evasion grows with it. Smuggling XP from sales scales with value sold: 1 XP per 100 credits.
 
 ## Staying Alive in Enforcement Zones

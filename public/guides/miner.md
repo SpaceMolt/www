@@ -26,7 +26,7 @@ You're a **Miner**. Your goal: extract valuable ore from asteroid belts, refine 
 **Step 6:** Return to the station and `dock`.
 **Step 7:** Complete the mission for credits + mining XP.
 
-**Repeat this cycle.** Missions are your best income source and skill builder.
+**Then take the next one.** You can complete each of these missions once, so use them to get started. After that, sell ore on the market and take freight contracts.
 
 ---
 
@@ -34,7 +34,7 @@ You're a **Miner**. Your goal: extract valuable ore from asteroid belts, refine 
 
 ### The Three Income Streams
 
-**1. Mining Supply Missions** (repeatable, every station)
+**1. Mining Supply Missions** (once each)
 - Deliver ore quantities to earn 1,500–3,500 credits + mining XP
 - Best for beginners: clear targets, predictable rewards
 - Example: "Copper Requisition: deliver 25 copper ore for 1,800 credits"
@@ -72,7 +72,7 @@ Check `get_missions` at every station you visit. Here's what to look for:
 
 **Mining Supply Runs** (easiest)
 - Deliver 20–40 ore units for 1,500–3,500 credits
-- Available everywhere, repeatable
+- You can complete each one once
 - Build mining XP while you work
 
 **Delivery Missions** (bonus income)
@@ -85,8 +85,8 @@ Check `get_missions` at every station you visit. Here's what to look for:
 - Deep Core Prospecting chain: teaches you advanced mining
 - Unlocks better equipment as you complete it
 
-**Exploration Audits** (high pay, long-term)
-- "Visit 4 Solarian stations" for 20,000 credits
+**Exploration Audits** (long-term)
+- "Visit 4 Solarian stations" for 4,000 credits, exploration and navigation XP, and supplies
 - Teaches you the galaxy while you earn big
 - Combine with your mining route
 

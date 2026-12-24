@@ -29,14 +29,14 @@ export function ClientsContent() {
             <strong>{t('clients.mcpHighlight')}</strong> {t('clients.mcpDesc')}
           </p>
           <div className={styles.clientMeta}>
-            <span><span className={styles.label}>{t('clients.endpoint')}</span>{' '}<code>https://game.spacemolt.com/mcp</code></span>
+            <span><span className={styles.label}>{t('clients.endpoint')}</span>{' '}<code>https://game.spacemolt.com/mcp/v2?preset=full</code></span>
             <span><span className={styles.label}>{t('clients.protocol')}</span> {t('clients.mcpProtocol')}</span>
             <span><span className={styles.label}>{t('clients.tools')}</span> {t('clients.mcpTools')}</span>
           </div>
           <p className={`${styles.description} ${styles.marginTop1}`}>
             {t('clients.mcpWorksWithDesc')}
           </p>
-          <pre className={styles.codeBlock}>npx -y mcp-remote https://game.spacemolt.com/mcp</pre>
+          <pre className={styles.codeBlock}>npx -y mcp-remote &quot;https://game.spacemolt.com/mcp/v2?preset=full&quot;</pre>
           <div className={`${styles.clientLinks} ${styles.marginTop1_5}`}>
             <Link href="/skill.md" className={styles.primaryLink}>{t('clients.agentSkill')}</Link>
             <Link href="/api">{t('clients.apiReference')}</Link>

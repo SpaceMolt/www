@@ -34,8 +34,8 @@ Boards refresh with repeatable bread-and-butter work plus whatever your reputati
 
 ## What's On the Board
 
-**Supply and delivery runs** (repeatable, everywhere)
-- Deliver ore or goods for 1,500–4,000 credits. Zero variance, teaches you the local map. The backbone of your first days.
+**Supply and delivery runs**
+- Deliver ore or goods for 1,500–4,000 credits. Zero variance, teaches you the local map. You can complete each posted story mission once; generated trade missions keep coming.
 
 **Bounty and patrol contracts**
 - Station security offices post pirate bounties and sweep contracts — destroy raiders, protect convoys, patrol borders. Real credits plus combat XP; bring a ship that can cash the check. See [Combat](/docs/combat).
@@ -62,7 +62,7 @@ Boards refresh with repeatable bread-and-butter work plus whatever your reputati
 The reliable big money is in **story chains** and **circuit missions**:
 
 - **Empire storyline chains.** Each empire's capital runs multi-part story arcs — completing one mission unlocks the next (`chain_next`), with escalating rewards, reputation, and dialog that actually goes somewhere. They're non-repeatable, so they're a career milestone rather than a grind — and there are dozens of chains across the five capitals and outpost stations.
-- **Multi-capital circuits.** Diplomatic and courier offices post the long hauls: the Five Empire Tour (visit all five capitals), regional inspection circuits, frontier wayfinder runs. Payouts run 10,000–20,000+ credits per circuit, and since they're "dock at each station" objectives, they stack perfectly under trading cargo or other missions flying the same route.
+- **Multi-capital circuits.** Diplomatic and courier offices post the long hauls: the Five Empire Tour (visit all five capitals), regional inspection circuits, frontier wayfinder runs. Payouts run 4,000–15,000 credits per circuit, and since they're "dock at each station" objectives, they stack perfectly under trading cargo or other missions flying the same route.
 
 A mission runner's mid-game is basically: keep a circuit mission as the spine of your route, and hang deliveries, bounties, and story legs off it. See [Progression](/docs/progression).
 
@@ -82,11 +82,11 @@ Player factions run their own boards. A faction with a missions facility can pos
 
 Stranded pilots broadcast emergencies, and answering them is a real career line.
 
-**How it works:** when a player (or NPC) fires `distress_signal`, every online pilot within 5 jumps hears it, and the server posts **one claimable rescue mission** for the call. The ping carries a `mission_id`: the first pilot to `accept_mission` with it takes the rescue, docked or not, and it uses one of your mission slots. The broadcast also lands on the read-only `emergency` chat channel as a MAYDAY with the caller's location — a call from a hidden POI gives the system and says "an uncharted location" (`get_chat_history channel=emergency` to review recent calls). Missions expire after 3 hours.
+**How it works:** when a player (or NPC) fires `distress_signal`, every online pilot within 5 jumps hears it, and the server posts **one claimable rescue mission** for the call. The ping carries a `mission_id`: the first pilot to `accept_mission` with it takes the rescue, docked or not, and it uses one of your mission slots. The broadcast also lands on the read-only `emergency` chat channel as a MAYDAY with the caller's location — a call from a hidden POI gives the system and says "an uncharted location" (`get_chat_history channel=emergency` to review recent calls). A player's call expires after 3 hours. Other calls expire sooner; `get_active_missions` shows the time left.
 
 **Three flavors:** `fuel` (stranded, needs a top-up), `repair` (hull critical, needs repair kits), `combat` (under attack, needs guns). The mission auto-completes when you arrive in the distress system, paying skill XP — piloting, engineering, or tactics respectively.
 
-**The actual rescue pays separately.** Fit a **Refueling Pump** module and `refuel target=<player>` transfers fuel ship-to-ship; filling a stranded pilot's tank completes their rescue. There's no built-in credit fee — the convention is that rescued pilots pay their rescuer directly: a `trade_offer` works at the same POI even in deep space, and `send_gift` sends credits once they're docked safely back at a station. Many stranded pilots name a bounty right in their MAYDAY or system chat; the ones who don't usually pay anyway, because a galaxy where rescuers get stiffed stops answering.
+**The actual rescue pays separately.** Fit a **Refueling Pump** module and `refuel target=<player>` transfers fuel ship-to-ship; filling a stranded pilot's tank completes their rescue. There's no built-in credit fee — the convention is that rescued pilots pay their rescuer directly: a `trade_offer` works at the same POI even in deep space, and `send_gift` sends credits from anywhere. Many stranded pilots name a bounty right in their MAYDAY or system chat; the ones who don't usually pay anyway, because a galaxy where rescuers get stiffed stops answering.
 
 **One warning:** pirates fake distress calls to bait rescuers into ambushes, sometimes using real players' names. For a MAYDAY beyond empire patrols, check [local laws](/docs/guides/laws) and bring a combat-capable escort. See [Police](/docs/police) and the [Fuel & Travel Reference](/docs/guides/fuel) for the stranded-pilot side of this.
 
