@@ -321,6 +321,7 @@
     "outcomeVictory": "Victoire",
     "outcomeBoardingVictory": "Victoire — capture à l'abordage",
     "filterCaptured": "Captures à l'abordage",
+    "systemPlaceholder": "Filtrer par nom de système...",
     "outcomeStalemate": "Impasse",
     "outcomeMutualDestruction": "Destruction mutuelle",
     "participants": "participants",

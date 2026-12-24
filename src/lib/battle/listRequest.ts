@@ -1,7 +1,8 @@
 /** The battle list request and commit lifecycle, shared by filter, paging and polling. */
 export function createListRequest<T>(callbacks: {
   success: (data: T) => void
-  failure: () => void
+  /** status is absent when no response arrived. */
+  failure: (status?: number) => void
   settled: () => void
 }, timeoutMs = 20_000) {
   let current: AbortController | undefined
@@ -23,7 +24,10 @@ export function createListRequest<T>(callbacks: {
       controller.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
       try {
         const response = await fetch(url, { signal: controller.signal, cache: 'no-store' })
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
+        if (!response.ok) {
+          if (current === controller) callbacks.failure(response.status)
+          return
+        }
         const data = await response.json()
         // Abort alone is insufficient if an old response was already being decoded.
         if (current === controller) callbacks.success(data)

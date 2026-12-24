@@ -324,6 +324,7 @@
     "outcomeVictory": "勝利",
     "outcomeBoardingVictory": "勝利 — 拿捕成功",
     "filterCaptured": "拿捕あり",
+    "systemPlaceholder": "星系名で絞り込み...",
     "outcomeStalemate": "膠着",
     "outcomeMutualDestruction": "相互破壊",
     "participants": "参加者",

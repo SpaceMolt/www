@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Anchor, Search, Skull, Trophy, Warehouse, Zap } from 'lucide-react'
+import { Anchor, Orbit, Search, Skull, Trophy, Warehouse, Zap } from 'lucide-react'
 import styles from './page.module.css'
 import { useTranslation } from '@/i18n'
 import { useVisiblePoll } from '@/lib/useVisiblePoll'
@@ -69,17 +69,23 @@ function Battles() {
   const category = CATEGORY_FILTERS.find(c => c.key === params.get('category'))?.key ?? 'all'
   const captured = params.get('captured') === 'true'
   const submittedSearch = params.get('search') ?? ''
-  const setParam = (key: string, value: string) => {
+  const submittedSystem = params.get('system') ?? ''
+  const setParams = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value)
+      else next.delete(key)
+    }
     router.push(next.size ? `${pathname}?${next}` : pathname, { scroll: false })
   }
   const [battles, setBattles] = useState<BattleSummary[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
   const [search, setSearch] = useState(submittedSearch)
   useEffect(() => setSearch(submittedSearch), [submittedSearch])
+  const [system, setSystem] = useState(submittedSystem)
+  useEffect(() => setSystem(submittedSystem), [submittedSystem])
+  const [systemNames, setSystemNames] = useState<string[]>([])
   const [limit, setLimit] = useState(PAGE_SIZE)
   const [total, setTotal] = useState(0)
   const [hasMore, setHasMore] = useState(false)
@@ -89,9 +95,10 @@ function Battles() {
       setBattles(data.battles || [])
       setTotal(data.total ?? 0)
       setHasMore(Boolean(data.has_more))
-      setError(false)
+      setError('')
     },
-    failure: () => setError(true),
+    // The system name is the only free text the server can reject.
+    failure: status => setError(status === 400 ? 'battles.unknownSystem' : 'battles.error'),
     settled: () => {
       setLoading(false)
       setLoadingMore(false)
@@ -104,19 +111,28 @@ function Battles() {
 
   const fetchBattles = useCallback(
     (fetchLimit: number, background = false) => {
-      const params = battleListParams(filter, category, submittedSearch, fetchLimit, captured)
+      const params = battleListParams(filter, category, submittedSearch, fetchLimit, captured, submittedSystem)
       return request.run(`${API_BASE}/api/battles?${params}`, background)
     },
-    [filter, category, submittedSearch, captured, request],
+    [filter, category, submittedSearch, captured, submittedSystem, request],
   )
 
-  // A changed filter, category, or search term is a fresh first page — reset
+  // Name suggestions are a convenience: without them the input still works.
+  const loadSystemNames = () => {
+    if (systemNames.length > 0) return
+    fetch(`${API_BASE}/api/map`)
+      .then(res => res.json())
+      .then((map: { systems: { name: string }[] }) => setSystemNames(map.systems.map(s => s.name).sort()))
+      .catch(() => {})
+  }
+
+  // A changed filter, category, search term, or system is a fresh first page — reset
   // the growing "load more" window back to PAGE_SIZE.
   useEffect(() => {
     setLimit(PAGE_SIZE)
     setLoading(true)
     setLoadingMore(false)
-    setError(false)
+    setError('')
     setBattles([])
     setTotal(0)
     setHasMore(false)
@@ -168,7 +184,7 @@ function Battles() {
               key={status}
               aria-pressed={filter === status}
               className={`${styles.filterBtn} ${filter === status ? styles.filterBtnActive : ''}`}
-              onClick={() => setParam('status', status === 'all' ? '' : status)}
+              onClick={() => setParams({ status: status === 'all' ? '' : status })}
             >
               {status === 'all'
                 ? t('battles.filterAll')
@@ -187,7 +203,7 @@ function Battles() {
               key={c.key}
               aria-pressed={category === c.key}
               className={`${styles.filterBtn} ${styles.categoryBtn} ${category === c.key ? styles.filterBtnActive : ''}`}
-              onClick={() => setParam('category', c.key === 'all' ? '' : c.key)}
+              onClick={() => setParams({ category: c.key === 'all' ? '' : c.key })}
             >
               {c.key !== 'all' && (
                 <span className={styles.filterGlyph}>
@@ -200,7 +216,7 @@ function Battles() {
           <button
             className={`${styles.filterBtn} ${styles.categoryBtn} ${captured ? styles.filterBtnActive : ''}`}
             aria-pressed={captured}
-            onClick={() => setParam('captured', captured ? '' : 'true')}
+            onClick={() => setParams({ captured: captured ? '' : 'true' })}
           >
             <span className={styles.filterGlyph}>
               <Anchor size={13} aria-hidden />
@@ -210,7 +226,7 @@ function Battles() {
         </div>
         <form className={styles.searchRow} onSubmit={event => {
           event.preventDefault()
-          setParam('search', search.trim())
+          setParams({ search: search.trim(), system: system.trim() })
         }}>
           <div className={styles.searchInputWrap}>
             <Search size={14} className={styles.searchIcon} aria-hidden />
@@ -223,6 +239,22 @@ function Battles() {
               onChange={e => setSearch(e.target.value)}
             />
           </div>
+          <div className={styles.searchInputWrap}>
+            <Orbit size={14} className={styles.searchIcon} aria-hidden />
+            <input
+              type="search"
+              className={styles.searchInput}
+              placeholder={t('battles.systemPlaceholder')}
+              aria-label={t('battles.systemPlaceholder')}
+              list="battle-systems"
+              value={system}
+              onFocus={loadSystemNames}
+              onChange={e => setSystem(e.target.value)}
+            />
+            <datalist id="battle-systems">
+              {systemNames.map(name => <option key={name} value={name} />)}
+            </datalist>
+          </div>
           <button type="submit" className={styles.filterBtn}>{t('forum.search')}</button>
         </form>
       </div>
@@ -231,7 +263,7 @@ function Battles() {
 
       {loading && <div className={styles.loading}>{t('battles.loading')}</div>}
 
-      {error && <div className={styles.error}>{t('battles.error')}</div>}
+      {error && <div className={styles.error}>{t(error)}</div>}
 
       {!loading && !error && visible.length === 0 && (
         <div className={styles.empty}>

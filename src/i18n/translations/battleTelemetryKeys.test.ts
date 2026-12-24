@@ -28,6 +28,7 @@ describe('battle telemetry translations', () => {
       'battles.capturedIntactCount',
       'battles.outcomeBoardingVictory',
       'battles.filterCaptured',
+      'battles.systemPlaceholder',
       'battles.selfDestructed',
       'battles.identityPirateBoss',
       'battles.identityNpcBoss',

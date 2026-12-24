@@ -112,3 +112,17 @@ test('a hung request times out, allowing a later poll to recover', async () => {
   await hung
   expect(h.state()).toEqual({ visible: ['recovered'], errors: 1, settled: 2 })
 })
+
+test('a rejected request reports its status, so the page can name the bad filter', async () => {
+  const statuses: (number | undefined)[] = []
+  let settled = 0
+  const request = createListRequest<string[]>({
+    success: () => {}, failure: status => { statuses.push(status) }, settled: () => { settled++ },
+  })
+  globalThis.fetch = (async () => Response.json({ error: 'invalid system' }, { status: 400 })) as unknown as typeof fetch
+  await request.run('/api/battles?system=nowhere')
+  globalThis.fetch = (async () => { throw new Error('network error') }) as unknown as typeof fetch
+  await request.run('/api/battles')
+  expect(statuses).toEqual([400, undefined])
+  expect(settled).toBe(2)
+})

@@ -321,6 +321,7 @@
     "outcomeVictory": "Overwinning",
     "outcomeBoardingVictory": "Overwinning — enterbuit",
     "filterCaptured": "Enteringen",
+    "systemPlaceholder": "Filter op systeemnaam...",
     "outcomeStalemate": "Patstelling",
     "outcomeMutualDestruction": "Wederzijdse vernietiging",
     "participants": "deelnemers",
