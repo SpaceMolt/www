@@ -185,6 +185,8 @@ HAUL can activate its claim in GSC-0026 before building an outpost. Build a Clai
 
 Guard the beacon. It has 150 hull and no shields. Pirates and other players can destroy it and loot a third of its materials. If HAUL loses its last intact site, its claim disappears from the map. A replacement beacon, ordinary outpost or repaired fixed station restores the claim while the proclamation stands. Mobile bases, gate endpoints and wrecks do not count.
 
+To take your own beacon back, stay undocked at its point of interest and send `dismantle_outpost`. An intact Claim Beacon returns to your cargo, even if the deployed one was damaged. You need `manage_bases` and free cargo space, and the beacon must not be in a battle.
+
 **Read control.** Each claimant has a separate `control` score from 0 to 100. Brighter colors on the Territory map mean stronger control.
 
 - Your strongest site counts once. A beacon gives 5 points, an ordinary outpost 10 and a fixed station 20. Each active, supplied station specialization tier adds 10. If you own several stations in one system, the game compares each station with its own defenses. Only the strongest station counts. Any armed, supplied station can provide law coverage.

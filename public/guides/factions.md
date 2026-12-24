@@ -399,7 +399,7 @@ The server rechecks ownership, leadership, balances, location, and facility limi
 
 ### Removing a station or outpost
 
-`dismantle_outpost`, docked with `manage_bases`, removes an outpost or a station your faction founded. You get the Outpost Kit or Station Core back, but not the founding fee. Visitors' goods and a personnel reserve do not block a station's removal; everything else must be cleared first. See [Removing a Station](/docs/stations#removing-a-station).
+`dismantle_outpost`, docked with `manage_bases`, removes an outpost or a station your faction founded. You get the Outpost Kit or Station Core back, but not the founding fee. Visitors' goods and a personnel reserve do not block a station's removal; everything else must be cleared first. Undocked at your faction's claim beacon, the same command takes the beacon back instead. See [Removing a Station](/docs/stations#removing-a-station).
 
 ### Administering one
 

@@ -184,8 +184,8 @@ Your best defense is invisibility.
 
 **Cloaking:**
 - `cloak` to become invisible (costs 1 fuel/tick passively)
-- While cloaked you don't appear in passive views (`get_nearby`, arrival lists, scanner counts), and nobody can open fire on you
-- An active `scan` whose power beats your stealth can still resolve you — a cloak hides you from passive sensors, not from a strong focused scan
+- While cloaked you don't appear in passive views (`get_nearby`, arrival lists, scanner counts), and nobody can open fire on you unless a scan reveals your name
+- An active `scan` whose power beats your stealth can still resolve you — a cloak hides you from passive sensors, not from a strong focused scan. The scanner can then attack you for 2 ticks. Leave the POI, or turn your cloak off and on again, to end that early
 - You can't cloak during a battle, and joining one with `battle engage` drops your cloak
 - Perfect for traveling through dangerous space undetected
 - Especially useful in low-security systems with pirates

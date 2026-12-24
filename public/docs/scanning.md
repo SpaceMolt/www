@@ -41,6 +41,7 @@ For continuous coverage, `subscribe_observation` with `active_scan: true` runs a
 `cloak` toggles your cloaking device. It requires a cloaking device module or a ship with an integrated cloak. If you engage the cloak while docked, you undock first. Turning the cloak off while docked keeps you docked. While cloaked you never appear in passive views — `get_nearby`, the location section of responses, observation feeds, travel arrival lists, and scanner ship counts — however strong the viewer's scanner. Only an active scan (`scan`, an area sweep, a remote POI scan, an active observation sweep, or a faction sensor) whose power beats your cloak can resolve you.
 
 - **No cloaking in battle.** A battle cannot hold a cloaked ship: `cloak` returns `in_battle` during a battle, and `attack` or `battle(action="engage")` drops your cloak.
+- **Identified means attackable.** If a scan reveals your name, the ship that scanned can `attack` you for 2 ticks. A `faction_scan_poi` reveal gives this to every member of that faction at your POI. The attack drops your cloak and starts the battle. To end the identification early, leave the POI or turn your cloak off and on again. Police, war and safe passage rules still apply.
 - **Cloaked scanners stay anonymous.** A target you scan while cloaked gets a scan notice that does not name you.
 
 - **Your cloak strength** = cloak modules + any scan-resistant hull bonus, scaled by your Stealth skill (1% per level) and any active cloak buff.
