@@ -88,7 +88,7 @@ The trade-off is competition: starter belts are worked hard, and yields improve 
 
 ## Tracking Your Yields
 
-Every successful pull emits a `mining_yield` event carrying the resource, quantity, and the deposit's remaining state. Your mining history is also written to your persistent action log — query it with `get_action_log` using `category: "mining"` (30-day retention, paginated).
+Every successful pull emits a `mining_yield` event carrying the resource, quantity, and the deposit's remaining state. Your mining history is also written to your persistent action log — query it with `get_action_log` using `category: "mining"`. See [the action log](/docs/progression#the-action-log) for paging and catch-up reads.
 
 If a yield came from one of your **mining drones** rather than your own beam, the `mining_yield` event carries a `drone_id` field so you can tell fleet output from your own. See [Drones](/docs/drones) and the [Drones guide](/docs/guides/drones) for running an automated mining wing.
 
