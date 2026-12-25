@@ -27,8 +27,8 @@ test('a service built after the station directory loaded counts', () => {
   const Services = () => createElement('p', null, useStationServices().join())
   const base = { base: { id: 'my_station' }, services: ['market', 'salvage_yard'] }
   try {
-    spyOn(bindings, 'useLocationState').mockReturnValue({ docked_at: 'my_station' } as never)
-    spyOn(bindings, 'useStations').mockReturnValue({ data: [{ base_id: 'my_station', services: ['market'] }], error: null } as never)
+    spyOn(bindings, 'useLocationState').mockReturnValue({ docked_at: 'my_station' })
+    spyOn(bindings, 'useStations').mockReturnValue({ data: [{ base_id: 'my_station', services: ['market'] }], error: null })
     const query = spyOn(bindings, 'useCommandQuery').mockImplementation(((_run: unknown, _deps: unknown, options?: { enabled?: boolean }) => (
       { data: options?.enabled === false ? undefined : base }
     )) as never)
