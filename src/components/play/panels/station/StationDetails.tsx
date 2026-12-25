@@ -48,8 +48,11 @@ export function StationPirateRecovery({ pirate }: { pirate: NonNullable<GetBaseR
   )
 }
 
-/** Prices, access rules, contraband and visitor appeal for the docked base. */
-export function StationTerms({ data }: { data: GetBaseResponse }) {
+// The installed SDK predates degraded_services.
+type Terms = GetBaseResponse & { degraded_services?: Record<string, string> }
+
+/** Prices, access rules, services short of upkeep, contraband and visitor appeal for the docked base. */
+export function StationTerms({ data }: { data: Terms }) {
   const { base, services } = data
   return (
     <>
@@ -75,6 +78,10 @@ export function StationTerms({ data }: { data: GetBaseResponse }) {
       <ItemChips
         title="Services"
         items={services.map((s) => ({ id: s, name: titleCase(s), value: base.service_access?.[s] ? titleCase(base.service_access[s]) : '' }))}
+      />
+      <Notes
+        warn
+        notes={Object.entries(data.degraded_services ?? {}).map(([s, text]) => `${titleCase(s)}${services.includes(s) ? '' : ' (offline)'}: short of upkeep. ${text}`)}
       />
       <ItemChips title="Contraband here" items={base.contraband_items?.map((id) => ({ id, name: formatItemId(id), value: '' }))} />
     </>

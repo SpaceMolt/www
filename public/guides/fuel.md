@@ -104,7 +104,7 @@ Burning a cell with `refuel` puts its fuel in your ship and uses up the containe
 
 ## Refueling at Stations
 
-Check `services` for `refuel` in `get_poi` at the station or `get_base` while docked. A station with tank capacity can show a price even when its Refueling Dock is offline.
+Check `services` for `refuel` in `get_poi` at the station or `get_base` while docked. A station with tank capacity can show a price even when its Refueling Dock is offline. If a player station's dock is short of upkeep, `get_base` lists `refuel` in `degraded_services` but not in `services`.
 
 While docked, run `refuel` without a target or item. It draws free fuel from your faction first, then from allied bunkers covered by a treaty. It buys the rest from the station up to your tank space, available credits and station supply. Station refueling ignores `quantity`.
 
