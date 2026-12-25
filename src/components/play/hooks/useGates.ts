@@ -11,21 +11,20 @@ import { getItem, type RawCatalogItem } from '@/data/catalog'
 
 /**
  * Services of the docked station (shipyard, market, storage, crafting, missions, refuel, repair, salvage_yard...).
- * Read from the station directory; if it failed to load or lacks this station (founded after page load),
- * read the docked base instead. Empty when undocked or not loaded yet.
+ * Read from the docked base, because the station directory loads once per page and misses a service built since.
+ * The directory answers until that read returns. Empty when undocked or not loaded yet.
  */
 export function useStationServices(): string[] {
   const dockedAt = useLocationState()?.docked_at
   const directory = useStations()
-  const listed = dockedAt ? directory.data?.find((s) => s.base_id === dockedAt)?.services : undefined
-  const missing = Boolean(dockedAt) && !listed && Boolean(directory.data || directory.error)
   const { data } = useCommandQuery(
     async (account) => (await account.commands.spacemolt.get_base()).structuredContent,
     [dockedAt],
-    { enabled: missing },
+    { enabled: Boolean(dockedAt) },
   )
-  const live = missing && data?.base?.id === dockedAt ? data?.services : undefined
-  return useMemo(() => listed ?? live ?? [], [listed, live])
+  const live = dockedAt && data?.base?.id === dockedAt ? data.services : undefined
+  const listed = dockedAt ? directory.data?.find((s) => s.base_id === dockedAt)?.services : undefined
+  return useMemo(() => live ?? listed ?? [], [live, listed])
 }
 
 /** Catalog entries for every fitted module, for loadout checks such as cloak_strength or survey_power. */
