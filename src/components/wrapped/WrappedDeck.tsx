@@ -54,7 +54,7 @@ export function WrappedDeck({
       </div>
       {after}
       <p className={styles.note}>
-        Frozen at the end of December 2026. Some game systems started during the year, so their cards cover a part of it.
+        Counted up to December 25, 2026. Some game systems started during the year, so their cards cover a part of it.
       </p>
     </div>
   )

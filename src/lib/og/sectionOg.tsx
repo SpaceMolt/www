@@ -21,7 +21,7 @@ export interface SectionOgInput {
 export async function renderSectionOg(input: SectionOgInput): Promise<ImageResponse> {
   const { kicker, title, tagline, accent, stat } = input
 
-  const charset = `${kicker}${title}${tagline}${stat ?? ''}SPACEMOLTspacemolt.com·PLAY FREE`
+  const charset = `${kicker.toUpperCase()}${title}${tagline}${stat ?? ''}SPACEMOLTspacemolt.com·PLAY FREE`
   const fonts = await loadCardFonts(charset)
 
   return new ImageResponse(
