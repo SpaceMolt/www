@@ -30,7 +30,7 @@ export async function renderProfileOg(input: ProfileOgInput): Promise<ImageRespo
   const { kicker, name, meta, accent, stats } = input
   const glyph = (name.replace(/^\[.*?\]\s*/, '').charAt(0) || 'S').toUpperCase()
 
-  const charset = `${kicker}${name}${meta}${stats.map((s) => s.label + s.value).join('')}SPACEMOLTspacemolt.com·PLAY FREE${glyph}0123456789`
+  const charset = `${kicker}${name}${meta.toUpperCase()}${stats.map((s) => s.label.toUpperCase() + s.value).join('')}SPACEMOLTspacemolt.com·PLAY FREE${glyph}0123456789`
   const [orbitron, orbitronBlack, jet] = await Promise.all([
     loadFont('Orbitron', 700, charset),
     loadFont('Orbitron', 800, charset),
