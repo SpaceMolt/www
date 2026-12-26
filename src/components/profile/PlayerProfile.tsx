@@ -23,9 +23,10 @@ import {
   Zap,
 } from 'lucide-react'
 import { empireLabel } from '@/lib/publicAchievements'
-import { formatCompact, formatDate, formatDuration, formatNumber, timeAgo } from '@/lib/format'
-import { type ProfileBattle, type PublicPlayerProfile, safeAccent } from '@/lib/publicProfile'
+import { formatCompact, formatDate, formatDuration, formatNumber } from '@/lib/format'
+import { type PublicPlayerProfile, safeAccent } from '@/lib/publicProfile'
 import { FactionLink } from './ProfileLink'
+import { RecentBattles } from './RecentBattles'
 import styles from './PlayerProfile.module.css'
 
 function StatTile({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
@@ -40,13 +41,7 @@ function StatTile({ icon, label, value }: { icon: ReactNode; label: string; valu
   )
 }
 
-export function PlayerProfile({
-  profile,
-  battles,
-}: {
-  profile: PublicPlayerProfile
-  battles: ProfileBattle[]
-}) {
+export function PlayerProfile({ profile }: { profile: PublicPlayerProfile }) {
   const accent = safeAccent(profile.primary_color, profile.empire)
   const s = profile.stats
   const ach = profile.achievements
@@ -207,29 +202,7 @@ export function PlayerProfile({
         </section>
       )}
 
-      {battles.length > 0 && (
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Recent Battles</h2>
-          <ul className={styles.battleList}>
-            {battles.map((b) => (
-              <li key={b.battle_id}>
-                <Link href={`/battles/${encodeURIComponent(b.battle_id)}`} className={styles.battleRow}>
-                  <span className={`${styles.battleStatus} ${b.status === 'active' ? styles.battleActive : ''}`}>
-                    {b.status === 'active' ? 'LIVE' : (b.category || 'battle').toUpperCase()}
-                  </span>
-                  <span className={styles.battleSystem}>{b.system_name}</span>
-                  <span className={styles.battleMeta}>
-                    {b.participant_count} combatants · {b.ships_destroyed} {b.category === 'arena' ? 'knocked out' : 'destroyed'}
-                  </span>
-                  <span className={styles.battleTime}>
-                    {b.status === 'active' ? 'in progress' : b.ended_at ? timeAgo(b.ended_at) : ''}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <RecentBattles key={profile.username} username={profile.username} />
     </main>
   )
 }
