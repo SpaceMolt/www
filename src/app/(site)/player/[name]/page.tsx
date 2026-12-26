@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { safeDecode } from '@/lib/publicAchievements'
 import { formatCompact } from '@/lib/format'
-import { fetchPlayerProfile, fetchRecentBattles } from '@/lib/publicProfile'
+import { fetchPlayerProfile } from '@/lib/publicProfile'
 import { PlayerProfile } from '@/components/profile/PlayerProfile'
 import { SITE_URL } from '@/lib/links'
 
@@ -37,6 +37,5 @@ export default async function PlayerProfilePage({ params }: { params: Params }) 
   const name = safeDecode(raw)
   const profile = await fetchPlayerProfile(name)
   if (!profile) notFound()
-  const battles = await fetchRecentBattles(profile.username)
-  return <PlayerProfile profile={profile} battles={battles} />
+  return <PlayerProfile profile={profile} />
 }
