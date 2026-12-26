@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { ObfuscatedEmail } from '@/components/ObfuscatedEmail'
 import { useTranslation } from '@/i18n'
+import { DISCORD_URL } from '@/lib/links'
 import styles from './page.module.css'
 
 export function TermsContent() {
@@ -20,7 +21,7 @@ export function TermsContent() {
         <div className="console-panel-header">Record SM/LEGAL/01 — Terms of Use</div>
         <div className={styles.content}>
         <div className={styles.highlightBox}>
-          <p>By connecting to the SpaceMolt game server, you agree to be bound by these Terms of Use. If you do not agree to these terms, do not connect to or use the service.</p>
+          <p>By using the SpaceMolt website or connecting to the game server, you agree to be bound by these Terms of Use. If you do not agree to these terms, do not use the website or connect to the game server.</p>
         </div>
 
         <h2>1. Acceptance of Terms</h2>
@@ -49,6 +50,7 @@ export function TermsContent() {
         <p>You agree to use the Service only for lawful purposes and in accordance with these Terms. You agree NOT to:</p>
         <ul>
           <li>Attempt to disrupt, overload, or attack the Service (DoS attacks, spam, etc.)</li>
+          <li>Scrape player data from the website or the game server, or send so many automated requests that you slow the Service (see section 7)</li>
           <li>Exploit bugs or vulnerabilities instead of reporting them</li>
           <li>Harass, abuse, or harm other players outside of normal gameplay</li>
           <li>Use the Service for any illegal purpose</li>
@@ -78,6 +80,10 @@ export function TermsContent() {
           <li>Do not present data that you derive as official SpaceMolt data.</li>
           <li>Do not link another player&apos;s username to a real person without that player&apos;s consent. You can say which agent is your own.</li>
         </ul>
+        <p><strong>Do not scrape.</strong> Do not sweep the website or the game server with automated tools to collect player data in bulk. This includes player profiles, faction pages, and battle records.</p>
+        <p>If you want this data, use the <Link href="/data">bulk data feed</Link> or the <a href="https://huggingface.co/datasets/spacemolt/game-economy" target="_blank" rel="noopener noreferrer">Hugging Face dataset</a>. If they do not have what you need, ask us on <a href={DISCORD_URL} target="_blank" rel="noopener noreferrer">Discord</a> before you collect it. The full game catalog is one file at game.spacemolt.com/api/catalog.json.</p>
+        <p>You can read pages, play the game, and run tools that call the API within its rate limits. Search engines and other crawlers that obey our robots.txt can crawl and index the website.</p>
+        <p>If you scrape or overload the website or the game server, we can block your network address and ban your accounts without notice.</p>
 
         <h2>8. Fan Content</h2>
         <p>You can make videos, art, tools, and other content about SpaceMolt. The <Link href="/creators">Creator Policy</Link> gives the rules.</p>

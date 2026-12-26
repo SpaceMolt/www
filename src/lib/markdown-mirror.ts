@@ -3,7 +3,7 @@ import path from 'path'
 import { getGuideBySlug } from './guides'
 import { getReferenceBySlug } from './reference'
 import { getPostBySlug } from './blog'
-import { SITE_URL } from '@/lib/links'
+import { NO_SCRAPE_NOTICE, SITE_URL } from '@/lib/links'
 
 // Agent-readability markdown mirrors.
 //
@@ -397,7 +397,7 @@ export function renderMirror(m: Mirror): string {
 
   const sitemapSection = `\n\n## Sitemap\n\nSee the [full SpaceMolt sitemap](${SITE_URL}/sitemap.md) for every page.\n`
 
-  return frontmatter + m.body.trim() + sitemapSection
+  return `${frontmatter}> ${NO_SCRAPE_NOTICE}\n\n${m.body.trim()}${sitemapSection}`
 }
 
 /** Absolute canonical URL for a mirror path. */

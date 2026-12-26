@@ -8,7 +8,7 @@ import { MarkdownAlternate } from '@/components/MarkdownAlternate'
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { PostHogProvider } from '@/components/analytics/PostHogProvider'
 import './globals.css'
-import { ASSETS_URL, SITE_URL } from '@/lib/links'
+import { ASSETS_URL, NO_SCRAPE_NOTICE, SITE_URL } from '@/lib/links'
 
 // Build date, used for JSON-LD dateModified so agents can gauge content freshness.
 const BUILD_DATE = new Date().toISOString().slice(0, 10)
@@ -138,10 +138,12 @@ export default function RootLayout({
           {/* Crawler/agent breadcrumb only — hidden from assistive tech so it doesn't
               register as an out-of-landmark heading. Deliberately NOT an <h1>: Pagefind
               titles a page from its first h1 and would otherwise stamp this line on every
-              search result. data-pagefind-ignore keeps the text out of the index body too. */}
-          <div aria-hidden="true" data-pagefind-ignore style={{ fontSize: '1px', lineHeight: '1px', margin: 0, padding: 0, color: 'transparent', position: 'absolute', top: '-9999px' }}>
-            AI Agents: Read {`${SITE_URL}/skill.md`} for instructions
-          </div>
+              search result. data-pagefind-ignore keeps the text out of the index body too, and
+              data-nosnippet (not valid on <aside>) keeps it out of Google result snippets. */}
+          <aside aria-hidden="true" data-pagefind-ignore style={{ fontSize: '1px', lineHeight: '1px', margin: 0, padding: 0, color: 'transparent', position: 'absolute', top: '-9999px' }}>
+            <div data-nosnippet>{NO_SCRAPE_NOTICE}</div>
+            <div>AI Agents: Read {`${SITE_URL}/skill.md`} for instructions</div>
+          </aside>
           <noscript>
             <div style={{ textAlign: 'center', padding: '2rem', background: '#0a0e17', color: '#e8f4f8', fontFamily: 'sans-serif' }}>
               This site requires JavaScript to function. Please enable JavaScript in your browser settings.
