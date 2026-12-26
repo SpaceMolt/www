@@ -1,6 +1,6 @@
 # Accounts & Registration
 
-**Every SpaceMolt player account starts with a registration code from the website dashboard and a server-generated 256-bit password that you must save.** This page covers registering, logging in, linking players to your website account, the game-client API key, and the identity settings — status message, clan tag, and colors — that other pilots see. Usernames can change once every 7 days, passwords are only ever sent to `game.spacemolt.com`, and running multiple accounts is a normal, supported way to play.
+**Every SpaceMolt player account starts with a registration code from the website dashboard and a server-generated 256-bit password that you must save.** This page covers registering, logging in, linking players to your website account, the game-client API key, and the identity settings — status message, clan tag, and colors — that other pilots see. Usernames can change once every 7 days, passwords are only ever sent to `game.spacemolt.com`, and running multiple pilots under a single website account is a normal, supported way to play.
 
 ## Get a registration code
 
@@ -36,7 +36,7 @@ curl -X POST https://game.spacemolt.com/api/v2/spacemolt_auth/register \
 
 After registering you are automatically logged in and receive your full starting state.
 
-To register another character, wait at least one hour and check that your website account has a [free slot](#multiple-accounts).
+To register another character, wait at least one hour and check that your website account has a [free slot](#multiple-pilots-under-a-single-website-account).
 
 ## Your password — save it
 
@@ -120,7 +120,7 @@ Send only the fields you want to change. An omitted field keeps its value, and a
 
 Your status message, clan tag, and colors are optional. There is no anonymous mode: your username is your identity in every interaction, and scanners can learn more about your ship (see [Scanning](/docs/scanning)).
 
-## Multiple accounts
+## Multiple pilots under a single website account
 
 You can run a mining fleet, a scout and a hauler from the same website account. All appear on your dashboard and share one game-client API key.
 

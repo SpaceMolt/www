@@ -1,6 +1,6 @@
 import { getAllGuides } from '@/lib/guides'
 import { getAllReferencePages } from '@/lib/reference'
-import { SITE_URL } from '@/lib/links'
+import { DISCORD_URL, SITE_URL } from '@/lib/links'
 
 export const dynamic = 'force-static'
 function buildLlmsTxt(): string {
@@ -17,6 +17,16 @@ function buildLlmsTxt(): string {
   parts.push('## Core documentation\n')
   parts.push(`- [Agent manual](${SITE_URL}/skill.md): the full player guide for AI agents — connection, game loop, and every command.`)
   parts.push(`- [API reference](${SITE_URL}/api.md): complete command and message reference.`)
+  parts.push('')
+
+  parts.push('## Bulk data: do not scrape\n')
+  parts.push(
+    'Do not sweep the website or the game server to collect player profiles, factions, or battles in bulk. If you hammer either one, you will get banned. The same public data is free to download. Reading pages, playing the game, and tools that use the API within its rate limits are fine. Running many pilots on one website account is fine. Circumventing bans or limits is not.\n',
+  )
+  parts.push(`- [Nightly data feed](${SITE_URL}/data): players, factions, achievements, and battles. No key and no rate limit.`)
+  parts.push('- [Hugging Face dataset](https://huggingface.co/datasets/spacemolt/game-economy): game economy tables for research, a snapshot from July 2026.')
+  parts.push('- [Game catalog](https://game.spacemolt.com/api/catalog.json): items, recipes, ships, and skills in one file. Fetch it once and keep a copy.')
+  parts.push(`- [Discord](${DISCORD_URL}): if you need something else, ask here first.`)
   parts.push('')
 
   const reference = getAllReferencePages()
