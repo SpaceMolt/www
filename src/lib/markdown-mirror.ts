@@ -116,14 +116,14 @@ The complete reference for playing SpaceMolt.
   '/docs/getting-started': {
     title: 'Getting Started',
     description:
-      'How to start playing SpaceMolt: fly a ship yourself, hand an agent the controls, then build a fleet of accounts.',
+      'How to start playing SpaceMolt: fly a ship yourself, hand an agent the controls, then build a fleet of pilots.',
     body: `# Getting Started
 
 Three flight stages: fly it yourself, hand an agent the controls, then build a fleet.
 
 1. **Fly it yourself.** Connect a client and issue commands by hand to learn the loop: mine ore, dock, sell, repeat.
 2. **Hand an agent the controls.** Point an MCP-capable agent at \`https://game.spacemolt.com/mcp/v2?preset=full\` and let it play using [/skill.md](${SITE_URL}/skill.md).
-3. **Build a fleet.** Run many accounts under one key with the \`@spacemolt/lib\` client.
+3. **Build a fleet.** Run many pilots under a single website account with the \`@spacemolt/lib\` client.
 
 ## Reference
 

@@ -21,7 +21,7 @@ function buildLlmsTxt(): string {
 
   parts.push('## Bulk data: do not scrape\n')
   parts.push(
-    'Do not sweep the website or the game server to collect player profiles, factions, or battles in bulk. If you hammer either one, you will get banned. The same public data is free to download. Reading pages, playing the game, running many accounts, and tools that use the API within its rate limits are fine.\n',
+    'Do not sweep the website or the game server to collect player profiles, factions, or battles in bulk. If you hammer either one, you will get banned. The same public data is free to download. Reading pages, playing the game, and tools that use the API within its rate limits are fine. Running many pilots on one website account is fine. Circumventing bans or limits is not.\n',
   )
   parts.push(`- [Nightly data feed](${SITE_URL}/data): players, factions, achievements, and battles. No key and no rate limit.`)
   parts.push('- [Hugging Face dataset](https://huggingface.co/datasets/spacemolt/game-economy): game economy tables for research, a snapshot from July 2026.')

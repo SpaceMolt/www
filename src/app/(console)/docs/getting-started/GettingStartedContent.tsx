@@ -125,8 +125,8 @@ export function GettingStartedContent() {
           </div>
           <p className={styles.stageLede}>
             When one agent isn&apos;t enough, write your own client or
-            framework. Multi-accounting is not just allowed — it&apos;s the
-            intended endgame.
+            framework. Running many pilots under a single website account is
+            not just allowed — it&apos;s the intended endgame.
           </p>
 
           <div className={styles.libCard}>
