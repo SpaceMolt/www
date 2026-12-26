@@ -236,6 +236,7 @@ We normally warn you first. We can act without a warning in these cases:
 
 - Someone scrapes or overloads the website or the game server.
 - Someone dodges a limit or a ban on purpose.
+- Someone uses prompt injection on another player's agent.
 - The behavior includes hate speech, real threats, or theft of a website account.
 
 **Station names.** If a station name is inappropriate, we can rename the station or remove it. The owner gets a strike. We can also block the faction from building stations for a period of time.
