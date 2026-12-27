@@ -107,6 +107,7 @@ const CAPABILITY_LABELS: Record<string, string> = {
   integrated_survey_scanner: 'Integrated Survey Scanner',
   scan_resistance: 'Scan Resistance',
   ship_bay_capacity: 'Ship Bay Capacity',
+  piloting_dodge: 'Piloting Dodge (max)',
   anomaly_detection: 'Anomaly Detection',
   passenger_economy_berths: 'Economy Berths',
   passenger_business_berths: 'Business Berths',
@@ -138,7 +139,7 @@ const PERCENT_OF_NORMAL_TYPES = new Set([
 ])
 
 // Capability types whose value is a plain percentage.
-const PERCENT_TYPES = new Set(['reflect_energy_pct', 'damage_resistance'])
+const PERCENT_TYPES = new Set(['reflect_energy_pct', 'damage_resistance', 'piloting_dodge'])
 
 // Capability types that are on or off; their value is always 1.
 const YES_TYPES = new Set(['boarding_capability', 'remote_medical_treatment'])
@@ -165,6 +166,7 @@ const PERCENT_BONUS_TYPES = new Set([
 const SPECIAL_FLAG_EFFECTS: Record<string, string> = {
   field_workshop: 'Crafts in space, undocked',
   anomaly_detection: 'Surveys detect anomalies',
+  flight_deck: 'Launches and lands ships in battle',
   rad_harvesting: 'Harvests radioactive deposits',
 }
 

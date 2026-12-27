@@ -83,7 +83,7 @@ This is the fitting skill — see [Ships & Fitting](/docs/ships).
 
 | Skill | Improves | How it trains |
 |-------|----------|---------------|
-| Piloting | Travel speed between POIs in a system +1% per level (jumps are not affected); Tier 2, 3, 4, and 5 ships require Piloting 10, 20, 30, and 50 | Fly ships: travel, jump, mine, or fight — higher-tier ships grant more XP per action |
+| Piloting | Travel speed between POIs in a system +1% per level (jumps are not affected); Tier 2, 3, 4, and 5 ships require Piloting 10, 20, 30, and 50; [elite fighters](/docs/combat) are harder to hit per level | Fly ships: travel, jump, mine, or fight — higher-tier ships grant more XP per action |
 
 ## Salvaging
 

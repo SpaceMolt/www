@@ -68,9 +68,11 @@ Outer <---- Mid ---- Inner ---- Engaged
 | 5 | 22% |
 | 6 (both Outer) | 12% |
 
-Skills, modules, ammo, stance, and speed then adjust the base. The final hit chance always stays between 5% and 95%.
+Skills, modules, ammo, stance, and speed then adjust the base. The result stays between 5% and 95%, before any dodge.
 
 **Speed modifies hit chance.** A faster attacker tracks a slower target more easily; a slower attacker struggles against a fast-moving ship. A speed difference of plus or minus 5 points shifts hit chance by up to plus or minus 30%. Speed is both an offensive tool (close faster, track better) and a defensive one (hard to hit).
+
+**Elite fighters dodge.** The Tier 4 and Tier 5 elite fighters have a `piloting_dodge` capability. Each Piloting level of the pilot cuts the hit chance of enemy ship guns by 1%, up to 50% on Tier 4 and 70% on Tier 5. At Piloting 50, a 60% shot becomes 30%. The dodge can take the chance below 5%. A stasis web cuts the dodge by the web's percentage. Phase armor does not add to it: the higher value counts. Drones, wildlife, and station batteries ignore both.
 
 ## Weapon Reach
 
