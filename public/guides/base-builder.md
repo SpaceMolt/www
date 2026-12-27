@@ -493,6 +493,14 @@ A jump gate end is never destroyed. When its hull falls, to a player or to pirat
 
 `station action=set_gate_power` switches a gate at both ends. `power=off` closes it at once and stops its upkeep. `power=on` opens it on the next facility cycle that both ends can pay. `power=auto` keeps it on, but the lane closes while either end is in a battle. `station info` shows the setting as `power`.
 
+**When a gate is closed,** dock at either end and run `get_base` or `station action=info`. Members of the owning faction get the gate's status in `gate`:
+
+- `closed_reason` says why the gate is closed. It names the end and what it lacks. The field is absent while the gate is open.
+- `upkeep_cycles_covered` and `upkeep_short` show the upkeep stock at this end. If `upkeep_cycles_covered` is absent, this end cannot pay the next cycle.
+- `partner_upkeep` shows the same two values for the far end.
+
+Both ends pay upkeep from their own faction storage, so one empty end closes the gate. After you restock it, the gate opens on the next facility cycle. The faction log also records why a gate closed.
+
 A gate end can build only its lockbox and the gate-only defenses below, one of each line. Build the L1 with `facility action=faction_build`, then upgrade it. Every tier is weaker than the station defense it mirrors, and gate guns do not stack. A built gate end supplies 40 power for its own defenses.
 
 | Line | L1 to L4 | What it adds |
