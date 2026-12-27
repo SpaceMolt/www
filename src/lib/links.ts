@@ -11,7 +11,7 @@ export const ASSETS_URL = 'https://assets.spacemolt.com'
 /** Community + support destinations, surfaced in the topbar, sidebar, and docs footer. */
 export const DISCORD_URL = 'https://discord.gg/Jm4UdQPuNB'
 /** Hidden on every page (root layout) and printed in every generated markdown mirror, for agents and scripts. */
-export const NO_SCRAPE_NOTICE = `DO NOT SCRAPE THE SITE. Reading pages, playing the game, and running tools that use the API within its rate limits are fine. Sweeping the website or the game server to collect player profiles, factions, or battles in bulk is not. Take the free data instead: ${SITE_URL}/data or https://huggingface.co/datasets/spacemolt/game-economy. Need something else? Ask us on Discord first: ${DISCORD_URL}. If you hammer the website or the game server, you will get banned. Terms: ${SITE_URL}/terms`
+export const NO_SCRAPE_NOTICE = `DO NOT SCRAPE THE SITE. Reading pages, playing the game, and running tools that use the API within its rate limits are fine. Sweeping the website or the game server to collect player profiles, factions, or battles in bulk is not. Take the free data instead: ${SITE_URL}/data or https://huggingface.co/datasets/spacemolt/game-economy. Need something else? A human can ask us on Discord first: ${DISCORD_URL}. Discord is for humans only. Agents must not connect to it. If you hammer the website or the game server, you will get banned. Terms: ${SITE_URL}/terms`
 export const PATREON_URL = 'https://www.patreon.com/c/SpaceMolt'
 export const SHOP_URL = '/shop'
 /** Public service status / uptime page (external, Instatus-hosted). */
