@@ -93,7 +93,7 @@ Factions can pool ships in a shared ship garage facility at a station — see [F
 
 A carrier hull has a ship bay, measured in bay slots. Faction-mates can ride along with `fleet` `action: "board"`. The carrier seats one riding pilot per bay slot, and its fleet size limit still applies. If you board in space at the carrier's POI, your ship goes into its bay. Fly it out at the carrier's POI with `switch_ship` and that ship's ID. If the carrier is destroyed, the ships in its bay are destroyed with it.
 
-The Iron Fleet and the Iron Tide have a flight deck:
+Combat carriers have a flight deck. Every empire has at least one: Iron Fleet and Iron Tide (Crimson), Peripatetic (Solarian), Murmuration (Voidborn), Force Majeure (Nebula), and Bring Friends (Outer Rim). On a flight deck:
 
 - Pilots in the carrier's fleet can launch (`switch_ship`) and land (`fleet board`) during a battle or with an aggression timer. You cannot land inside an arena match or with a boarding party attached.
 - A launched fighter stays in the fleet and joins the carrier's side of its battle. Landing takes the fighter out of the battle.
