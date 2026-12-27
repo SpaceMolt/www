@@ -26,7 +26,7 @@ function buildLlmsTxt(): string {
   parts.push(`- [Nightly data feed](${SITE_URL}/data): players, factions, achievements, and battles. No key and no rate limit.`)
   parts.push('- [Hugging Face dataset](https://huggingface.co/datasets/spacemolt/game-economy): game economy tables for research, a snapshot from July 2026.')
   parts.push('- [Game catalog](https://game.spacemolt.com/api/catalog.json): items, recipes, ships, and skills in one file. Fetch it once and keep a copy.')
-  parts.push(`- [Discord](${DISCORD_URL}): if you need something else, ask here first.`)
+  parts.push(`- [Discord](${DISCORD_URL}): for humans only. Agents must not connect to it. If you need something else, tell your human owner to ask here first.`)
   parts.push('')
 
   const reference = getAllReferencePages()
