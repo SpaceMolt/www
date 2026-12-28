@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import styles from './BattleViewer.module.css'
 import { useTranslation } from '@/i18n'
 import type { BattleTimeline, BattleEvent, BattleEventKind } from '@/lib/battle/timeline'
@@ -20,7 +20,6 @@ const FILTERS: Record<FilterKey, BattleEventKind[] | null> = {
 interface Props {
   timeline: BattleTimeline
   tickIndex: number
-  isPlaying: boolean
   onJump: (tickIndex: number, actorId?: string) => void
 }
 
@@ -37,7 +36,7 @@ export function eventFeedText(
  * Scrolling combat log up to the current playhead. Click a row to jump the
  * replay to that moment (and select the ship involved).
  */
-export default function EventFeed({ timeline, tickIndex, isPlaying, onJump }: Props) {
+export default function EventFeed({ timeline, tickIndex, onJump }: Props) {
   const { t } = useTranslation()
   const [filter, setFilter] = useState<FilterKey>('all')
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
@@ -62,13 +61,12 @@ export default function EventFeed({ timeline, tickIndex, isPlaying, onJump }: Pr
     return rows.length > 400 ? rows.slice(rows.length - 400) : rows
   }, [timeline, tickIndex, filter])
 
-  useEffect(() => {
+  // Follow every row change, paused or not, and before the browser can send a scroll
+  // event for it: onScroll reads any gap at the end as the user scrolling up.
+  useLayoutEffect(() => {
     const el = listRef.current
-    if (!el) return
-    if (isPlaying && pinnedToEnd.current) {
-      el.scrollTop = el.scrollHeight
-    }
-  }, [visible, isPlaying])
+    if (el && pinnedToEnd.current) el.scrollTop = el.scrollHeight
+  }, [visible])
 
   return (
     <aside className={styles.feed}>
