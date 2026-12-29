@@ -338,7 +338,7 @@ Grants from the same source combine while active. An embargo by that source susp
 | `fuel` | `mode` (`bunker` = draw the grantor's fuel bunker free, `price` = station fuel at no more than `price` per unit), `price`, `base_id` | Fuel for the receiver; a lower station price still applies |
 | `repair_price` | `price` (credits per hull point), `base_id` | The receiver repairs at no more than this price; a lower station price still applies |
 | `market_fee` | `fee_bps` (0 to 1000; 100 = 1%), `base_id` | The receiver pays no more than this market fee on purchases; a lower station fee still applies |
-| `gate_access` | `gate_id` (either end; omit for all gates), `price` (toll per ship; 0 = free) | The receiver can cross the grantor's jump gates, faction-only gates included |
+| `gate_access` | `gate_id` (either end; omit for all gates), `price` (toll per ship; 0 = free) | The receiver can cross the grantor's jump gates, faction-only gates included. A gate that bans the receiver or one of its pilots still refuses them |
 | `shipping_contracts` | — | The receiver sees and takes the grantor's shipping contracts posted with visibility `allies` |
 
 ### Payments
