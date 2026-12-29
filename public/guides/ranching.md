@@ -21,7 +21,7 @@ These are starter choices. A Wildlife Corral accepts ranchable grazers up to tie
 
 1. Fit a survey scanner and run `survey_system` outside empire space. Look for a healthy wild population of your chosen species.
 2. Travel to a matching habitat with resources left. For Belt-Grazers, choose an asteroid belt with iron. Use `get_nearby` and `scan` to check the [local wildlife](/docs/wildlife).
-3. Check the food at the anchor. Your herd grazes the deposit there first and uses it up. Faction storage covers what the deposit can't. Mining the anchor bare means hauling every load of feed, and it can leave you short of wild animals to tame.
+3. Check the food at the anchor. Your herd grazes the deposit there first and uses it up. Free-range animals eat twice as much as animals fed from storage. Faction storage covers what the deposit can't. Mining the anchor bare means hauling every load of feed, and it can leave you short of wild animals to tame.
 
 ## Build your first corral
 
@@ -45,7 +45,7 @@ Construction takes 90 ticks. Stock the outpost while you wait. The construction 
 
 ## Supply the first 30 cycles
 
-A facility cycle lasts 100 ticks. For a full corral of 40 Belt-Grazers, budget the following for 3,000 ticks. If the anchor has plenty of iron, the herd grazes for free and the ore is a reserve.
+A facility cycle lasts 100 ticks. For a full corral of 40 Belt-Grazers, budget the following for 3,000 ticks. If the anchor has plenty of iron, the herd grazes for free and the stored ore is a reserve.
 
 | Supply | Amount | Where it goes |
 |---|---:|---|
