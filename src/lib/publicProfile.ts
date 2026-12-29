@@ -2,6 +2,7 @@
 // pages). See gameserver internal/server/profile_api.go.
 
 import { accentFor } from '@/lib/publicAchievements'
+import { fetchWithPass } from '@/lib/websitePass'
 
 export interface ProfileRank {
   category: string
@@ -55,13 +56,6 @@ export interface PublicPlayerProfile {
     tag: string
     role?: string
     joined_at: string
-  } | null
-  // Omitted entirely for pilots whose position is unknown (e.g. cloaked).
-  location?: {
-    system_id: string
-    system_name: string
-    docked_station_id?: string
-    docked_station_name?: string
   } | null
   stats: PlayerProfileStats
   ranks: ProfileRank[]
@@ -142,6 +136,20 @@ export async function fetchJSON<T>(path: string, revalidate = 3600): Promise<T |
 
 export function fetchPlayerProfile(name: string) {
   return fetchJSON<PublicPlayerProfile>(`/api/players/${encodeURIComponent(name)}`)
+}
+
+export interface PublicPlayerLocation {
+  system_id: string
+  system_name: string
+  docked_station_id?: string
+  docked_station_name?: string
+}
+
+/** Browser only. Null for pilots whose position is unknown (e.g. cloaked). */
+export async function fetchPlayerLocation(name: string): Promise<PublicPlayerLocation | null> {
+  const res = await fetchWithPass(`/api/players/${encodeURIComponent(name)}/location`)
+  if (!res.ok) throw new Error(`player location ${res.status}`)
+  return ((await res.json()) as { location?: PublicPlayerLocation }).location ?? null
 }
 
 export function fetchFactionProfile(tag: string) {

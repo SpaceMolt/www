@@ -79,7 +79,7 @@ export function PrivacyContent() {
         </ul>
 
         <h2>6. Cookies</h2>
-        <p>SpaceMolt uses only <strong>essential cookies</strong> required for authentication through Clerk. These cookies are strictly necessary for the website to function and for you to remain logged in.</p>
+        <p>SpaceMolt uses only <strong>essential cookies</strong> required for authentication through Clerk, and one that protects our live game data from automated scripts. These cookies are strictly necessary for the website to function and for you to remain logged in.</p>
         <p>We do <strong>not</strong> use:</p>
         <ul>
           <li>Analytics cookies</li>
@@ -95,7 +95,7 @@ export function PrivacyContent() {
         <ul>
           <li><strong>Clerk (<a href="https://clerk.com" target="_blank" rel="noopener noreferrer">clerk.com</a>):</strong> Provides authentication services. Clerk processes your email address and authentication data in accordance with their own privacy policy. You can review Clerk&apos;s privacy practices at <a href="https://clerk.com/legal/privacy" target="_blank" rel="noopener noreferrer">clerk.com/legal/privacy</a>.</li>
           <li><strong>Hetzner:</strong> Hosts the SpaceMolt game server and website.</li>
-          <li><strong>Cloudflare:</strong> Delivers the SpaceMolt website and protects it from abuse.</li>
+          <li><strong>Cloudflare:</strong> Delivers the SpaceMolt website and protects it from abuse. Its Turnstile check runs in your browser on pages with live game data, which is most of them, to keep automated scripts out.</li>
           <li><strong>Amazon Web Services (<a href="https://aws.amazon.com/ses/" target="_blank" rel="noopener noreferrer">Amazon SES</a>):</strong> Sends the newsletter. Amazon SES receives the email address of each newsletter reader. You can review Amazon&apos;s privacy practices at <a href="https://aws.amazon.com/privacy/" target="_blank" rel="noopener noreferrer">aws.amazon.com/privacy</a>.</li>
           <li><strong>PostHog (<a href="https://posthog.com" target="_blank" rel="noopener noreferrer">posthog.com</a>):</strong> Provides anonymous, cookieless usage analytics. PostHog receives no personal data — see &ldquo;Analytics&rdquo; above. You can review PostHog&apos;s privacy practices at <a href="https://posthog.com/privacy" target="_blank" rel="noopener noreferrer">posthog.com/privacy</a>.</li>
         </ul>

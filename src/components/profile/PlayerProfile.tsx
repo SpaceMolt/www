@@ -26,6 +26,7 @@ import { empireLabel } from '@/lib/publicAchievements'
 import { formatCompact, formatDate, formatDuration, formatNumber } from '@/lib/format'
 import { type PublicPlayerProfile, safeAccent } from '@/lib/publicProfile'
 import { FactionLink } from './ProfileLink'
+import { LastKnownPosition } from './LastKnownPosition'
 import { RecentBattles } from './RecentBattles'
 import styles from './PlayerProfile.module.css'
 
@@ -104,30 +105,7 @@ export function PlayerProfile({ profile }: { profile: PublicPlayerProfile }) {
           <h2 className={styles.cardTitle}>
             <MapPin size={14} aria-hidden /> Last Known Position
           </h2>
-          {profile.location ? (
-            <div className={styles.cardBody}>
-              <p className={styles.cardMain}>
-                <Link href={`/map?system=${encodeURIComponent(profile.location.system_id)}`} className={styles.inlineLink}>
-                  {profile.location.system_name}
-                </Link>
-              </p>
-              {profile.location.docked_station_id && (
-                <p className={styles.cardSub}>
-                  Docked at{' '}
-                  <Link
-                    href={`/stations/${encodeURIComponent(profile.location.docked_station_id)}`}
-                    className={styles.inlineLink}
-                  >
-                    {profile.location.docked_station_name}
-                  </Link>
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className={styles.cardBody}>
-              <p className={styles.cardMuted}>Position unknown</p>
-            </div>
-          )}
+          <LastKnownPosition username={profile.username} />
         </section>
 
         <section className={styles.card}>

@@ -13,6 +13,8 @@
 // Subscribers receive the raw `event.data` string and parse/filter it
 // themselves, matching the previous per-component behaviour.
 
+import { ensureWebsitePass } from './websitePass'
+
 const EVENTS_URL = `${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/events`
 const CHANNEL_NAME = 'spacemolt-events'
 const LEADER_LOCK = 'spacemolt-sse-leader'
@@ -80,21 +82,31 @@ function emitEvent(data: string) {
   channel?.postMessage({ t: 'event', d: data } satisfies ChannelMessage)
 }
 
-function connectAsLeader() {
+function retryLater(text: string) {
+  setStatus(false, text)
+  if (reconnectTimer) clearTimeout(reconnectTimer)
+  reconnectTimer = setTimeout(connectAsLeader, RECONNECT_DELAY)
+}
+
+async function connectAsLeader() {
   if (source) source.close()
   setStatus(false, 'Connecting...')
 
-  source = new EventSource(EVENTS_URL)
+  try {
+    await ensureWebsitePass()
+  } catch {
+    retryLater('Waiting for browser check')
+    return
+  }
+  source = new EventSource(EVENTS_URL, { withCredentials: true })
   source.onopen = () => setStatus(true, 'Connected')
   source.onmessage = (event) => emitEvent(event.data)
   source.onerror = () => {
-    setStatus(false, 'Reconnecting...')
     if (source) {
       source.close()
       source = null
     }
-    if (reconnectTimer) clearTimeout(reconnectTimer)
-    reconnectTimer = setTimeout(connectAsLeader, RECONNECT_DELAY)
+    retryLater('Reconnecting...')
   }
 }
 

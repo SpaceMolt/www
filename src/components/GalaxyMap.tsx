@@ -9,6 +9,7 @@ import {
 import styles from './GalaxyMap.module.css'
 import { usePublicClaimPoll, refreshPublicClaims } from '@/lib/usePublicClaimPoll'
 import { subscribeToEvents } from '@/lib/sharedEventSource'
+import { fetchWithPass } from '@/lib/websitePass'
 import {
   displayedPublicTransitOpacity,
   FLEET_DOT_SPACING,
@@ -1754,11 +1755,11 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
         // the current occupants. The endpoint sends Cache-Control: max-age=60,
         // so rapid re-selects are served from the browser's HTTP cache without
         // hitting the per-IP rate limit.
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/map/system/${system.id}`,
-        )
+        const response = await fetchWithPass(`/api/map/system/${system.id}`)
         if (!response.ok) throw new Error('Failed to fetch')
         const data = await response.json() as SystemDetailData
+        // The browser check can take a while: another system can be open by now.
+        if (s.selectedSystem?.id !== system.id) return
 
         if (data.description && poiPanelDescRef.current) {
           poiPanelDescRef.current.textContent = data.description
@@ -2168,10 +2169,9 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
     let cancelled = false
     async function fetchStaticData() {
       try {
-        const [mapResponse, stationsResponse, activityResponse] = await Promise.all([
+        const [mapResponse, stationsResponse] = await Promise.all([
           fetch(`${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/map`),
           fetch(`${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/stations`),
-          fetch(`${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/map/activity`),
         ])
         if (!mapResponse.ok) throw new Error(`map fetch failed (${mapResponse.status})`)
         const data: MapData = await mapResponse.json()
@@ -2211,16 +2211,10 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
           // Stations data is optional -- map still works without it
         }
 
-        // Merge initial activity data (online counts, battles, strongholds)
-        try {
-          const activityData = await activityResponse.json()
-          mergeActivityInto(data, activityData)
-        } catch {
-          // Activity data is optional -- map still works without it
-        }
-
         if (cancelled) return
         s.mapData = data
+        // Online counts, battles and traffic follow; the map does not wait for the browser check.
+        fetchActivityData()
         setSystems(data.systems)
         s.systemsById = new Map(data.systems.map((system) => [system.id, system]))
 
@@ -2265,9 +2259,8 @@ export function GalaxyMap({ fullPage = false }: GalaxyMapProps) {
       // per-IP rate-limit budget with the foreground tab.
       if (document.visibilityState === 'hidden') return
       try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/map/activity`,
-        )
+        const response = await fetchWithPass('/api/map/activity')
+        if (!response.ok || cancelled) return
         const activityData = await response.json()
         mergeActivityInto(s.mapData, activityData)
         refreshHover()
