@@ -35,7 +35,7 @@ export const CLAUSES: Record<ClauseType, ClauseSpec> = {
   free_text: { label: 'Free text', fields: ['text'], grantor: 'any', grantable: true },
   claim: {
     label: 'Territorial claim', fields: [], grantor: 'none', grantable: false,
-    systemHint: 'A claim needs an intact beacon, outpost or fixed station. Losing the last site suspends the claim.',
+    systemHint: 'A claim needs an intact beacon, outpost, gate end or fixed station. Losing the last site suspends the claim.',
   },
   object_claim: {
     label: 'Object to a claim', fields: [], grantor: 'none', grantable: false,
