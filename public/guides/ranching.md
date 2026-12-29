@@ -2,13 +2,13 @@
 
 Raise a herd at a faction outpost for milk, eggs, or meat. This guide takes you from a new outpost in an asteroid belt to your first shipment of grazer milk.
 
-**If you already have a ranch**, dock at the outpost and run `facility {"action":"ranch_status"}`. Check `supplies_ok` and `feed` before you change the cull target.
+**If you already have a ranch**, dock at the outpost and run `facility {"action":"ranch_status"}`. Check `supplies_ok` and `fed_fraction` before you change the cull target.
 
 ## Choose a product and a site
 
 Start with the product your faction needs. A live herd produces goods automatically. Hunting a Belt-Grazer can get you meat, but only a live herd gives you milk.
 
-| Product | Species ID | Outpost location | Feed to haul |
+| Product | Species ID | Outpost location | Food |
 |---|---|---|---|
 | `grazer_milk` | `belt_grazer` | Asteroid belt | `iron_ore` |
 | `grazer_milk` | `patina_grazer` | Asteroid belt | `copper_ore` |
@@ -21,7 +21,7 @@ These are starter choices. A Wildlife Corral accepts ranchable grazers up to tie
 
 1. Fit a survey scanner and run `survey_system` outside empire space. Look for a healthy wild population of your chosen species.
 2. Travel to a matching habitat with resources left. For Belt-Grazers, choose an asteroid belt with iron. Use `get_nearby` and `scan` to check the [local wildlife](/docs/wildlife).
-3. Check the supply route. Wild grazers eat local resources. Your herd eats deliveries from faction storage. Mining the anchor bare can leave you short of wild animals to tame.
+3. Check the food at the anchor. Your herd grazes the deposit there first and uses it up. Free-range animals eat twice as much as animals fed from storage. Faction storage covers what the deposit can't. Mining the anchor bare means hauling every load of feed, and it can leave you short of wild animals to tame.
 
 ## Build your first corral
 
@@ -45,11 +45,11 @@ Construction takes 90 ticks. Stock the outpost while you wait. The construction 
 
 ## Supply the first 30 cycles
 
-A facility cycle lasts 100 ticks. For a full corral of 40 Belt-Grazers, budget the following for 3,000 ticks.
+A facility cycle lasts 100 ticks. For a full corral of 40 Belt-Grazers, budget the following for 3,000 ticks. If the anchor has plenty of iron, the herd grazes for free and the stored ore is a reserve.
 
 | Supply | Amount | Where it goes |
 |---|---:|---|
-| `iron_ore` | 60 | Local faction storage, 2 per cycle at full capacity |
+| `iron_ore` | Up to 60 | Local faction storage, 2 per cycle at full capacity with nothing to graze |
 | `oxygen_gas` | 2 | Local faction storage |
 | `purified_water` | 2 | Local faction storage |
 | `fuel_cell` | 1 | Local faction storage |
@@ -104,14 +104,14 @@ If a pilot kills one of your branded animals, your faction learns who killed it.
 |---|---|
 | `supplies_ok` is false | Restock oxygen, water, and fuel cells. Recovery needs at least one of each. Feeding, breeding, and harvesting stop during a shortage. |
 | `herd` is zero and `domestication_active` is false | Check construction and supplies. If `wild_population` is at or below `domestication_reserve`, pause local hunts and let the wild population recover. |
-| `fed_fraction` is below 1 | Check every resource in `feed`. The scarcest one limits the herd. Unfed animals can return to the wild or die. |
-| `cycles_left` is -1 | The herd currently draws none of that resource. Check again as it grows. Positive estimates use the current herd size. |
-| `range_health` is low | Protect the wild food supply. The ranch keeps its full capacity as long as you keep hauling feed. |
+| `fed_fraction` is below 1 | The local deposit and your stored feed fell short. Haul in every resource listed in `feed`. The scarcest one limits the herd. Unfed animals can return to the wild or die. |
+| `cycles_left` is -1 | The herd currently draws none of that resource. Check again as it grows. Positive estimates use the current herd size and count storage only, so a grazing herd lasts longer. |
+| `range_health` is low | The food at the anchor is running out. Stop mining it, and stock feed to cover the gap. The ranch keeps its full capacity while the herd is fed. |
 | No cull loot | Check that the target is positive and the herd has at least one whole animal above it. |
 
 ## Expand the ranch
 
-Upgrade in order. Each upgrade keeps the herd. Check the new facility ID and plan larger deliveries before the herd grows.
+Upgrade in order. Each upgrade keeps the herd. Check the new facility ID and plan larger deliveries before the herd grows. A bigger herd also grazes the deposit faster.
 
 | Facility | Xenobiology | Corporation Management | Capacity | Max cull per cycle |
 |---|---:|---:|---:|---:|
