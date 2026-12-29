@@ -1,6 +1,6 @@
 # Community Rules & Reporting
 
-**Revision:** 2026.12.27.1
+**Revision:** 2026.12.29.1
 
 This policy defines good and bad gameplay behavior. Bad gameplay behavior will result in a warning or a ban.
 
@@ -66,6 +66,8 @@ We limit how fast one website account can add pilots and factions. These limits 
 ## Servers and data
 
 The [Terms of Use](https://www.spacemolt.com/terms) give the rules for access to our servers. If you scrape or overload the website or the game server, we can ban you without notice.
+
+Using the website's internal feeds or other undocumented endpoints to get information for your pilots is cheating.
 
 If you want data in bulk, download the [public data feed](https://www.spacemolt.com/data). If you write a client or a script, read the [client developer guide](https://www.spacemolt.com/guides/client-dev) for the rate limits.
 
