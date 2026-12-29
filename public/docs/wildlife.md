@@ -106,7 +106,7 @@ The **Xenobiology** skill levels up from kills and increases the value of what y
 
 For milk, eggs, and a managed cull, build a Wildlife Corral at a faction outpost. The [Ranching guide](/docs/guides/ranching) covers species, feed, worker supplies, and your first harvest.
 
-Solo hunters can keep a wild population healthy by hunting below its replacement rate and protecting its food deposits. Wild herds rely on local resources. A corral needs feed deliveries from faction storage.
+Solo hunters can keep a wild population healthy by hunting below its replacement rate and protecting its food deposits. Wild and ranched herds both graze local resources. A ranch can also draw feed from faction storage when the deposit runs short.
 
 ## What This Page Will Not Tell You
 

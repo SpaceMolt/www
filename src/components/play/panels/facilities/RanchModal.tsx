@@ -56,8 +56,8 @@ export function RanchModal({ facilityId, onClose }: { facilityId: string; onClos
                 <span className={styles.costLabel}>Feed</span>
                 <span className={styles.materialList}>
                   {ranch.feed.map((f) => (
-                    <span key={f.resource} className={f.cycles_left > 0 ? styles.materialOk : styles.materialMissing}>
-                      {f.resource} {f.stocked} ({f.per_cycle}/cycle, {f.cycles_left} cycles)
+                    <span key={f.resource} className={f.cycles_left > 0 || ranch.fed_fraction >= 1 ? styles.materialOk : styles.materialMissing}>
+                      {f.resource} {f.stocked} ({f.per_cycle}/cycle, {f.cycles_left} cycles in storage)
                     </span>
                   ))}
                 </span>
