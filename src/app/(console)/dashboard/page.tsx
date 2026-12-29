@@ -11,6 +11,7 @@ import { SetupTabs } from '@/components/SetupTabs'
 import { DashboardChat } from '@/components/DashboardChat'
 import { NewsletterPrompt } from '@/components/NewsletterPrompt'
 import { NewsletterSettings } from '@/components/NewsletterSettings'
+import { PatreonSettings } from '@/components/PatreonSettings'
 import { WrappedBanner } from '@/components/wrapped/WrappedBanner'
 import { useGameAuth, DEV_MODE } from '@/lib/useGameAuth'
 import { formatDateTime, formatNumber } from '@/lib/format'
@@ -807,6 +808,7 @@ function DashboardContent() {
 
       <WrappedBanner />
       <NewsletterSettings />
+      <PatreonSettings />
 
       {/* Main Tabs */}
       <div className={styles.mainTabs}>

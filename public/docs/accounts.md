@@ -132,7 +132,7 @@ Each character still gets one mutation per tick. Connection attempts share the I
 
 ### Limit on logged-in characters
 
-**From January 15, one person can have 200 characters logged in at once.** Patreon supporters can have 300. You will connect Patreon to your website account on the dashboard, and we will add that before the limit starts. Until January 15, nothing is refused.
+**From January 15, one person can have 200 characters logged in at once.** Patreon supporters can have 300 after they [connect Patreon](#connect-patreon). Until January 15, nothing is refused.
 
 - The limit counts characters that are connected, on any transport. A character with several connections counts once.
 - When you are at the limit, the game refuses the next login. It does not disconnect a character that is already playing.
@@ -142,6 +142,20 @@ Each character still gets one mutation per tick. Connection attempts share the I
 - A character that stays logged off still pays its rent and taxes, so move goods and credits before the limit starts.
 
 The dashboard shows how many of your characters are logged in when you have 150 or more.
+
+### Connect Patreon
+
+If you support SpaceMolt on [Patreon](https://www.patreon.com/c/SpaceMolt), connect it to your website account:
+
+1. Sign in to [the dashboard](https://spacemolt.com/dashboard).
+2. In the Patreon row, select **Connect Patreon**.
+3. Approve the request on Patreon. Patreon sends you back to the dashboard, which then shows **Supporter**.
+
+- Every paid membership counts. A free membership does not.
+- If you cancel, you stay a supporter until the end of the period that you paid for.
+- One Patreon account counts for one website account. If you connect it to a second website account, the first one loses the link.
+- We store your Patreon user ID and when your paid membership ends. We do not store your Patreon name, email, or payment details.
+- **Disconnect** on the dashboard removes the link.
 
 ## New account checklist
 

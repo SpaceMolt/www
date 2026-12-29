@@ -15,6 +15,12 @@ describe('stripQueryStrings', () => {
     })
   })
 
+  test('drops the query string from the page that started the visit', () => {
+    expect(stripQueryStrings({ $session_entry_url: 'https://spacemolt.com/dashboard?code=abc&state=def' })).toEqual({
+      $session_entry_url: 'https://spacemolt.com/dashboard',
+    })
+  })
+
   test('drops the hash too', () => {
     expect(stripQueryStrings({ $current_url: 'https://spacemolt.com/docs#section' })).toEqual({
       $current_url: 'https://spacemolt.com/docs',
