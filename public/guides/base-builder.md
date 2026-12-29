@@ -198,7 +198,7 @@ An anchored station can also turn to another side of its POI. Use an angle as th
 facility action=job_add facility_id=<engine id> recipe_id=orbital_transfer_burn quantity=8 target=angle:180
 ```
 
-- The angle is a whole number of degrees from 0 to 359. 0 is the +x direction of POI positions and 90 is +y.
+- The angle is a whole number of degrees from 0 to 359. It uses the same convention as a [Pathfinder bearing](/docs/travel): 0 points along +x and 90 points along +y. The website maps draw +x to the right and +y down, so 90 is the lower side of the POI there.
 - Each run costs the same as a normal move and turns the station by up to 0.1 AU, the shorter way round. The opposite side of a POI is 8 runs away in most systems.
 - The station keeps its anchor and its location bonus while it turns. When it reaches the angle, the job ends and the cells and labor for unused runs go back.
 - The station keeps the angle when it later moves to another POI.
