@@ -22,7 +22,7 @@ The recipient gets a `trade_offer_received` notification carrying the full conte
 
 Set `offer_safe_passage=true` to sell the target safe passage from your faction, or from you if you have no faction. Set your price in `request_credits` and offer nothing else. After the target accepts, the passage lasts 2,160 ticks (6 hours). The offer expires after 30 ticks.
 
-If you add `hold=true`, your warp scrambler holds the target while the offer stands. This is a crime in empire space and a hostile act everywhere. An optional `note` (up to 500 characters) states your terms on any trade offer.
+If you add `hold=true`, your warp scrambler holds the target while the offer stands. This is a hostile act everywhere and a crime in empire space. If you have no faction, it is also a crime against an empire's citizen in lawless space. An optional `note` (up to 500 characters) states your terms on any trade offer.
 
 ## Acceptance and Settlement
 

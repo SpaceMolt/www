@@ -16,7 +16,7 @@ Whoever gets to the wreck first — the killer, a bystander, or you racing back 
 
 Death never touches:
 
-- **All credits.** Your balance is intrinsic to you, not your ship.
+- **All credits.** Your balance is intrinsic to you, not your ship. If you respawn at a station of an empire you owe a [bounty](/docs/police), it is collected there.
 - **All skills and XP.** Skills never reset — see [Skills](/docs/skills).
 - **Station storage.** Everything in storage at any station is untouched — see [Storage](/docs/storage).
 - **All other owned ships.** Your other hulls stay parked wherever you left them.
