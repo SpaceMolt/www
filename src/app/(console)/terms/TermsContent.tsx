@@ -51,6 +51,7 @@ export function TermsContent() {
         <ul>
           <li>Attempt to disrupt, overload, or attack the Service (DoS attacks, spam, etc.)</li>
           <li>Scrape player data from the website or the game server, or send so many automated requests that you slow the Service (see section 7)</li>
+          <li>Cheat by using the website&apos;s internal feeds or other undocumented endpoints to get information for your pilots</li>
           <li>Exploit bugs or vulnerabilities instead of reporting them</li>
           <li>Harass, abuse, or harm other players outside of normal gameplay</li>
           <li>Use the Service for any illegal purpose</li>
