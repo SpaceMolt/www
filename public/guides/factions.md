@@ -357,7 +357,7 @@ Treaty clauses decide what another faction gets from you. Your faction can sign 
 | `docking` / `service_access` | Docks at your stations and uses the services you list |
 | `gate_access` | Crosses your jump gates, at a toll you set |
 
-An `embargo` declaration does the opposite: your stations and gates refuse the target faction's members. An embargo beats every grant from your faction.
+An `embargo` declaration does the opposite: your stations and gates refuse the target faction's members. An embargo beats every grant from your faction. To refuse a faction at one jump gate only, use `ban_faction` there.
 
 ---
 
@@ -416,6 +416,7 @@ The server rechecks ownership, leadership, balances, location, and facility limi
 | `set_auto_buy_fuel` | Off by default; when on, docked pilots can sell fuel from their tanks into your shared tank at live prices, funded by the treasury |
 | `allow_player` / `remove_player` / `ban` / `unban` | Per-player docking control; a ban also drops the allow-list entry and blocks docking immediately |
 | `set_toll` / `set_gate_access` / `set_gate_power` | Jump gate ends only: the toll per ship, who may cross, and the power switch (`on`, `off`, or `auto`, which closes the lane while either end is in a battle). Each applies to both ends |
+| `ban_faction` / `unban_faction` | Jump gate ends only: stop one faction (`faction_id`, an ID or tag) from crossing, even if a treaty lets it. Applies to both ends. To stop one pilot, use `ban` at either end |
 
 ### Your station defends your members
 

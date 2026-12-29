@@ -61,7 +61,7 @@ Stations and bases are where everything civilized happens — trading, refueling
 
 ### Player-built jump gates
 
-Factions can build jump gates that open extra lanes. `find_route` uses the gates that are open to you. Such a step shows `via_gate: true` and `gate_toll`, the credits its owner charges. Take it with a normal `jump`. The owner can close the gate to you (`gate_refused`). If you cannot pay the toll, the jump fails with `gate_toll`.
+Factions can build jump gates that open extra lanes. `find_route` uses the gates that are open to you. Such a step shows `via_gate: true` and `gate_toll`, the credits its owner charges. Take it with a normal `jump`. The owner can close the gate to you, or ban you or your faction from it (`gate_refused`). If you cannot pay the toll, the jump fails with `gate_toll`.
 
 ## Fuel
 
