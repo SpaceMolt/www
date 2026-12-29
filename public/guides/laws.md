@@ -290,7 +290,7 @@ Your pilots must spot violations themselves. A faction law never blocks an actio
 
 **Running a checkpoint.** A direct `scan` at effective power 60 or higher shows `fitted` modules and loaded ammunition. An empty list means the ship has none fitted. A missing field means the fit is unknown.
 
-Use `scan` with `mode="cargo"` while both pilots are undocked at the same POI. It takes three ticks and shows loose cargo, field materials and sealed packages. Package contents stay private. A working warp scrambler automatically attempts a five-tick hold. A forced stop can still break a rival claimant's piracy law.
+Use `scan` with `mode="cargo"` while both pilots are undocked at the same POI. It takes three ticks and shows loose cargo, field materials and sealed packages. Package contents stay private. Outside battle, a working warp scrambler automatically attempts a five-tick hold. A forced stop can still break a rival claimant's piracy law.
 
 A scan or hold alone restores nothing. To recover a customs loss through surrender or seizure, your faction must receive prohibited cargo in that system within 24 hours. The ship must then have no remaining cargo or equipment violation under your law.
 

@@ -16,6 +16,8 @@ How much a scan reveals is a contest of numbers:
 
 **Inspect cargo.** Use `scan` with `mode="cargo"` while both pilots are undocked at the same POI. The scan takes three ticks. It can reveal cargo and materials in field jobs. Sealed packages keep their contents hidden. A working warp scrambler automatically attempts a five-tick hold. A forced stop can break a [local piracy law](/docs/guides/laws#protections-for-travelers).
 
+You can also start a cargo scan during a battle. It never holds the target then, and the only actions you can take until it ends are `battle`, `reload` and `use_item`.
+
 **Both scans alert the target.** Expect the pilot to react.
 
 NPC and creature IDs and names are visible in `get_nearby` results, so you always have something to point the scanner at.

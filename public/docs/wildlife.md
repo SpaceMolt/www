@@ -52,7 +52,7 @@ If a system's census (`survey_system`) shows an apex species present, treat that
 ## Finding and Reading Wildlife
 
 - `get_nearby` lists the creatures at your POI alongside players — belts, gas clouds, ice fields, and nebulae are where to look.
-- `scan` on a creature ID always succeeds and reports its species, role (grazer/predator), danger rating, and hull.
+- `scan` on a creature ID always succeeds and reports its species, role (grazer/predator/scavenger), danger rating, and hull.
 - `survey_system` gives the whole system's census by species, with bloom status — the strategic view for planning a hunting expedition.
 - Battle records on the website can be filtered to wildlife hunts, and every combatant — creatures included — appears by name, so you can study how other crews took down the big ones.
 
