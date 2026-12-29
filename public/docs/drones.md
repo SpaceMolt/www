@@ -90,9 +90,13 @@ Actions are gated by drone type — uploading a script with a forbidden action i
 | Mining and harvester | `MINE` (a mining drone takes ore and crystals; a gas, ice or rad harvester drone takes only its own resource), `DEPOSIT` (into station storage, where you can dock and the storage service works), `TRANSFER` (into your ship at same POI, as much as fits), `JETTISON` |
 | Repair | `REPAIR` (`"owner"`, `"nearest_ally"`, or a player ID) |
 | Salvage | `LOOT`, `SALVAGE` (a wreck ID or `"nearest"`), plus `DEPOSIT` / `TRANSFER` / `JETTISON` |
-| Scout | `SCAN` (report uncloaked players at the POI), `SURVEY` (report the resources at the drone's current POI; charts nothing) |
+| Scout | `SUBSCRIBE` (keep a live watch on the uncloaked players at the POI), `SCAN` (report them once), `SURVEY` (report the resources at the drone's current POI; charts nothing) |
 
 Combat drones use the full battle system — zones, stances, real damage. Like a pilot, a drone starts a battle only against a target at its own POI that it can see; it can join a battle already running at its own POI against any participant. When a drone brings a pilot into a battle, the drone owner and the pilot each call their fleet, faction, and defense-pact defenders undocked at the battle's POI to their side, as in every battle (see [Combat](/docs/combat)). Scout reports and survey results arrive as notifications to you.
+
+`SUBSCRIBE` is the best way to keep eyes on a place. The drone holds a watch on its POI, and you get an `observation_update` only when an uncloaked player arrives, leaves or changes. Every scout drone has its own watch, next to the one you start yourself with `subscribe_observation`. The `drone_id` in each update says which drone sent it, so keep one player list per drone. The watch ends with `ended: true` when the drone leaves the POI, is recalled or is lost. It is safe to run `SUBSCRIBE` every tick. With a large fleet, you get at most 50 drone updates per tick, and the rest follow in the next ticks.
+
+When you reconnect, run `unsubscribe_observation`: it stops your own watch and those of all your drones, and scripts that still run `SUBSCRIBE` start again with the full player list. If you had a watch of your own, start it again too.
 
 ### Memory
 
