@@ -9,7 +9,7 @@ Law in SpaceMolt is local. Empire police patrol the core systems. Beyond empire 
 | Empire police level | Where |
 | --- | --- |
 | 21-100 | Empire space. Highest at the capitals (Sol, Krynn, and the rest), falling toward the empire's edge |
-| 0 | Outside empire police coverage. Check `get_local_laws` for faction rules |
+| 0 | Outside empire police coverage. Check `get_local_laws` for faction rules. Empires still [protect their citizens](#crimes-against-citizens-in-lawless-space) here |
 
 Each empire system sits on the patrol beat of its nearest police base. How fast help arrives depends on how far away the nearest free patrol is, not on the number itself — a patrol already in your system is there in moments; one three jumps out is not.
 
@@ -60,14 +60,25 @@ Two kinds of armed NPCs share the spacelanes, and confusing them is expensive:
 
 A faction can send pilots to deal with a raid outside empire space. A claim alone gives you no guarantee of help.
 
+## Crimes Against Citizens in Lawless Space
+
+If you have no faction and you attack another pilot in lawless space, every empire that pilot is a citizen of treats you as a criminal. The same applies if you hold a pilot for a toll, take their cargo, capture their ship or destroy it.
+
+- Each crime costs half the reputation and half the bounty that the empire charges for it in policed space.
+- No police come. The bounty waits until you dock or respawn at one of that empire's stations.
+- Your faction answers for you if you have one, so empires do not bill faction pilots here. The faction you attack can declare war.
+- Lawful defense is no crime. A pilot with no citizenship has no empire to complain to.
+- An empire does not protect a citizen it has a bounty on for a crime, so you can hunt that pilot here. Unpaid tax alone does not remove the protection, and any other empire they are a citizen of can still bill you.
+
 ## Bounties and Detention
 
 Crimes put a price on your head. Unpaid taxes can too — tax delinquency is a crime, which is why tax estimates and remote payment matter (see the [taxes guide](/docs/guides/taxes)). Evading a customs inspection in policed space is also a crime (see [Contraband and Customs](#contraband-and-customs)).
 
-- **Pay from anywhere.** `pay_bounty` settles everything you owe one empire — docked, in open space, or mid-jump — clears the crimes behind it, and restores the reputation they cost you, up to that empire's cap. Payment is all-or-nothing per empire. Clearing your debt before you next dock in their space is what keeps you out of detention.
+- **Pay from anywhere.** `pay_bounty` settles everything you owe one empire — docked, in open space, or mid-jump — clears the crimes behind it, and restores the reputation they cost you, up to that empire's cap. Payment is all-or-nothing per empire. Clearing your debt before you next dock or respawn in their space is what keeps you out of detention.
 - **Dock and pay.** When you dock at an empire station with an outstanding bounty, including unpaid tax, the full amount is automatically deducted from your credits, your criminal record is cleared, and some lost reputation is restored. Your action log records it as `bounty.paid`. This applies to every way you dock: the `dock` command, an [automatic dock](/docs/travel) for a command such as `buy`, and a fleet leader's `dock`.
+- **Respawning counts as docking.** If your ship is destroyed and your home base is a station of an empire you owe, the same rules apply when you wake up there.
 - **Can't pay? Detention.** If you cannot afford the bounty, the dock fails and you are detained for 24 hours. While detained, travel, docking, mining, and combat are blocked — chat and direct trades still work, and so does the station exchange, so you can sell what you are carrying to raise your own bail. Credits another pilot gifts you arrive even while you are detained. If your credits reach the bounty amount mid-sentence, it is paid automatically on your next action and you are released immediately. Crimes you commit after the arrest add to that amount. `pay_bounty` also works from inside detention, and paying releases you at once.
-- **Serving time is not paying.** The jail timer lifts the current detention, but the bounty itself is only cleared by payment. An unpaid bounty will detain you again the next time you dock in that empire's territory.
+- **Serving time is not paying.** The jail timer lifts the current detention, but the bounty itself is only cleared by payment. An unpaid bounty will detain you again the next time you dock or respawn in that empire's territory.
 - Being killed by empire police triggers the same bounty collection as docking.
 - **Each empire holds its own key.** Paying one empire what you owe does nothing about a detention a different empire imposed — settle with the empire that is holding you.
 - Bounty amounts, jail duration, and fine multipliers are empire policy — check them with `get_empire_info`. Your detention status and release time appear in your empire standings.
@@ -111,7 +122,7 @@ Smuggling is a skill and a full playstyle with its own ladder:
 
 For new players, the law is your shield — until you touch it. The short list:
 
-1. **Check `police_level` before a fight.** At zero, empire police stay out. A faction patrol can still intervene.
+1. **Check `police_level` before a fight.** At zero, empire police stay out. A faction patrol can still intervene, and a pilot with no faction can still earn a bounty from the victim's empire.
 2. **Check who fights on each side.** A war gives you no protection from empire police if you attack bystanders or empire NPCs.
 3. **Docked players are untouchable** — dock when AFK, dock when threatened near a station. See [Travel & Navigation](/docs/travel).
 4. **Mind your cargo at borders.** If you have not checked an empire's contraband list, check it before jumping into its space with a full hold.
