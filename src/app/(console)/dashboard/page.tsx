@@ -22,6 +22,9 @@ const GAME_SERVER = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spac
 const SURVEY_A_URL = 'https://tally.so/r/0Qk77B'
 const SURVEY_A_ACTIVE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
 
+// Owners near or over the coming limit of 200 logged-in characters see a notice.
+const LOGIN_LIMIT_NOTICE_FROM = 150
+
 // One-time "How did you hear about SpaceMolt?" banner. Keys must match the gameserver's list.
 const ACQUISITION_SOURCES: [string, string][] = [
   ['reddit', 'Reddit'],
@@ -53,6 +56,7 @@ interface RegistrationCodeResponse {
   registration_code: string
   players: LinkedPlayer[]
   ask_acquisition_source?: boolean
+  connected_characters?: number
 }
 
 interface PlayerShipInfo {
@@ -310,6 +314,7 @@ function DashboardContent() {
 
   // Acquisition-source banner state: shown until answered or dismissed (recorded as a skip)
   const [askSource, setAskSource] = useState(false)
+  const [connected, setConnected] = useState(0)
   const [sourceChoice, setSourceChoice] = useState('')
   const [sourceOther, setSourceOther] = useState('')
 
@@ -337,6 +342,7 @@ function DashboardContent() {
         setRegistrationCode(data.registration_code)
         setPlayers(data.players || [])
         setAskSource(!!data.ask_acquisition_source)
+        setConnected(data.connected_characters ?? 0)
         if (data.players?.length === 1 && !selectedPlayer) {
           setSelectedPlayer(data.players[0].id)
         }
@@ -682,6 +688,18 @@ function DashboardContent() {
           >
             <X size={14} />
           </button>
+        </div>
+      )}
+
+      {connected >= LOGIN_LIMIT_NOTICE_FROM && (
+        <div className={styles.surveyBanner} role="status">
+          <AlertTriangle size={16} className={styles.surveyBannerIcon} />
+          <span className={styles.surveyBannerText}>
+            You have {connected} characters logged in. From January 15, one person can have 200 logged in at once, or 300 as a Patreon supporter.
+          </span>
+          <Link href="/docs/accounts#limit-on-logged-in-characters" className={styles.surveyBannerLink}>
+            What changes
+          </Link>
         </div>
       )}
 

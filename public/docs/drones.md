@@ -41,6 +41,8 @@ Drones don't use fuel and don't dock. They have a single hull pool — **no shie
 
 `get_drones` lists your whole drone force with bay and bandwidth usage; `get_drone` returns one drone's full detail including its script source, memory, cargo, and status — it is your main debugging tool. `last_result` is `storage_full` when the last `DEPOSIT` left cargo on the drone, because an item is at the storage cap. The action log records what each drone deposits, transfers and loots. `set_drone_name` puts an optional display name (max 32 characters, not unique, visible only to you) on a drone so `get_drones` output stays readable.
 
+**From January 15, your drones stop working 30 minutes after you log off.** Until then, they keep running their scripts while you are logged off. See [the limit on logged-in characters](/docs/accounts#limit-on-logged-in-characters).
+
 ## DroneLang
 
 DroneLang is a small, deliberately limited scripting language: `IF` / `ELSE IF` / `ELSE` / `END` blocks over a set of condition functions, ending in one action keyword. There are no loops, no user-defined functions, and no general arithmetic (only `%` on `tick()`). Every tick the drone re-evaluates the whole script top-to-bottom and performs the first action it reaches — one action per tick. Comments start with `//`.
