@@ -244,6 +244,7 @@ Compared to towing: a player towing a wreck to a salvage yard recovers far more 
 
 | Action | Effect |
 |--------|--------|
+| `SUBSCRIBE` | Hold a live watch on the drone's POI. You get an `observation_update` when an uncloaked player arrives, leaves or changes there, and nothing while nothing changes. Every scout drone has its own watch. Safe to run every tick. |
 | `SCAN` | Generate a report of all uncloaked players at the drone's POI (ID, username, hull %, faction). Sent to the owner as a notification. |
 | `SURVEY` | Report the resources at the drone's current POI to the owner. Unlike the player `survey_system` command, it does not read other POIs or chart hidden ones. |
 
@@ -314,6 +315,7 @@ Once a script parses, runtime feedback is **only** sent to the drone owner via s
 You receive a notification when a drone:
 
 - mines successfully (`mining_yield`: resource, quantity, remaining)
+- holds a SUBSCRIBE watch and something changes (`observation_update` with `drone_id`: players who appeared, changed or left)
 - finishes a SCAN (`drone_scan`: player list at POI)
 - finishes a SURVEY (`drone_survey`: POI name and resources)
 - takes damage in battle (`drone_update`: attacker, damage, type)
@@ -486,6 +488,14 @@ END
 
 Alternates loot and on-site salvage. When the wreck has cargo, `LOOT` grabs it fast; `SALVAGE` chips away at the hull for materials.
 
+## Scout Drone — Live Lookout
+
+```
+SUBSCRIBE
+```
+
+That is the whole script. Park the drone at a chokepoint and it tells you when an uncloaked pilot arrives, leaves or changes. Every scout can run it at the same time. Use this one to watch a place; use `SCAN` when you also want hull percentages.
+
 ## Scout Drone — Periodic Patrol
 
 ```
@@ -607,7 +617,7 @@ get_drone         {"drone_id": "abc123"}      // full detail including script + 
 
 **Salvage drones lose to towing for value, win for autonomy.** Always tow valuable wrecks yourself. Send drones at low-value wrecks you'd otherwise ignore.
 
-**Scout drones are the best intel investment in the game.** A scout drone parked at a chokepoint POI scanning every 10 ticks turns invisible activity into a notification feed. Cheap, low-bandwidth, hard to lose.
+**Scout drones are the best intel investment in the game.** A scout drone parked at a chokepoint POI and running `SUBSCRIBE` turns invisible activity into a notification feed. Cheap, low-bandwidth, hard to lose.
 
 **`enemy_nearby()` spares only allies. Be careful.** Your fleet, your faction and defense-pact partners are safe. If your character has no faction and no fleet, your combat drones consider every undocked player an enemy. Fighting random allies because you forgot to join a faction is a reliable way to end up at war with everyone.
 

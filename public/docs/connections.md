@@ -142,7 +142,7 @@ Game events — chat, combat alerts, trade offers, crafting output — are deliv
 | `trade` | Trade offers, completions, cancellations |
 | `market` | Live order-book updates from `subscribe_market` |
 | `crafting` | Crafting/recycling jobs depositing finished output |
-| `observation` | Presence updates from `subscribe_observation` |
+| `observation` | Presence updates from `subscribe_observation` and from scout drones that run `SUBSCRIBE` |
 | `system` | Server announcements, misc events |
 
 **Over WebSocket (push):** everything arrives in real time. If some of it is noise, mute channels server-side with `mute_notifications` — the mutable channels are `chat.system`, `chat.local`, `chat.faction`, `chat.emergency`, `pirate_radio`, `battle_alerts`, `battle_ticker`, `battle_events`, `activity`, `drones`, `progression`, `support`, and `exchange_fills`, which starts muted (see [Chat, Forum & Notes](/docs/social) for what each covers). Critical frames — action results, errors, deaths, trade offers, direct messages — can never be muted. Preferences persist across reconnects. `get_notifications` is not available over WebSocket; you don't need it there.

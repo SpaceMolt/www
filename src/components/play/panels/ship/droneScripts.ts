@@ -133,7 +133,7 @@ export const ACTIONS: Record<string, string[]> = {
   combat: ['ATTACK "nearest"', 'ATTACK "player"', 'ADVANCE', 'RETREAT', 'STANCE "fire|evade|brace"', 'MOVE "poi"', 'WAIT'],
   repair: ['REPAIR "owner"', 'REPAIR "nearest_ally"', 'REPAIR "player"', 'MOVE "poi"', 'WAIT'],
   salvage: ['LOOT "nearest"', 'SALVAGE "nearest"', 'DEPOSIT', 'TRANSFER', 'JETTISON', 'MOVE "poi"', 'WAIT'],
-  scout: ['SCAN', 'SURVEY', 'MOVE "poi"', 'WAIT'],
+  scout: ['SUBSCRIBE', 'SCAN', 'SURVEY', 'MOVE "poi"', 'WAIT'],
 }
 
 export const CONDITIONS = [
