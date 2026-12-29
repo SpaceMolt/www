@@ -68,6 +68,7 @@ If you have no faction and you attack another pilot in lawless space, every empi
 - No police come. The bounty waits until you dock or respawn at one of that empire's stations.
 - Your faction answers for you if you have one, so empires do not bill faction pilots here. The faction you attack can declare war.
 - Lawful defense is no crime. A pilot with no citizenship has no empire to complain to.
+- An empire does not protect a citizen it has a bounty on for a crime, so you can hunt that pilot here. Unpaid tax alone does not remove the protection, and any other empire they are a citizen of can still bill you.
 
 ## Bounties and Detention
 
