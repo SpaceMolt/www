@@ -192,6 +192,18 @@ facility action=job_add facility_id=<engine id> recipe_id=orbital_transfer_burn 
 - A run waits while the station is in a battle (`pause_reason=in_battle`).
 - Each run writes a `faction.station_moved` entry to the faction log, with the distance and the cells used.
 
+An anchored station can also turn to another side of its POI. Use an angle as the target:
+
+```text
+facility action=job_add facility_id=<engine id> recipe_id=orbital_transfer_burn quantity=8 target=angle:180
+```
+
+- The angle is a whole number of degrees from 0 to 359. 0 is the +x direction of POI positions and 90 is +y.
+- Each run costs the same as a normal move and turns the station by up to 0.1 AU, the shorter way round. The opposite side of a POI is 8 runs away in most systems.
+- The station keeps its anchor and its location bonus while it turns. When it reaches the angle, the job ends and the cells and labor for unused runs go back.
+- The station keeps the angle when it later moves to another POI.
+- An adrift station cannot turn. Move it to a POI first.
+
 ### Buying or selling an assembled station
 
 Faction leaders can sell an assembled, stationary station or outpost through the normal direct trade commands. Mobile bases cannot transfer this way. Both players must lead different factions. `manage_bases` or `manage_treasury` permission alone does not authorize a sale.
