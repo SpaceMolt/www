@@ -239,7 +239,9 @@ distress_signal distress_type=tow
 
 - The tug arrives in about 5 minutes. Stay undocked at the same POI, or it turns back.
 - It docks you at the nearest public station that sells fuel.
-- The fee is 500 credits. In known space, away from hazards, the tow is free if you have less than 1,000 credits. Tows from hazards and frontier systems cost much more.
+- The fee is 100 credits plus 100 per jump, at most 500. It is 100 if the station is in your system.
+- In known space, away from hazards, the tow is free if you have less than 1,000 credits.
+- Tows from hazards and out of frontier systems cost much more. If your ship is already at a frontier station you can use, docking there costs 100.
 - A tow has no cooldown. You cannot call one in a battle, while another ship holds you, or as a fleet member who is not the leader.
 
 ### Calling for rescue: `distress_signal`
