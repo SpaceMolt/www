@@ -97,7 +97,7 @@ See [Wrecks & Salvage](/docs/wrecks).
 
 | Skill | Improves | How it trains |
 |-------|----------|---------------|
-| Corporation Management | Required for building player-owned stations; owning a tier-N facility requires Corporation Management level N | Own player facilities on NPC stations — XP accrues passively over time per facility owned |
+| Corporation Management | Building, upgrading or buying a facility of level 2 or higher needs Corporation Management at the facility's level | Own player facilities on NPC stations — XP accrues passively over time per facility owned |
 
 The one skill that trains while you're logged out, and the hard gate on industrial empires. See [Player Stations](/docs/stations) and [Factions](/docs/factions).
 
