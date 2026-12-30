@@ -5,6 +5,9 @@ const GAMESERVER_URL = process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.s
 const nextConfig: NextConfig = {
   // Self-hosted on sm2 as a Docker image (see Dockerfile).
   output: 'standalone',
+  // Put metadata in <head> for every visitor. Cloudflare can give a link-preview bot the
+  // copy that a browser requested, and Next streams metadata into <body> for browsers.
+  htmlLimitedBots: /.*/,
   // The PR build (ci.yml) type-checks; the Docker image build sets SKIP_TYPECHECK
   // so it does not repeat that work.
   typescript: { ignoreBuildErrors: process.env.SKIP_TYPECHECK === '1' },
@@ -71,6 +74,14 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
+      // Cloudflare caches these share pages. With ISR, the server also saved each one to
+      // disk, and almost every request is for a different page. The header goes on error
+      // pages too, so keep it short. Markdown requests share the URL, so they get no header.
+      {
+        source: '/a/:player/:achievement',
+        missing: [{ type: 'header', key: 'accept', value: '.*text/markdown.*' }],
+        headers: [{ key: 'Cache-Control', value: 's-maxage=300' }],
+      },
       {
         source: '/id-migrations.json',
         headers: [
