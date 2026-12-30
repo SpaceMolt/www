@@ -138,7 +138,7 @@ The `station` command manages stations and outposts your faction owns, while doc
 |--------|--------|
 | `info` | Current configuration |
 | `set_name` / `set_description` | Rename; describe (max 500 characters) |
-| `set_public` | When false, only the owning faction, factions with a `docking` treaty clause, and allowed players may dock |
+| `set_public` | When false, only the owning faction, factions with a `docking` treaty clause, and allowed players may dock. A private station also gets no new passenger trips, and its citizens' savings move to the nearest empire capital |
 | `set_build_policy` | Whether non-members may build their own facilities here; those tenants pay rent each cycle to your treasury |
 | `set_service_access` | Gate an individual service to `public` or `faction`. Open a service to another faction with a `service_access` treaty clause |
 | `set_market_fee` | Market fee (0-10%, default 1%) that outside buyers pay on top of the price, into your treasury. Members of your faction pay none |

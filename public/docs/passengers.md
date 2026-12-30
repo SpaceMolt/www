@@ -44,7 +44,7 @@ The [Galactic Reserve](/docs/economy#the-galactic-reserve) can pay up to 10% of 
 
 `list_station_passengers` also reports the station's passenger market: `fare_surge` (0.6x–2.0x), a `demand_level` summary, and a `market_conditions` explanation. Surge rises where passengers have waited a long time for pickup and falls where service is prompt — underserved stations pay premium fares, while well-served stations pay less but generate more travelers over time. Passenger volume follows the economy: busy trade hubs produce and attract more travelers, broke stations fewer. Hunting neglected routes is the arbitrage game of this profession.
 
-Player-faction stations are real stops in citizens' travel plans too, both as destinations and pickup points — see [Stations](/docs/stations).
+Player-faction stations are real stops in citizens' travel plans too, both as destinations and pickup points — see [Stations](/docs/stations). The station must be public. Citizens take no new trips to or from a private player station, not even with that faction's own pilots. Passengers who are already aboard keep their trip, but you still need docking access to deliver them.
 
 ## Connecting Flights
 
