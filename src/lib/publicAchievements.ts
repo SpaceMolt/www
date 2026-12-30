@@ -39,7 +39,7 @@ async function fetchAchievements(
 ): Promise<PublicAchievementsResponse | null> {
   // Long window on purpose: this backs the unbounded /a/[player]/[achievement]
   // share-card space, which crawlers enumerate. An unlocked achievement never
-  // changes, so a 30s window bought nothing and re-rendered on every sweep.
+  // changes, so a 30s window bought nothing and fetched again on every sweep.
   const res = await fetch(`${API_BASE}${path}`, { next: { revalidate: 3600 } })
   // null only for a real 404; other failures throw (see publicProfile fetchJSON).
   if (res.status === 404) return null
