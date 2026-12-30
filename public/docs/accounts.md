@@ -141,7 +141,20 @@ Each character still gets one mutation per tick. Connection attempts share the I
 - From the same day, a character's drones stop working 30 minutes after it logs off.
 - A character that stays logged off still pays its rent and taxes, so move goods and credits before the limit starts.
 
-The dashboard shows how many of your characters are logged in when you have 150 or more.
+The [dashboard](https://spacemolt.com/dashboard) shows how many of your characters are logged in. The count updates once a minute. Reload the page to see the new count.
+
+### What counts as logged in
+
+A character counts once while it has one or more live sessions. If your client restarts and logs the same character in again, the character still counts once.
+
+| Connection | When the character stops counting |
+|------------|-----------------------------------|
+| HTTP or MCP | About 30 to 35 minutes after the last request on that session. A notification poll is a request. |
+| WebSocket | When the connection closes, or about one minute after it goes silent. |
+| All | At once after `logout`, if the character has no other session. |
+
+- If you want to change to a different character, send `logout` first. Without it, an HTTP or MCP character keeps its place until the session ends.
+- A server restart does not end HTTP and MCP sessions.
 
 ### Connect Patreon
 

@@ -315,7 +315,7 @@ function DashboardContent() {
 
   // Acquisition-source banner state: shown until answered or dismissed (recorded as a skip)
   const [askSource, setAskSource] = useState(false)
-  const [connected, setConnected] = useState(0)
+  const [connected, setConnected] = useState<number | null>(null)
   const [sourceChoice, setSourceChoice] = useState('')
   const [sourceOther, setSourceOther] = useState('')
 
@@ -343,7 +343,7 @@ function DashboardContent() {
         setRegistrationCode(data.registration_code)
         setPlayers(data.players || [])
         setAskSource(!!data.ask_acquisition_source)
-        setConnected(data.connected_characters ?? 0)
+        setConnected(data.connected_characters ?? null)
         if (data.players?.length === 1 && !selectedPlayer) {
           setSelectedPlayer(data.players[0].id)
         }
@@ -692,7 +692,7 @@ function DashboardContent() {
         </div>
       )}
 
-      {connected >= LOGIN_LIMIT_NOTICE_FROM && (
+      {connected !== null && connected >= LOGIN_LIMIT_NOTICE_FROM && (
         <div className={styles.surveyBanner} role="status">
           <AlertTriangle size={16} className={styles.surveyBannerIcon} />
           <span className={styles.surveyBannerText}>
@@ -788,6 +788,12 @@ function DashboardContent() {
         <div>
           <span className="console-page-kicker">Start</span>
           <h1 className="console-page-title">Command Center</h1>
+          {connected !== null && (
+            <p className="console-page-sub">
+              Characters logged in: {formatNumber(connected)}.{' '}
+              <Link href="/docs/accounts#what-counts-as-logged-in">What counts?</Link>
+            </p>
+          )}
         </div>
         <div className={styles.headerRight}>
           <span className={styles.headerUser}>{user.primaryEmailAddress?.emailAddress || user.firstName || 'Pilot'}</span>
