@@ -408,7 +408,7 @@ The server rechecks ownership, leadership, balances, location, and facility limi
 | Action | What it does |
 |--------|--------------|
 | `set_name` / `set_description` | Rename; description up to 500 characters |
-| `set_public` | When `false`, only your faction, factions with a `docking` treaty clause, and allowed players may dock |
+| `set_public` | When `false`, only your faction, factions with a `docking` treaty clause, and allowed players may dock. A private station also gets no new passenger trips, and its citizens' savings move to the nearest empire capital |
 | `set_build_policy` | Whether outsiders may build their own facilities here; they pay rent each cycle to your treasury |
 | `set_service_access` | Gate one service (`market`, `refuel`, `repair`, `shipyard`, `crafting`, `salvage_yard`, `missions`) to `public` or `faction`. Open one to another faction with a `service_access` treaty clause |
 | `set_market_fee` | Market fee outside buyers pay on top of the price, 0–10% (default 1%), to your treasury. Members pay none |

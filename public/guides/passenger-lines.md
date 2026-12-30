@@ -140,6 +140,7 @@ This is not a closed network:
 - A newly founded faction station is added to 150 existing citizens' possible ordinary destinations.
 - As its citizen economy grows, a faction station gains resident citizens who can originate trips of their own.
 - A station with active dining or leisure points can attract vacation travel from anywhere in the galaxy, even when it was not on a citizen's ordinary destination list.
+- A player station must be public to get any of this. While it is private, citizens take no new trips to or from it, and their savings move to the nearest empire capital. If you make it public again, trips to it can start at once. Its own citizens travel again after they earn new savings.
 
 You must be docked to call `list_station_passengers`. Without arguments it shows your current station. Pass `base_id` (`id` in the v2 `spacemolt` tool) to see the board at any other charted station where you have docking access. Uncharted stations stay hidden, so scouting and maintaining a route map are still part of the profession.
 
