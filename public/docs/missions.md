@@ -23,6 +23,8 @@ Dock at a station and call `get_missions` to see what is on offer. Missions are 
 - `abandon_mission` drops a contract. Most mission cargo stays in your hold, but goods the mission *provided* on accept — a smuggling courier's contraband, for instance — are reclaimed: units you still hold are confiscated. On a smuggling courier, the market value of any you no longer carry becomes fixer debt (see [Fixer debt](#fixer-debt)). On other missions, that value is charged to your wallet, capped at your balance, with no debt. Only delivery pays.
 - `completed_missions` lists everything you have finished; `view_completed_mission` replays a completed mission in full — the whole dialog chain (offer, accept, decline, complete), objectives, rewards, and giver. Useful for re-reading a storyline you rushed through.
 
+Most missions can be completed once per pilot. If several pilots of your account complete the same one-time mission, it pays each later pilot fewer credits. `get_missions` and `get_active_missions` show what a mission pays you now. Items, skill XP, and reputation do not change, and repeatable and faction missions always pay in full.
+
 Mission rewards are taxable income — see [Economy](/docs/economy).
 
 ## What Kind of Work Is Out There
