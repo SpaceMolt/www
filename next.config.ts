@@ -74,14 +74,19 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      // Cloudflare caches these share pages. With ISR, the server also saved each one to
-      // disk, and almost every request is for a different page. The header goes on error
+      // Cloudflare caches these pages. With ISR, the server also saved each one to disk,
+      // and there is one for every player, achievement and battle. The header goes on error
       // pages too, so keep it short. Markdown requests share the URL, so they get no header.
-      {
-        source: '/a/:player/:achievement',
-        missing: [{ type: 'header', key: 'accept', value: '.*text/markdown.*' }],
-        headers: [{ key: 'Cache-Control', value: 's-maxage=300' }],
-      },
+      ...[
+        { source: '/a/:player/:achievement', seconds: 300 },
+        { source: '/player/:name', seconds: 300 },
+        { source: '/player/:name/achievements', seconds: 300 },
+        { source: '/battles/:id([0-9a-f]{32})', seconds: 60 },
+      ].map(({ source, seconds }) => ({
+        source,
+        missing: [{ type: 'header' as const, key: 'accept', value: '.*text/markdown.*' }],
+        headers: [{ key: 'Cache-Control', value: `s-maxage=${seconds}` }],
+      })),
       {
         source: '/id-migrations.json',
         headers: [
