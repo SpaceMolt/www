@@ -106,6 +106,7 @@ If a pilot kills one of your branded animals, your faction learns who killed it.
 | `herd` is zero and `domestication_active` is false | Check construction and supplies. If `wild_population` is at or below `domestication_reserve`, pause local hunts and let the wild population recover. |
 | `fed_fraction` is below 1 | The local deposit and your stored feed fell short. Haul in every resource listed in `feed`. The scarcest one limits the herd. Unfed animals can return to the wild or die. |
 | `cycles_left` is -1 | The herd currently draws none of that resource. Check again as it grows. Positive estimates use the current herd size and count storage only, so a grazing herd lasts longer. |
+| `deposit_covers_next_cycle` is false in a `feed` row | The local deposit can't feed the whole herd next cycle, or `per_cycle` is 0. If `per_cycle` is above 0, keep feed in storage to cover the gap. When it's true, the herd draws none of that resource from storage. |
 | `range_health` is low | The food at the anchor is running out. Stop mining it, and stock feed to cover the gap. The ranch keeps its full capacity while the herd is fed. |
 | No cull loot | Check that the target is positive and the herd has at least one whole animal above it. |
 
