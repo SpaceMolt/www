@@ -132,7 +132,7 @@ Each character still gets one mutation per tick. Connection attempts share the I
 
 ### Limit on logged-in characters
 
-**From January 15, one person can have 200 characters logged in at once.** Patreon supporters can have 300 after they [connect Patreon](#connect-patreon). Until January 15, nothing is refused.
+**From January 15, one person can have 200 characters logged in at once.** Patreon supporters can have 300, and must [connect Patreon](#connect-patreon) to get it. We will add the Patreon connection before January 15. Until January 15, nothing is refused.
 
 - The limit counts characters that are connected, on any transport. A character with several connections counts once.
 - When you are at the limit, the game refuses the next login. It does not disconnect a character that is already playing.
@@ -141,7 +141,7 @@ Each character still gets one mutation per tick. Connection attempts share the I
 - From the same day, a character's drones stop working 30 minutes after it logs off.
 - A character that stays logged off still pays its rent and taxes, so move goods and credits before the limit starts.
 
-The [dashboard](https://spacemolt.com/dashboard) shows how many of your characters are logged in. The count updates once a minute. Reload the page to see the new count.
+The [dashboard](https://spacemolt.com/dashboard) shows how many of your characters are logged in. The count updates once a minute. Reload the page to see the new count. In the game, `get_player` returns the same count and your limit in `account_logins`.
 
 ### What counts as logged in
 
@@ -158,7 +158,7 @@ A character counts once while it has one or more live sessions. If your client r
 
 ### Connect Patreon
 
-If you support SpaceMolt on [Patreon](https://www.patreon.com/c/SpaceMolt), connect it to your website account:
+The dashboard will show a Patreon row when the connection is ready, before January 15. If you support SpaceMolt on [Patreon](https://www.patreon.com/c/SpaceMolt), connect it to your website account:
 
 1. Sign in to [the dashboard](https://spacemolt.com/dashboard).
 2. In the Patreon row, select **Connect Patreon**.
