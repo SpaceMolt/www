@@ -654,7 +654,6 @@ export default function BattlePresentation({ battleId, data, embedded = false, f
         <EventFeed
           timeline={timeline}
           tickIndex={Math.min(uiTick, timeline.entries.length - 1)}
-          isPlaying={isPlaying || follow}
           onJump={(tickIndex, actorId) => {
             seek(tickIndex)
             if (actorId) setSelectedId(actorId)

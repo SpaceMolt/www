@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import styles from './BattleViewer.module.css'
 import { useTranslation } from '@/i18n'
 import type { BattleTimeline, BattleEvent, BattleEventKind } from '@/lib/battle/timeline'
@@ -20,7 +20,6 @@ const FILTERS: Record<FilterKey, BattleEventKind[] | null> = {
 interface Props {
   timeline: BattleTimeline
   tickIndex: number
-  isPlaying: boolean
   onJump: (tickIndex: number, actorId?: string) => void
 }
 
@@ -37,12 +36,14 @@ export function eventFeedText(
  * Scrolling combat log up to the current playhead. Click a row to jump the
  * replay to that moment (and select the ship involved).
  */
-export default function EventFeed({ timeline, tickIndex, isPlaying, onJump }: Props) {
+export default function EventFeed({ timeline, tickIndex, onJump }: Props) {
   const { t } = useTranslation()
   const [filter, setFilter] = useState<FilterKey>('all')
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const pinnedToEnd = useRef(true)
+  const lastTop = useRef(0)
+  const boxSize = useRef('')
   const feedId = useId()
 
   const visible = useMemo(() => {
@@ -62,13 +63,23 @@ export default function EventFeed({ timeline, tickIndex, isPlaying, onJump }: Pr
     return rows.length > 400 ? rows.slice(rows.length - 400) : rows
   }, [timeline, tickIndex, filter])
 
+  // Follow every row change, paused or not. A language change (t) rewraps the rows.
+  const followEnd = () => {
+    const el = listRef.current
+    if (el && pinnedToEnd.current) el.scrollTop = el.scrollHeight
+  }
+  useLayoutEffect(followEnd, [visible, t])
+  // A resize rewraps them too.
   useEffect(() => {
     const el = listRef.current
     if (!el) return
-    if (isPlaying && pinnedToEnd.current) {
-      el.scrollTop = el.scrollHeight
-    }
-  }, [visible, isPlaying])
+    const observer = new ResizeObserver(() => {
+      boxSize.current = `${el.clientWidth}x${el.clientHeight}`
+      followEnd()
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <aside className={styles.feed}>
@@ -92,7 +103,12 @@ export default function EventFeed({ timeline, tickIndex, isPlaying, onJump }: Pr
         onScroll={() => {
           const el = listRef.current
           if (!el) return
-          pinnedToEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+          // Only the user scrolling up stops the follow. A rewrap also leaves a gap at the end,
+          // and the browser sends a resize's own scroll event before the observer runs.
+          const resized = boxSize.current !== `${el.clientWidth}x${el.clientHeight}`
+          if (el.scrollHeight - el.scrollTop - el.clientHeight < 40) pinnedToEnd.current = true
+          else if (el.scrollTop < lastTop.current && !resized) pinnedToEnd.current = false
+          lastTop.current = el.scrollTop
         }}
       >
         {visible.length === 0 && <div className={styles.feedEmpty}>{t('battles.noEvents')}</div>}
