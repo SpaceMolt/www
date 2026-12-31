@@ -22,13 +22,15 @@ const internalExploreLinks = exploreGroups.flatMap((g) => g.items.filter((i) => 
 export function Nav() {
   const pathname = usePathname()
   const [dropdownOpen, setDropdownOpen] = useState(false)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [mobileMenuWanted, setMobileMenuOpen] = useState(false)
   const dropdownRef = useRef<HTMLLIElement>(null)
   const mobileMenuRef = useRef<HTMLDivElement>(null)
 
   const { t } = useTranslation()
   const { open: searchOpen, setOpen: setSearchOpen, isMac } = useSiteSearch()
   const closeSearch = useCallback(() => setSearchOpen(false), [setSearchOpen])
+  // The search dialog covers the menu: only one of them locks body scroll at a time.
+  const mobileMenuOpen = mobileMenuWanted && !searchOpen
 
   const isExploreActive = internalExploreLinks.some(
     ({ href }) => pathname === href || pathname.startsWith(href + '/'),
@@ -241,10 +243,7 @@ export function Nav() {
           <button
             type="button"
             className="mobile-menu-link"
-            onClick={() => {
-              closeMobileMenu()
-              setSearchOpen(true)
-            }}
+            onClick={() => setSearchOpen(true)}
           >
             {t('search.label')}
           </button>

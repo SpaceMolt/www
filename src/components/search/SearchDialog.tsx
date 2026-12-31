@@ -61,6 +61,8 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
+        // /play modals listen on window: Escape must not close the one underneath too.
+        e.stopPropagation()
         onClose()
       }
     }
@@ -181,7 +183,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
       })
       return
     }
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && e.target === inputRef.current) {
       const hit = ordered[active]
       if (hit) {
         e.preventDefault()
@@ -287,8 +289,8 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
                     <Link
                       key={hit.id}
                       href={hit.href}
-                      // Prefetching a profile would query the server on every keystroke.
-                      prefetch={hit.section === 'Players' ? false : undefined}
+                      // Prefetching every row would query the server on each keystroke.
+                      prefetch={false}
                       id={`search-hit-${index}`}
                       role="option"
                       aria-selected={isActive}
