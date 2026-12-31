@@ -88,7 +88,7 @@ export function SettingsPanel() {
   }, [store, dockedAt, reportError])
 
   const handleLogout = useCallback(() => {
-    void store.account.logout().catch(() => {})
+    store.account.close()
     if (onSwitchPlayer) onSwitchPlayer()
   }, [store, onSwitchPlayer])
 

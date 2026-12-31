@@ -62,10 +62,10 @@ function CharacterMenu({ username }: { username: string }) {
   useClickOutside(ref, open, close)
   const others = players.filter((p) => p.id !== myId).sort((a, b) => a.username.localeCompare(b.username))
   const shown = others.filter((p) => p.username.toLowerCase().includes(query.trim().toLowerCase()))
-  // Same teardown as the log-out button: end this session, then mount the next character.
+  // Same teardown as the log-out button: close this connection, then mount the next character.
   const leave = (next?: () => void) => {
     close()
-    void store.account.logout().catch(() => {})
+    store.account.close()
     next?.()
   }
 
@@ -117,8 +117,9 @@ export function TopBar({ onShowShortcuts }: { onShowShortcuts?: () => void }) {
 
   const handleLogout = useCallback(() => {
     // Switching players tears down the AccountProvider (fresh Account per
-    // player), so no local state reset is needed beyond leaving the session.
-    void store.account.logout().catch(() => {})
+    // player), so no local state reset is needed beyond closing the connection.
+    // Not logout(): that ends the sessions of an agent that plays this character too.
+    store.account.close()
     if (onSwitchPlayer) onSwitchPlayer()
   }, [store, onSwitchPlayer])
 
