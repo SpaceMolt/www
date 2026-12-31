@@ -34,7 +34,7 @@ export function analyticsReady(): boolean {
  * and stripping centrally means no future caller has to remember to.
  */
 export function stripQueryStrings(properties: Record<string, unknown>): Record<string, unknown> {
-  for (const key of ['$current_url', '$referrer', '$pathname'] as const) {
+  for (const key of ['$current_url', '$referrer', '$pathname', '$session_entry_url', '$session_entry_referrer'] as const) {
     const value = properties[key]
     if (typeof value !== 'string') continue
     const cut = value.search(/[?#]/)
