@@ -61,6 +61,8 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
+        // /play modals listen on window: Escape must not close the one underneath too.
+        e.stopPropagation()
         onClose()
       }
     }
@@ -137,12 +139,24 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
 
   // Grouped for display, flat for keyboard navigation — the arrow keys walk the
   // same order the eye does.
+  const term = query.trim()
+  const settled = hits.length > 0 || status === 'ready' || status === 'unavailable'
   const groups = useMemo(() => {
-    return SECTION_ORDER.map((section) => ({
+    const sections = SECTION_ORDER.map((section) => ({
       section,
       hits: hits.filter((h) => h.section === section),
-    })).filter((g) => g.hits.length > 0)
-  }, [hits])
+    }))
+    // Players are not in the static index and the dialog never queries the
+    // server, so this row only links to the profile page, which does the lookup.
+    if (term !== '' && settled) {
+      const href = `/player/${encodeURIComponent(term)}`
+      sections.push({
+        section: 'Players',
+        hits: [{ id: 'player', href, title: t('search.findPlayer', { query: term }), excerpt: '', section: 'Players' }],
+      })
+    }
+    return sections.filter((g) => g.hits.length > 0)
+  }, [hits, term, settled, t])
 
   const ordered = useMemo(() => groups.flatMap((g) => g.hits), [groups])
 
@@ -169,7 +183,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
       })
       return
     }
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && e.target === inputRef.current) {
       const hit = ordered[active]
       if (hit) {
         e.preventDefault()
@@ -202,8 +216,6 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
   }, [active, hits])
 
   if (!open) return null
-
-  const term = query.trim()
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -260,7 +272,7 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
             <p className={styles.note}>{t('search.searching')}</p>
           )}
 
-          {status === 'ready' && term !== '' && ordered.length === 0 && (
+          {status === 'ready' && term !== '' && hits.length === 0 && (
             <p className={styles.note}>{t('search.empty', { query: term })}</p>
           )}
 
@@ -277,6 +289,8 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
                     <Link
                       key={hit.id}
                       href={hit.href}
+                      // Prefetching every row would query the server on each keystroke.
+                      prefetch={false}
                       id={`search-hit-${index}`}
                       role="option"
                       aria-selected={isActive}

@@ -144,6 +144,12 @@ nav.site-nav {
   border-color: var(--shell-orange);
 }
 
+.nav-links button.nav-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
 /* === Community buttons (Discord / Patreon) ===
    Secondary tier: outlined chrome with the brand colour carried by the icon,
    so they read as distinct destinations without competing with the orange CTA. */
@@ -340,6 +346,12 @@ nav.site-nav {
     padding: 0.4rem 0.6rem;
     letter-spacing: 0.04em;
   }
+  .nav-links button.nav-search {
+    padding-inline: 0.25rem;
+  }
+  .nav-search-keys {
+    display: none;
+  }
 }
 
 /* Nav medium screen */
@@ -363,6 +375,19 @@ nav.site-nav {
   }
   .nav-social-label {
     display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  nav.site-nav {
+    padding-inline: 1rem;
+  }
+  .nav-links {
+    gap: 0.25rem;
+  }
+  .nav-links a,
+  .nav-links button {
+    padding-inline: 0.35rem;
   }
 }
 
