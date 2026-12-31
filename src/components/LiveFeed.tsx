@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import styles from './LiveFeed.module.css'
 import { subscribeToEvents, subscribeToStatus } from '@/lib/sharedEventSource'
+import { fetchWithPass } from '@/lib/websitePass'
 import { timeAgo } from '@/lib/format'
 import { humanizeID } from '@/lib/battle/format'
 
@@ -365,7 +366,6 @@ const eventTextStyles = `
 // The same recent-event buffer the SSE stream replays on connect, as plain JSON.
 // Fetching it on mount fills the feed a round-trip after hydration instead of
 // leaving it on "Waiting for events..." until the first live event shows up.
-const SEED_URL = `${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/api/events`
 const SEED_TIMEOUT_MS = 2500
 
 // Identity of an event, used to drop duplicates. The gameserver replays its
@@ -557,7 +557,7 @@ export function LiveFeed({ onClose, onStatusChange, hideHeader }: LiveFeedProps)
   // dropped by the dedupe above.
   useEffect(() => {
     let cancelled = false
-    fetch(SEED_URL, { signal: AbortSignal.timeout(SEED_TIMEOUT_MS) })
+    fetchWithPass('/api/events', { signal: AbortSignal.timeout(SEED_TIMEOUT_MS) })
       .then((response) => (response.ok ? response.json() : null))
       .then((body) => {
         if (cancelled) return
