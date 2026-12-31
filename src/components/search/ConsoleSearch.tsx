@@ -1,10 +1,11 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { Search } from 'lucide-react'
 import { useTranslation } from '@/i18n'
 import { SearchDialog } from './SearchDialog'
+import { useSiteSearch } from './useSiteSearch'
 import { shouldShowConsoleSearchField } from './consoleSearchRoutes'
 import styles from './search.module.css'
 
@@ -28,23 +29,7 @@ export function ConsoleSearch() {
   const { t } = useTranslation()
   const pathname = usePathname()
   const showField = shouldShowConsoleSearchField(pathname)
-  const [open, setOpen] = useState(false)
-  const [isMac, setIsMac] = useState(true)
-
-  useEffect(() => {
-    setIsMac(/mac/i.test(navigator.platform))
-  }, [])
-
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setOpen((v) => !v)
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [])
+  const { open, setOpen, isMac } = useSiteSearch()
 
   // Closing the dialog hands focus back to whatever opened it — which, when that
   // was the docs field, would immediately re-fire its focus handler and reopen.
@@ -57,11 +42,11 @@ export function ConsoleSearch() {
     setTimeout(() => {
       reopenGuard.current = false
     }, 0)
-  }, [])
+  }, [setOpen])
 
   const openFromField = useCallback(() => {
     if (!reopenGuard.current) setOpen(true)
-  }, [])
+  }, [setOpen])
 
   return (
     <>

@@ -373,6 +373,7 @@
     "hint": "Type to search docs, guides, the codex, and news.",
     "searching": "Searching...",
     "empty": "No results for \"{query}\".",
+    "findPlayer": "Find player \"{query}\"",
     "unavailable": "Search is unavailable in development.",
     "footerMove": "Navigate",
     "footerOpen": "Open",

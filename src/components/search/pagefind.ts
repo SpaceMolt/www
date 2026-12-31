@@ -66,7 +66,7 @@ export function resultUrlToHref(url: string): string {
   return href === '' ? '/' : href
 }
 
-export type SearchSection = 'Codex' | 'Docs' | 'Guides' | 'News' | 'Site'
+export type SearchSection = 'Codex' | 'Docs' | 'Guides' | 'News' | 'Site' | 'Players'
 
 /** Section is read straight off the URL prefix — no extra Pagefind metadata needed. */
 export function sectionForHref(href: string): SearchSection {

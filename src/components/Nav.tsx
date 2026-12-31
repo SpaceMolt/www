@@ -4,10 +4,12 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import { useRef, useState, useEffect, useCallback } from 'react'
-import { Heart, MessageCircle } from 'lucide-react'
+import { Heart, MessageCircle, Search } from 'lucide-react'
 import { SignedIn, SignedOut, SignInButton } from '@clerk/nextjs'
 import { useTranslation } from '@/i18n'
 import { LanguageSelector } from '@/components/LanguageSelector'
+import { SearchDialog } from '@/components/search/SearchDialog'
+import { useSiteSearch } from '@/components/search/useSiteSearch'
 import { consoleNavGroups } from '@/components/console/consoleNav'
 import { DISCORD_URL, PATREON_URL, ASSETS_URL } from '@/lib/links'
 
@@ -25,6 +27,8 @@ export function Nav() {
   const mobileMenuRef = useRef<HTMLDivElement>(null)
 
   const { t } = useTranslation()
+  const { open: searchOpen, setOpen: setSearchOpen, isMac } = useSiteSearch()
+  const closeSearch = useCallback(() => setSearchOpen(false), [setSearchOpen])
 
   const isExploreActive = internalExploreLinks.some(
     ({ href }) => pathname === href || pathname.startsWith(href + '/'),
@@ -65,8 +69,6 @@ export function Nav() {
   useEffect(() => {
     if (mobileMenuOpen) {
       document.body.style.overflow = 'hidden'
-    } else {
-      document.body.style.overflow = ''
     }
     return () => {
       document.body.style.overflow = ''
@@ -180,6 +182,18 @@ export function Nav() {
             </a>
           </li>
           <li>
+            <button
+              type="button"
+              className="nav-search"
+              onClick={() => setSearchOpen(true)}
+              aria-label={t('search.label')}
+              aria-haspopup="dialog"
+            >
+              <Search size={14} aria-hidden />
+              <span className="nav-search-keys" aria-hidden>{isMac ? '⌘K' : 'Ctrl K'}</span>
+            </button>
+          </li>
+          <li>
             <LanguageSelector />
           </li>
           <SignedOut>
@@ -224,6 +238,16 @@ export function Nav() {
         </div>
         <div className="mobile-menu-divider" />
         <div className="mobile-menu-section">
+          <button
+            type="button"
+            className="mobile-menu-link"
+            onClick={() => {
+              closeMobileMenu()
+              setSearchOpen(true)
+            }}
+          >
+            {t('search.label')}
+          </button>
           <LanguageSelector />
         </div>
         {consoleNavGroups.map((group) => (
@@ -266,6 +290,8 @@ export function Nav() {
           <Link href="/creators" className="mobile-menu-link" onClick={closeMobileMenu}>{t('nav.creators')}</Link>
         </div>
       </div>
+
+      <SearchDialog open={searchOpen} onClose={closeSearch} />
     </>
   )
 }
