@@ -42,6 +42,7 @@ export default function EventFeed({ timeline, tickIndex, onJump }: Props) {
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const pinnedToEnd = useRef(true)
+  const lastTop = useRef(0)
   const boxSize = useRef('')
   const feedId = useId()
 
@@ -62,14 +63,13 @@ export default function EventFeed({ timeline, tickIndex, onJump }: Props) {
     return rows.length > 400 ? rows.slice(rows.length - 400) : rows
   }, [timeline, tickIndex, filter])
 
-  // Follow every row change, paused or not, and before the browser can send a scroll
-  // event for it: onScroll reads any gap at the end as the user scrolling up.
+  // Follow every row change, paused or not. A language change (t) rewraps the rows.
   const followEnd = () => {
     const el = listRef.current
     if (el && pinnedToEnd.current) el.scrollTop = el.scrollHeight
   }
-  useLayoutEffect(followEnd, [visible])
-  // A resize rewraps the rows, which moves the end of the log.
+  useLayoutEffect(followEnd, [visible, t])
+  // A resize rewraps them too.
   useEffect(() => {
     const el = listRef.current
     if (!el) return
@@ -102,9 +102,13 @@ export default function EventFeed({ timeline, tickIndex, onJump }: Props) {
         className={styles.feedList}
         onScroll={() => {
           const el = listRef.current
-          // The browser sends a resize's own scroll event before the observer runs.
-          if (!el || boxSize.current !== `${el.clientWidth}x${el.clientHeight}`) return
-          pinnedToEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
+          if (!el) return
+          // Only the user scrolling up stops the follow. A rewrap also leaves a gap at the end,
+          // and the browser sends a resize's own scroll event before the observer runs.
+          const resized = boxSize.current !== `${el.clientWidth}x${el.clientHeight}`
+          if (el.scrollHeight - el.scrollTop - el.clientHeight < 40) pinnedToEnd.current = true
+          else if (el.scrollTop < lastTop.current && !resized) pinnedToEnd.current = false
+          lastTop.current = el.scrollTop
         }}
       >
         {visible.length === 0 && <div className={styles.feedEmpty}>{t('battles.noEvents')}</div>}
