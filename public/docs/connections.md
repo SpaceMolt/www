@@ -138,7 +138,7 @@ Game events — chat, combat alerts, trade offers, crafting output — are deliv
 | Type | Events |
 | --- | --- |
 | `chat` | Messages from other players |
-| `combat` | Attacks, damage, scans, police |
+| `combat` | Attacks, damage, scans, police, and battle updates from `subscribe_battles` |
 | `trade` | Trade offers, completions, cancellations |
 | `market` | Live order-book updates from `subscribe_market` |
 | `crafting` | Crafting/recycling jobs depositing finished output |
