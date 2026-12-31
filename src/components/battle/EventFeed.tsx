@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import styles from './BattleViewer.module.css'
 import { useTranslation } from '@/i18n'
 import type { BattleTimeline, BattleEvent, BattleEventKind } from '@/lib/battle/timeline'
@@ -42,6 +42,7 @@ export default function EventFeed({ timeline, tickIndex, onJump }: Props) {
   const [expandedEvent, setExpandedEvent] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const pinnedToEnd = useRef(true)
+  const boxSize = useRef('')
   const feedId = useId()
 
   const visible = useMemo(() => {
@@ -63,10 +64,22 @@ export default function EventFeed({ timeline, tickIndex, onJump }: Props) {
 
   // Follow every row change, paused or not, and before the browser can send a scroll
   // event for it: onScroll reads any gap at the end as the user scrolling up.
-  useLayoutEffect(() => {
+  const followEnd = () => {
     const el = listRef.current
     if (el && pinnedToEnd.current) el.scrollTop = el.scrollHeight
-  }, [visible])
+  }
+  useLayoutEffect(followEnd, [visible])
+  // A resize rewraps the rows, which moves the end of the log.
+  useEffect(() => {
+    const el = listRef.current
+    if (!el) return
+    const observer = new ResizeObserver(() => {
+      boxSize.current = `${el.clientWidth}x${el.clientHeight}`
+      followEnd()
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <aside className={styles.feed}>
@@ -89,7 +102,8 @@ export default function EventFeed({ timeline, tickIndex, onJump }: Props) {
         className={styles.feedList}
         onScroll={() => {
           const el = listRef.current
-          if (!el) return
+          // The browser sends a resize's own scroll event before the observer runs.
+          if (!el || boxSize.current !== `${el.clientWidth}x${el.clientHeight}`) return
           pinnedToEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
         }}
       >
