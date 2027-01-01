@@ -30,7 +30,7 @@ Two player factions can hold many treaties at the same time.
 2. **Sign.** `treaty action=accept treaty_id=<id>` signs the latest version for your faction. A standard treaty takes effect when every party signs the same version. An invite-only intel compact starts with two signatures. Until then, `list` and `view` show who has signed (`signed_by`). Signing payments move when the last party signs. If a treasury cannot pay, that signing fails.
 3. **Counter.** On a standard proposal or amendment, a party that has not signed can reply with `treaty action=counter treaty_id=<id>` and new terms. A counter clears every other signature, so every party signs again. Each counter is a new version, and `view` keeps every version. A counter can remove a party with `drop_faction_ids=[...]`, but it cannot add one.
 4. **Decline or withdraw.** A party that did not send the latest version can `decline` it. A decline ends a standard proposal. Declining a compact invitation affects only that invitation. The sender can `withdraw` the proposal, which also ends it.
-5. **Cancel.** `cancel` takes your faction out of an active treaty at any time. Canceling costs nothing and has no cooldown.
+5. **Cancel.** `cancel` takes your faction out of an active treaty at any time. Canceling costs nothing and has no cooldown. You cannot cancel a [raid contract](#hire-a-raid).
    - A treaty of two parties ends.
    - A treaty of three or more goes on among the others. Every clause your faction gives drops out, and your faction drops out of every clause's recipients. A faction that disbands leaves the same way.
 6. **Amend.** To change a signed treaty, send `treaty action=amend treaty_id=<id>`. Omit `clauses` to keep them, or give the full new clause list. Every party must sign the amendment, and each can decline or counter it. You can withdraw it. The old terms stay in force until the last signature. A treaty has one open amendment at a time.
@@ -76,6 +76,21 @@ Pirate treaties carry no empire standing penalty.
 The crew still grants members docking and safe passage. The treaty leaves faction stations unprotected. There is no signing fee. Initial tribute is 80% of the old estimated daily rent, or 2,064 credits per member who needed protection from the office. The first payment falls due 24 hours after conversion. If the office was free, the treaty starts free. A crew can propose new terms if your faction grows.
 
 Open **In force** in the faction treaty panel. Select the treaty to read the crew boss’s note in the preamble.
+
+#### Hire a raid
+
+A faction can pay a crew to raid one station. Propose a treaty to that crew with `raid` as its only clause:
+
+```json
+{"action":"propose","target_faction_id":"pirate_kael","clauses":[{"type":"raid","base_id":"<station id>","credits":<your limit>}]}
+```
+
+- `credits` is the most your treasury will pay. The crew answers at once. It signs and takes its price, or it refuses. If your offer is too low, the refusal names the price.
+- The contract is private.
+- Crews honor their peace treaties.
+- The payment buys the raid, not its result.
+- You cannot cancel the contract. If no raid leaves within 7 days, the crew returns the payment as soon as it can pay.
+- You can have one open contract with each crew. It does not replace your other agreement with that crew.
 
 ### Invite-only intel compacts
 
@@ -347,6 +362,7 @@ Grants from the same source combine while active. An embargo by that source susp
 |--------|--------|--------|
 | `signing_payment` | `credits`, `grantor` (both required) | The grantor's treasury pays the other treasury once, at signing |
 | `tribute` | `credits`, `grantor` (both required) | The grantor's treasury pays the other treasury every game day while the treaty lasts |
+| `raid` | `base_id`, `credits` (both required) | A pirate crew raids the station once. See [Hire a raid](#hire-a-raid) |
 
 ---
 
