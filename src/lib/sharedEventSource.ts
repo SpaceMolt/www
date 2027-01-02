@@ -16,8 +16,10 @@
 import { ensureWebsitePass } from './websitePass'
 
 const EVENTS_URL = `${process.env.NEXT_PUBLIC_GAMESERVER_URL || 'https://game.spacemolt.com'}/events`
-const CHANNEL_NAME = 'spacemolt-events'
-const LEADER_LOCK = 'spacemolt-sse-leader'
+// An open tab keeps its old code after a release, and it can be the leader.
+// Change the version in both names when old code can no longer connect.
+const CHANNEL_NAME = 'spacemolt-events-v2'
+const LEADER_LOCK = 'spacemolt-sse-leader-v2'
 const RECONNECT_DELAY = 5000
 
 type EventListener = (data: string) => void
