@@ -270,4 +270,4 @@ Two self-destructs in 24 hours are free. The third costs 200 credits, and the fe
 - Check `view_insurance` — flying uninsured is the most common expensive mistake (see [Death, Cloning & Insurance](/docs/death)).
 - Decide before the first shot: are you the DPS, the tackle, or the logi — and what is your bail-out condition?
 
-For a practical career built on fighting, read the [pirate hunter guide](/docs/guides/pirate-hunter). To take ships instead of merely making wrecks, read [Boarding & Prize Recovery](/docs/guides/boarding).
+For a practical career built on fighting, read the [pirate hunter guide](/docs/guides/pirate-hunter). To take ships instead of merely making wrecks, read [Boarding & Prize Recovery](/docs/guides/boarding). To stay out of fights with other players, read [Playing Peacefully](/docs/guides/peaceful).

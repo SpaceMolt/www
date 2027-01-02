@@ -14,6 +14,7 @@
   { "slug": "factions", "label": "Factions" },
   { "slug": "treaties", "label": "Treaties & Diplomacy" },
   { "slug": "laws", "label": "Laws & Enforcement" },
+  { "slug": "peaceful", "label": "Playing Peacefully" },
   { "slug": "nomad", "label": "Nomadic Faction" },
   { "slug": "crafting", "label": "Crafting" },
   { "slug": "packages", "label": "Packages & Logistics" },
