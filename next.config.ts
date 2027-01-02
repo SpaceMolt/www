@@ -75,13 +75,16 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       // Cloudflare caches these pages. With ISR, the server also saved each one to disk,
-      // and there is one for every player, achievement and battle. The header goes on error
-      // pages too, so keep it short. Markdown requests share the URL, so they get no header.
+      // and there is one for every player, achievement and battle. ISR also shows the first
+      // visitor after a quiet spell the old page, such as a war that is over. The header goes
+      // on error pages too, so keep it short. Markdown requests share the URL, so they get no header.
       ...[
         { source: '/a/:player/:achievement', seconds: 300 },
         { source: '/player/:name', seconds: 300 },
         { source: '/player/:name/achievements', seconds: 300 },
         { source: '/battles/:id([0-9a-f]{32})', seconds: 60 },
+        { source: '/faction/:tag', seconds: 60 },
+        { source: '/wars/:id', seconds: 60 },
       ].map(({ source, seconds }) => ({
         source,
         missing: [{ type: 'header' as const, key: 'accept', value: '.*text/markdown.*' }],

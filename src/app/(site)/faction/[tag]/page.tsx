@@ -9,12 +9,6 @@ import { factionWars, fetchWars } from '@/lib/wars'
 
 type Params = Promise<{ tag: string }>
 
-// Cache each page on its first visit (ISR) instead of rendering on every hit.
-export const revalidate = 3600
-export async function generateStaticParams() {
-  return []
-}
-
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { tag: raw } = await params
   const profile = await fetchFactionProfile(safeDecode(raw))
@@ -33,11 +27,11 @@ export default async function FactionProfilePage({ params }: { params: Params })
   const { tag: raw } = await params
   const [profile, wars] = await Promise.all([
     fetchFactionProfile(safeDecode(raw)),
-    // War history is optional on a profile: a failed fetch shows none. Hourly, like the profile.
-    fetchWars(3600).catch(() => []),
+    // War history is optional on a profile: a failed fetch shows none.
+    fetchWars().catch(() => []),
   ])
   if (!profile) notFound()
   // Treaties are optional too, and need the faction id from the profile.
-  const treaties = await fetchTreaties(profile.id, 3600).catch(() => [])
+  const treaties = await fetchTreaties(profile.id, 0).catch(() => [])
   return <FactionProfile profile={profile} wars={factionWars(wars, profile.tag)} treaties={treaties} />
 }

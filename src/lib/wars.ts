@@ -71,16 +71,16 @@ export interface WarDetail extends WarSummary {
   battle_list: WarBattle[]
 }
 
-// Five minutes: a war page should pick up new battles without a crawl of
-// every war page becoming an ISR write each minute.
+// Five minutes for the war list. A war's own page is not saved here: Cloudflare
+// caches it (next.config.ts).
 const REVALIDATE = 300
 
-export async function fetchWars(revalidate = REVALIDATE): Promise<WarSummary[]> {
-  return (await fetchJSON<{ wars: WarSummary[] }>('/api/wars', revalidate))?.wars ?? []
+export async function fetchWars(): Promise<WarSummary[]> {
+  return (await fetchJSON<{ wars: WarSummary[] }>('/api/wars', REVALIDATE))?.wars ?? []
 }
 
 export function fetchWar(id: string) {
-  return fetchJSON<WarDetail>(`/api/wars/${encodeURIComponent(id)}`, REVALIDATE)
+  return fetchJSON<WarDetail>(`/api/wars/${encodeURIComponent(id)}`, 0)
 }
 
 /** Faction color on the dark theme, or the side's theme color when it has none. */
