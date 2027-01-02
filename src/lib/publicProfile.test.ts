@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from 'bun:test'
 import { fetchFactionProfile, fetchRecentBattles, type ProfileBattle } from './publicProfile'
 import { fetchPlayerAchievements } from './publicAchievements'
+import { fetchWar } from './wars'
 
 const originalFetch = globalThis.fetch
 afterEach(() => { globalThis.fetch = originalFetch })
@@ -62,4 +63,17 @@ test('only a gameserver 404 means not found; other failures throw', async () => 
   await expect(fetchPlayerAchievements('Pilot')).rejects.toThrow()
   globalThis.fetch = (async () => { throw new TypeError('fetch failed') }) as unknown as typeof fetch
   await expect(fetchFactionProfile('KST3')).rejects.toThrow()
+})
+
+// Next.js serves a saved response once more after it expires, however old, so a
+// quiet page showed a war hours after it ended and a disbanded faction as alive.
+test('a faction profile and a war are never read from a saved response', async () => {
+  const saved: unknown[] = []
+  globalThis.fetch = (async (_: unknown, init?: RequestInit & { next?: { revalidate?: number } }) => {
+    saved.push(init?.next?.revalidate)
+    return new Response('', { status: 404 })
+  }) as unknown as typeof fetch
+  await fetchFactionProfile('PLGT')
+  await fetchWar('w1')
+  expect(saved).toEqual([0, 0])
 })

@@ -22,11 +22,6 @@ import styles from '../page.module.css'
 
 type Params = Promise<{ id: string }>
 
-export const revalidate = 300
-export async function generateStaticParams() {
-  return []
-}
-
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params
   const war = await fetchWar(id)

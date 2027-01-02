@@ -152,7 +152,8 @@ export async function fetchPlayerLocation(name: string): Promise<PublicPlayerLoc
 }
 
 export function fetchFactionProfile(tag: string) {
-  return fetchJSON<PublicFactionProfile>(`/api/factions/${encodeURIComponent(tag)}`)
+  // Not saved: an expired copy is served once more, so a disbanded faction stayed up.
+  return fetchJSON<PublicFactionProfile>(`/api/factions/${encodeURIComponent(tag)}`, 0)
 }
 
 // The slice of the battles API the profile page renders.
