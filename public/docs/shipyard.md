@@ -39,7 +39,7 @@ A typical first commission looks like:
 
 ### When a Commission Gets Stuck
 
-A credits-only commission stays in **sourcing** until the yard gathers the parts. It buys station stock at cost from your escrow and posts buy orders and procurement missions for missing parts. Available missions track current prices and quantities. Once you accept a mission, its terms stay fixed.
+A credits-only commission stays in **sourcing** until the yard gathers the parts. It buys station stock at cost from your escrow and posts buy orders and procurement missions for missing parts. Available missions track current prices and quantities. Once you accept a mission, its terms stay fixed. Each mission covers one part. If the yard's own stock or buy orders cover all it still needs of that part, the mission ends: you keep your cargo, with no penalty and no reward. `get_action_log` records it as `mission.cancelled`.
 
 The yard reserves parts your orders bought for your build. As parts arrive, the yard reduces outstanding bids and returns the released credits to your material budget. When sourcing ends, it refunds the unused balance to your wallet.
 
