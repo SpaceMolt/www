@@ -221,7 +221,7 @@ In this v2 `spacemolt_faction` example, the faction protects travelers in both s
 }
 ```
 
-You can [claim a system](/docs/guides/treaties#territorial-claims) before you arrive. An intact fixed station, outpost or claim beacon activates your claim there. The current code applies immediately, with time for visitors to leave if you restrict entry. Losing the last site suspends your jurisdiction there until you restore the claim.
+You can [claim a system](/docs/guides/treaties#territorial-claims) before you arrive. An intact fixed station, outpost, jump gate end or claim beacon activates your claim there. The current code applies immediately, with time for visitors to leave if you restrict entry. Losing the last site suspends your jurisdiction there until you restore the claim.
 
 Omit `fine` to keep a law without a bill. Each law has the same price across your territory. New restrictions and price increases require **24 hours of public notice**. Reductions and repeals take effect immediately. Switching from `murder` to `aggression` requires notice. The two laws share one enforcement history in each system.
 

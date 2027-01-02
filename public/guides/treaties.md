@@ -198,13 +198,13 @@ You can claim systems outside empire territory and its patrol coverage. Other fa
 
 HAUL can activate its claim in GSC-0026 before building an outpost. Build a Claim Beacon at a Claim Beacon Assembler. Carry it to a fixed, charted point of interest in GSC-0026. While undocked, a pilot with `manage_bases` can use `spacemolt_facility(action="deploy_claim_beacon")`. Each faction can place one beacon per system without using a station slot.
 
-Guard the beacon. It has 150 hull and no shields. Pirates and other players can destroy it and loot a third of its materials. If HAUL loses its last intact site, its claim disappears from the map. A replacement beacon, ordinary outpost or repaired fixed station restores the claim while the proclamation stands. Mobile bases, gate endpoints and wrecks do not count.
+Guard the beacon. It has 150 hull and no shields. Pirates and other players can destroy it and loot a third of its materials. If HAUL loses its last intact site, its claim disappears from the map. A new beacon, ordinary outpost or jump gate end restores the claim while the proclamation stands. So does repairing a wrecked station or gate end. Each gate end counts in its own system from the day you found it, open or closed. Mobile bases and wrecks do not count.
 
 To take your own beacon back, stay undocked at its point of interest and send `dismantle_outpost`. An intact Claim Beacon returns to your cargo, even if the deployed one was damaged. You need `manage_bases` and free cargo space, and the beacon must not be in a battle.
 
 **Read control.** Each claimant has a separate `control` score from 0 to 100. Brighter colors on the Territory map mean stronger control.
 
-- Your strongest site counts once. A beacon gives 5 points, an ordinary outpost 10 and a fixed station 20. Each active, supplied station specialization tier adds 10. If you own several stations in one system, the game compares each station with its own defenses. Only the strongest station counts. Any armed, supplied station can provide law coverage.
+- Your strongest site counts once. A beacon gives 5 points, an ordinary outpost or a jump gate end 10 and a fixed station 20. Each active, supplied station specialization tier adds 10. If you own several stations in one system, the game compares each station with its own defenses. Only the strongest station counts. Any armed, supplied station can provide law coverage.
 - Military presence adds up to 45 points. Station defenses protect the local site. Supplied bombardment batteries can support patrols elsewhere in the system. Visible, undocked armed ships contribute over a ten-minute average. Their contribution fades over ten minutes after they leave.
 - Public recognition and [objections](#diplomatic-objections) count together. Their net contribution ranges from −10 to +30 points. Each faction’s diplomatic weight comes from the military strength it fielded over the last day and half the support its own claims receive.
 
@@ -485,7 +485,7 @@ A peace with a signing payment is not a white peace, so it does not sign itself.
 
 - **One command, `treaty`, handles all diplomacy.** It needs `manage_diplomacy` for every change.
 - **A treaty has two or more parties.** Standard treaties need every signature. Invite-only intel compacts start with two. If you use `cancel`, a larger treaty continues without you.
-- **Claim territory in a solo proclamation.** An intact fixed station, ordinary outpost or claim beacon puts the claim on the map. Recognize another faction's claim in a treaty with `acknowledge_claim`.
+- **Claim territory in a solo proclamation.** An intact fixed station, ordinary outpost, jump gate end or claim beacon puts the claim on the map. Recognize another faction's claim in a treaty with `acknowledge_claim`.
 - **To invite new factions**, use `amend` with `add_faction_ids`. Every party and new invitee must sign. Existing compact invitees can join with `accept`.
 - **Either party can cancel a treaty at any time, for free.**
 - **Declarations are one-sided:** war needs a name and costs 50,000 credits from your wallet, and a grant, an embargo or a proclamation ends with `revoke`.
