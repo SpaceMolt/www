@@ -465,11 +465,13 @@ describe('hits from outside the battle', () => {
     e.artillery = [
       { station_id: 's', station_name: 'Kestrel', battery: 'Siege Battery', target_id: 'p1', hit: true, damage: 80, damage_type: 'kinetic' },
       { station_id: 's', station_name: 'Kestrel', battery: 'Siege Battery', target_id: 'p1', damage_type: 'kinetic' },
+      { station_id: 's', station_name: 'Kestrel', battery: 'Siege Battery', target_id: 'p1', hit: true, friendly_fire: true, damage: 90, damage_type: 'kinetic' },
     ]
     expect(buildTimeline([e], null).events.map(ev => [ev.kind, ev.text])).toEqual([
       ['splash', 'Unknown Mine detonated on Vex for 55 explosive'],
       ['attack', 'Kestrel Siege Battery hit Vex for 80 kinetic'],
       ['miss', 'Kestrel Siege Battery missed Vex'],
+      ['attack', 'Kestrel Siege Battery went astray and hit Vex for 90 kinetic'],
     ])
   })
 })

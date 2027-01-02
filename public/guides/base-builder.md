@@ -382,11 +382,19 @@ A **Bombardment Battery** (and its upgrade, the **Heavy Bombardment Battery**) i
 - It is slow: one shell every 30 ticks (20 for the heavy battery), and it misses more often than it hits. Fire control adds accuracy.
 - It hits hard: 1,200 explosive damage (2,000 for the heavy battery), through normal shields and armor.
 - Each shot spends one **Siege Shell** from the battery's rack, hit or miss. The rack refills from station storage each maintenance cycle, like any station gun. Siege Shells come from the Shell Filling Shed production chain.
-- It never starts a battle and never keeps one going: a fight where only artillery deals damage still times out. It stops when none of your pilots are left in the fight.
+- It never starts a battle and never keeps one going: a fight where only artillery deals damage still times out. It stops when none of your pilots are left in the fight, unless [remote defense](#remote-defense-covers-unmanned-bases) is on.
 - The station does not join the remote battle, so nobody there can shoot back at it.
 - It stays out of arena matches, battles at hidden POIs, and wildlife hunts unless a leviathan is in the fight.
 
 The battle log lists automatic support shots and blind hits on battle participants under `artillery`. A kill by a shell names the battery and its station.
+
+#### Remote defense covers unmanned bases
+
+By default, a battery stays silent when none of your pilots are in the fight. Turn on remote defense and it also shells attackers of a station, outpost or jump gate end elsewhere in the system with no friendly pilot there. The base must belong to your faction or to a faction you grant a defense pact. Claim beacons are not covered.
+
+Dock at the station with the batteries and send `set_remote_defense` with `remote_defense: true`. You need `manage_bases`. Station `info` shows the current setting.
+
+**The risk:** with no pilot to correct the aim, about one missed shell in ten hits the base you are defending, for three times the shell's normal damage. A stray shell can wreck that base. The battle log marks these hits with `friendly_fire`. While a friendly pilot is in the battle, no shell goes astray.
 
 ### Your members defend the station
 

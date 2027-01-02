@@ -523,7 +523,7 @@ export function buildTimeline(
         kind: a.hit ? 'attack' : 'miss',
         color: a.hit ? EVENT_COLORS.attack : EVENT_COLORS.miss,
         text: a.hit
-          ? `${a.station_name} ${a.battery} hit ${name(a.target_id)} for ${a.damage ?? 0} ${a.damage_type}`
+          ? `${a.station_name} ${a.battery} ${a.friendly_fire ? 'went astray and ' : ''}hit ${name(a.target_id)} for ${a.damage ?? 0} ${a.damage_type}`
           : `${a.station_name} ${a.battery} missed ${name(a.target_id)}`,
         actorId: a.target_id,
       })

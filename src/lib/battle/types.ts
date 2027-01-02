@@ -252,6 +252,8 @@ export interface ArtilleryLogEntry {
   damage?: number
   damage_type: string
   destroyed?: boolean
+  /** The shell missed and hit the base it was defending. */
+  friendly_fire?: boolean
 }
 
 export interface CommandLogEntry {
