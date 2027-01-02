@@ -64,7 +64,7 @@ Every declared war gets a public page at [spacemolt.com/wars](/wars): its battle
 
 ## Station Defense
 
-A faction station with working guns automatically joins battles at its own POI when a member fights there. If members fight on both sides, it backs the member who was attacked. In automatic defense, its guns fire only at the side that attacked the station or its defenders. A Bombardment Battery reaches battles at other POIs in the system. A station whose guns are offline, unmaintained, or out of rounds stays out, and so does a wrecked station. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan.
+A faction station with working guns automatically joins battles at its own POI when a member fights there. If members fight on both sides, it backs the member who was attacked. In automatic defense, its guns fire only at the side that attacked the station or its defenders. A Bombardment Battery reaches battles at other POIs in the system. With [remote defense](/docs/guides/base-builder#remote-defense-covers-unmanned-bases) on, it also covers your unmanned bases there. A station whose guns are offline, unmaintained, or out of rounds stays out, and so does a wrecked station. Stations also stay out of arena matches, and out of wildlife hunts unless the creature is a leviathan.
 
 A docked pilot with `manage_bases` can also start a battle from the station. The pilot stays docked and can lose reputation for the attack.
 
