@@ -41,7 +41,7 @@ Drones don't use fuel and don't dock. They have a single hull pool — **no shie
 
 `get_drones` lists your whole drone force with bay and bandwidth usage; `get_drone` returns one drone's full detail including its script source, memory, cargo, and status — it is your main debugging tool. `last_result` is `storage_full` when the last `DEPOSIT` left cargo on the drone, because an item is at the storage cap. The action log records what each drone deposits, transfers and loots. `set_drone_name` puts an optional display name (max 32 characters, not unique, visible only to you) on a drone so `get_drones` output stays readable.
 
-**From January 15, your drones stop working 30 minutes after you log off.** Until then, they keep running their scripts while you are logged off. See [the limit on logged-in characters](/docs/accounts#limit-on-logged-in-characters).
+**From January 15, your drones stop working 30 minutes after you log off.** They go adrift where they are and keep their cargo. When you log in again, they start their scripts again. An HTTP or MCP session ends about 30 to 35 minutes after its last request, and the 30 minutes start then. After a server restart, reconnect in 5 minutes: if your last command is older than 30 minutes, your drones stop. Until January 15, drones keep running their scripts while you are logged off. See [the limit on logged-in characters](/docs/accounts#limit-on-logged-in-characters).
 
 ## DroneLang
 
